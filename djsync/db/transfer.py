@@ -6,8 +6,8 @@ même lien d'origine, même artiste + titre, ou même fichier), puis ajouté à 
 playlist du même nom. L'ANALYSE EST REPRISE telle quelle (fichiers ANLZ : grille corrigée à la main,
 formes d'onde Rekordbox) avec seulement le chemin du son réécrit — rien n'est recalculé. Un son qui
 n'était pas analysé est analysé à l'arrivée si l'analyse après téléchargement est activée pour cette
-bibliothèque (1.4.5, B137 ; avant, jamais) ; sinon il est listé dans `to_analyse`. Année et genre sont
-repris s'ils manquent à l'arrivée.
+bibliothèque (1.4.5, B137 ; avant, jamais) ; sinon il est listé dans `to_analyse`. Année, genre, note,
+couleur, label et commentaire (texte de l'utilisateur) sont repris s'ils manquent à l'arrivée.
 """
 from __future__ import annotations
 
@@ -586,28 +586,55 @@ def _send_track(src: Any, dst: Any, t: LibraryTrack, analyze: Optional[bool] = N
     return _copy_info(src, dst, t, added)
 
 
+def merged_comment(src_comment: str, dst_comment: str) -> str:
+    """1.4.5 (B137) : texte de l'utilisateur du commentaire de départ (sans énergie « E7 » ni lien d'origine),
+    ajouté après le commentaire d'arrivée (« · »), sans doublon. Rien à ajouter : commentaire d'arrivée."""
+    from ..analysis.energy import strip_prefix
+
+    user = " ".join(w for w in strip_prefix(src_comment or "").split()
+                    if not w.lower().startswith(("http://", "https://")))
+    user = user.strip(" ·")
+    dst = (dst_comment or "").strip()
+    if not user or user in dst:
+        return dst
+    return f"{dst} · {user}" if dst else user
+
+
 def _copy_info(src: Any, dst: Any, t: LibraryTrack, added: LibraryTrack) -> LibraryTrack:
-    """1.4.5 (B137) : année et genre du son de départ (titre, artiste, album passent par add_track).
-    Seulement ce qui manque à l'arrivée : les tags du fichier, s'ils existent, sont gardés."""
-    if not hasattr(dst, "edit_track_metadata"):
-        return added
+    """1.4.5 (B137) : année, genre, note, couleur, label et commentaire du son de départ (titre, artiste,
+    album passent par add_track). Seulement ce qui manque à l'arrivée : les tags du fichier sont gardés."""
     try:
         have = src.track_details(t.content_id)
     except Exception:  # noqa: BLE001 - listes de la bibliothèque à défaut
-        have = {"year": t.year, "genre": t.genre}
+        have = {"year": t.year, "genre": t.genre, "label": t.label}
     try:
         there = dst.track_details(added.content_id)
     except Exception:  # noqa: BLE001
-        there = {"year": added.year, "genre": added.genre}
+        there = {"year": added.year, "genre": added.genre, "label": added.label}
     year = int(have.get("year") or 0) if not int(there.get("year") or 0) else 0
     genre = (have.get("genre") or "") if not (there.get("genre") or "") else ""
-    if not year and not genre:
-        return added
     try:
-        return dst.edit_track_metadata(added.content_id, year=year or None, genre=genre or None)
+        if (year or genre) and hasattr(dst, "edit_track_metadata"):
+            added = dst.edit_track_metadata(added.content_id, year=year or None, genre=genre or None)
     except Exception as exc:  # noqa: BLE001 - le son est copié ; seules ces infos manquent
         log.warning("Info of %s not copied: %s", t.display_name, exc)
-        return added
+    extras: Dict[str, Any] = {}
+    if int(t.rating or 0) and not int(added.rating or 0):
+        extras["rating"] = int(t.rating)
+    if int(t.color or 0) and not int(added.color or 0):
+        extras["color"] = int(t.color)
+    label = have.get("label") or t.label or ""
+    if label and not (there.get("label") or added.label):
+        extras["label"] = label
+    comment = merged_comment(t.comment, added.comment)
+    if comment != (added.comment or "").strip():
+        extras["comment"] = comment
+    if extras and hasattr(dst, "set_track_extras"):
+        try:
+            added = dst.set_track_extras(added.content_id, **extras)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Rating, colour, label or comment of %s not copied: %s", t.display_name, exc)
+    return added
 
 
 def apply(src: Any, dst: Any, comp: Comparison, on_progress: Optional[Progress] = None,

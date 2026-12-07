@@ -77,3 +77,49 @@ def test_c249_counters_are_kept_and_reported(tmp_path):
     again = U.Usage(tmp_path)
     assert again.counters() == {"view.search": 2, "task.copy": 1}
     assert "task.copy 1" in again.report()[0] and "view.search 2" in again.report()[0]
+
+
+# ------------------------------------------------------------------ B137 (spec) : note, couleur, label, commentaire
+def test_b137_merged_comment_keeps_user_text_only_once():
+    from djsync.db.transfer import merged_comment
+
+    url = "https://www.youtube.com/watch?v=abcdefghijk"
+    assert merged_comment(f"E7 long intro {url}", url) == f"{url} · long intro"
+    assert merged_comment(f"E7 {url}", url) == url                       # rien de l'utilisateur
+    assert merged_comment("long intro", f"{url} · long intro") == f"{url} · long intro"
+    assert merged_comment("vocal", "") == "vocal"
+
+
+def test_b137_rating_colour_label_comment_usb_to_local_and_back(usb_lib, local):  # noqa: F811
+    usb_lib.analyze = False
+    t = usb_lib.add_track(_wav(usb_lib.default_download_dir("DJ"), "Extras"), "Extras", "DJ",
+                          source_url="https://www.youtube.com/watch?v=abcdefghijk")
+    usb_lib.set_track_extras(t.content_id, rating=4, color=3, comment=t.comment + " long intro")
+    pl = usb_lib.create_playlist("Extras")
+    usb_lib.add_to_playlist(pl.playlist_id, [t.content_id])
+    res = copy_playlist(usb_lib, pl.playlist_id, local, analyze=False)
+    got = local.get_playlist_tracks(res.playlist_id)[0]
+    assert (got.rating, got.color) == (4, 3)
+    assert got.comment.endswith("long intro") and got.comment.count("long intro") == 1
+    assert "youtube.com/watch?v=abcdefghijk" in got.comment
+
+    local.set_track_extras(got.content_id, label="Defected", rating=5)
+    assert local.track_details(got.content_id)["label"] == "Defected"
+    pl2 = local.create_playlist("Back")
+    local.add_to_playlist(pl2.playlist_id, [got.content_id])
+    res2 = copy_playlist(local, pl2.playlist_id, usb_lib, analyze=False)
+    back = usb_lib.get_playlist_tracks(res2.playlist_id)[0]
+    assert back.color == 3 and back.rating in (4, 5) and back.comment.count("long intro") == 1
+
+
+def test_b137_existing_values_at_arrival_are_kept(usb_lib, local):  # noqa: F811
+    from djsync.db.transfer import _copy_info
+
+    usb_lib.analyze = False
+    local.analyze = False
+    a = usb_lib.add_track(_wav(usb_lib.default_download_dir("DJ"), "Keep"), "Keep", "DJ")
+    usb_lib.set_track_extras(a.content_id, rating=2, color=1)
+    b = local.add_track(_wav(local.default_download_dir("DJ"), "Keep"), "Keep", "DJ")
+    local.set_track_extras(b.content_id, rating=5, color=6)
+    out = _copy_info(usb_lib, local, usb_lib.get_track(a.content_id), local.get_track(b.content_id))
+    assert (out.rating, out.color) == (5, 6)
