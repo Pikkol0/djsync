@@ -74,6 +74,9 @@ def main() -> int:
         return 0                                    # macOS : relancé depuis la clé, sans quarantaine
     _setup_logging()
     portable.prepare_environment()
+    from ..core import usage                        # 1.4.5 (C246) : session fermée proprement ou non
+
+    usage.get().session_start()
     from PySide6.QtWidgets import QApplication
 
     from . import splash
@@ -100,7 +103,14 @@ def main() -> int:
         splash.close_native()
         raise
     window.reveal()
-    return app.exec()
+    from .. import full_version
+    from ..core.updates import REPO
+
+    usage.get().ping_later(full_version(), REPO)    # 1.4.5 (C243–C245) : signal du jour, sans donnée personnelle
+    try:
+        return app.exec()
+    finally:
+        usage.get().session_end()
 
 
 if __name__ == "__main__":

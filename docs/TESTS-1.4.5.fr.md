@@ -1,0 +1,56 @@
+# Scénarios de test — DJSync 1.4.5
+
+Numérotation : thème en 3 lettres + n° (voir `revues/numerotation-tests.md`) ; dans le suivi : « 145 · TRA-1 ».
+Règle : un test OK sous Windows est validé ; Mac et Linux seulement pour un point qui leur est propre.
+
+## rc.1
+
+Fiches codées : B137, C252, C253, C254, C255, C243, C244, C245, C246, C249, C250, C251.
+Non codées : B118 (mesure à la tour), C107 (clé passée sur platines), C247 et C248 (tâches du projet, hors app),
+V01 et C163 (après validation de la rc).
+Tests automatiques : `tests/test_v145.py`, `tests/test_v145_ui.py`.
+
+### Transfert de playlists (B137)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| TRA-1 | Auteur | Windows | Sur la clé, un son **non analysé** avec année et genre, dans une playlist. Accueil ▸ Transférer vers l'ordinateur (réglage « Analyser après téléchargement » de l'ordinateur actif). | Le son arrive analysé (BPM, tonalité, grille) dans Rekordbox, avec son année et son genre. |
+| TRA-2 | Auteur | Windows | Même chose avec « Copier vers… » (menu d'une playlist), de l'ordinateur vers la clé. | Idem sur la clé ; un son déjà analysé garde sa grille (pas de nouvelle analyse). |
+| TRA-3 | Auteur | Windows | Réglage « Analyser après téléchargement » coupé pour l'arrivée, refaire TRA-1 avec un autre son. | Le son arrive sans analyse (comme avant) ; « Analyser maintenant » le propose. |
+| TRA-4 | Auteur | Windows | Après un transfert où un BPM manquait encore : Retours ▸ Envoyer mes logs. | Le journal dit pourquoi l'analyse n'a pas été reprise (« Analysis files of … not read » ou « No analysis to carry over »). |
+| TRA-5 | Auteur | Windows | (spec B137) Dans Rekordbox, noter (4 étoiles), colorer, mettre un label et un commentaire « intro longue » à un son ; le transférer de l'ordinateur vers la clé ; ouvrir la clé dans Rekordbox (Device Library). | Note, couleur, label et commentaire présents (commentaire : lien d'origine puis « · intro longue », sans doublon). Un son déjà noté à l'arrivée garde sa note. |
+
+### Uniformiser (C252, C253, C254)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| UNI-1 | Tous | Windows | Diagnostic ▸ Uniformiser, « Tous les sons », attendre la fin. | Sous l'intro, une légende : sûre (vert), incertaine (orange), tirée du titre (gris), modifiée par vous (accent). Chaque valeur proposée a la couleur de sa source (texte et cadre), le détail en bulle. |
+| UNI-2 | Tous | Windows | Retoucher un champ à la main ; puis la flèche « revenir ». | Le champ passe à la couleur d'accent ; « revenir » remet la valeur d'avant. |
+| UNI-3 | Tous | Windows | « Tout chercher sur Internet ». | Une tâche dans le volet (pause, arrêt) ; seuls les sons pas « sûrs » sont recherchés ; les cartes affichées se mettent à jour une à une. Sans aucun son à revoir : message « déjà une correspondance sûre ». |
+| UNI-4 | Tous | Windows | Un son introuvable sur Deezer (titre de vidéo YouTube peu connu), puis UNI-3. | « Correspondance YouTube Music incertaine (x %) » ; valeurs en orange, **non cochées** : rien ne change sans validation. |
+| UNI-5 | Tous | Windows | Hors ligne, UNI-3. | Pas d'erreur ; les propositions restent celles tirées du titre. |
+
+### Spotify de plus de 100 sons (C255)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| SPO-1 | Auteur | Windows | Lien d'une playlist Spotify de plus de 100 sons dans Rechercher ▸ Lien ou playlist. | « Spotify ne donne que les 100 premiers sons sur n », puis la marche à suivre Ctrl+A / Ctrl+C. |
+| SPO-2 | Auteur | Windows | Dans l'app Spotify : ouvrir la playlist, Ctrl+A, Ctrl+C ; coller dans le champ, « Chercher ». | Tâche « Liens Spotify » dans le volet (progression, arrêt) ; tous les sons apparaissent (pas de limite), puis la recherche des correspondances comme d'habitude. |
+| SPO-3 | Testeur Mac | Mac | SPO-2 avec Cmd+A, Cmd+C. | Idem (un lien par ligne). |
+
+### Signal d'usage et compteurs (C243–C246, C249)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| USA-1 | Auteur | Windows | Release v1.4.5-rc.1 publiée. | 12 fichiers `usage-<système>-<new|back>-<ok|crash>.txt` joints à la release. |
+| USA-2 | Auteur | Windows | Lancer l'exe de la rc.1, attendre 1 min ; le lendemain, relancer. | Le compteur de téléchargements de `usage-windows-new-ok.txt` monte de 1 le premier jour, celui de `usage-windows-back-ok.txt` le lendemain ; un seul signal par jour. |
+| USA-3 | Auteur | Windows | Fermer DJSync par le Gestionnaire des tâches, relancer le lendemain. | C'est `usage-windows-back-crash.txt` qui monte. |
+| USA-4 | Tous | Windows | Aide ▸ Premiers pas. | Paragraphe « Signal d'usage (aucune donnée personnelle) » clair ; « Proposer une idée » ouvre les Discussions GitHub (catégorie Idées). |
+| USA-5 | Auteur | Windows | Utiliser quelques pages, puis Retours ▸ Envoyer mes logs. | Le rapport contient « Feature counters … » (view.search, task.copy…). |
+
+### Retours (C251)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| RET-1 | Tous | Windows | Retours ▸ Écrire un message : « Mon expérience », un texte, Envoyer. | « Message envoyé. Merci ! » ; mail « [DJSync …] Message (experience): … » sans journal joint. |
+| RET-2 | Tous | Windows | Envoyer sans texte. | « Écrivez d'abord un message. », rien n'est envoyé. |

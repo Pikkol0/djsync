@@ -44,6 +44,24 @@ COVER = 56
 ORDER = {"sure": 0, "rules": 1, "doubtful": 2}
 
 
+def _source_colors() -> Dict[str, str]:
+    """1.4.5 (C253) : couleur de confiance d'une valeur proposée (thème courant)."""
+    return {"sure": theme.GOOD, "doubtful": theme.WARN, "rules": theme.FAINT, "manual": theme.ACCENT}
+
+
+class _Colors(dict):
+    def __missing__(self, key: str) -> str:
+        return _source_colors().get(key, theme.DIM)
+
+    def get(self, key: str, default: Any = None) -> Any:  # type: ignore[override]
+        return _source_colors().get(key, default)
+
+
+SOURCE_COLORS = _Colors()
+SOURCE_TIPS = {"sure": "uni.src_sure", "doubtful": "uni.src_doubtful", "rules": "uni.src_rules",
+               "manual": "uni.src_manual"}
+
+
 def _encode(values: Dict[str, Any]) -> Dict[str, Any]:
     out = dict(values)
     if isinstance(out.get("artwork"), bytes):
@@ -191,6 +209,7 @@ class TrackBlock(QFrame):
             "album": self.details.get("album", self.track.album or "") or "",
             "year": int(self.details.get("year") or 0), "genre": self.details.get("genre") or ""}
         self.uncertain: set = set()
+        self.manual: set = set()                    # 1.4.5 (C253) : champs retouchés à la main
         self.artwork: Any = KEEP                    # KEEP | None | octets | URL Deezer
         self.edits: Dict[str, QLineEdit] = {}
         self.setObjectName("uniBlock")
@@ -297,6 +316,9 @@ class TrackBlock(QFrame):
         p = self.prop
         if p is None:
             return ""
+        if p.deezer.get("source") == "youtube":                       # 1.4.5 (C254)
+            return t("uni.youtube_unsure", score=p.score, title=p.deezer.get("title", ""),
+                     artists=", ".join(p.deezer.get("artists") or []))
         if p.deezer:
             return t("uni.deezer_sure" if p.confidence == "sure" else "uni.deezer_unsure", score=p.score,
                      title=p.deezer.get("title", ""), artists=", ".join(p.deezer.get("artists") or []))
@@ -337,20 +359,36 @@ class TrackBlock(QFrame):
             return int(txt) if txt.isdigit() else 0
         return txt
 
+    def source(self, f: str) -> str:
+        """1.4.5 (C253) : d'où vient la valeur proposée : manual | sure (Deezer sûr) | doubtful | rules."""
+        if f in self.manual or self.page.state(self.cid) == "validated":
+            return "manual"
+        if f in self.uncertain:
+            return "doubtful"
+        p = self.prop
+        if p is not None and p.confidence == "sure" and p.change(f) is not None:
+            return "sure"
+        return "rules"
+
     def _paint(self, f: str) -> None:
         e = self.edits[f]
         changed = self.value(f) != self.current[f]
-        color = theme.WARN if (changed and f in self.uncertain) else (theme.ACCENT if changed else theme.DIM)
-        e.setStyleSheet(f"QLineEdit {{ color: {color}; }}")
+        src = self.source(f) if changed else ""
+        color = SOURCE_COLORS.get(src, theme.DIM)
+        border = f"border: 1px solid {color};" if changed else ""
+        e.setStyleSheet(f"QLineEdit {{ color: {color}; {border} }}")
+        e.setToolTip(f"{t(FIELD_KEYS[f])} : {e.text()}" + (f"\n{t(SOURCE_TIPS[src])}" if src else ""))
         e._revert_action.setVisible(changed)                                   # type: ignore[attr-defined]
 
     def _edited(self, f: str) -> None:
         self.uncertain.discard(f)
+        self.manual.add(f)
         self._paint(f)
         self.page._touched = True
         self.page.make_current(self.cid)
 
     def _revert(self, f: str) -> None:
+        self.manual.discard(f)
         v = self.current[f]
         self.edits[f].setText(str(v) if f != "year" else (str(v) if v else ""))
         self.edits[f].setCursorPosition(0)
@@ -374,6 +412,7 @@ class TrackBlock(QFrame):
         """Résultat choisi (Chercher autrement) : la ligne « Après » est remplie avec."""
         self.prop = prop
         self.page.props[self.cid] = prop
+        self.manual = set()
         self.note.setText(self._note())
         self.artwork = KEEP
         self._fill_values()
@@ -412,6 +451,10 @@ class TrackBlock(QFrame):
                                        lambda data, w=self.cover_new: w.show_image(data) if self.page.alive(w) else None)
         changed = art is not KEEP
         border = theme.WARN if (changed and "artwork" in self.uncertain) else (theme.ACCENT if changed else theme.BORDER)
+        if changed and "artwork" not in self.uncertain:              # 1.4.5 (C253) : même code que les champs
+            src = "sure" if (self.prop is not None and self.prop.confidence == "sure"
+                             and isinstance(art, str)) else "manual"
+            border = SOURCE_COLORS[src]
         self.cover_new.setStyleSheet(f"border: {2 if changed else 1}px solid {border}; border-radius: {theme.px(6)}px;")
 
     def _cover_file(self, data: bytes) -> None:
@@ -537,6 +580,10 @@ class UniformizePage(QWidget):
         self.filter.addItems(list(self._filters.values()))
         self.filter.currentTextChanged.connect(lambda _t: self._fill(reset_limit=True))
         head.addWidget(self.filter)
+        # 1.4.5 (C252) : relancer la recherche sur Internet (Deezer, puis YouTube Music) des sons pas « sûrs »
+        self.research_btn = button(t("uni.search_all"), self.research_all, kind="flat", icon="search",
+                                   tooltip=t("uni.search_all_tip"))
+        head.addWidget(self.research_btn)
         self.save_btn = button("", self._save, kind="primary", icon="check")
         head.addWidget(self.save_btn)
         body.addLayout(head)
@@ -546,6 +593,7 @@ class UniformizePage(QWidget):
         self.scope_bar.setVisible(choose)
         self._choosing = choose
         body.addWidget(label(t("uni.intro2"), "faint", wrap=True))
+        body.addWidget(_legend())                                           # 1.4.5 (C253)
 
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
@@ -676,6 +724,38 @@ class UniformizePage(QWidget):
         self.save_btn.setText(t("uni.save_n", n=n))
         self.save_btn.setEnabled(n > 0)
 
+    # ------------------------------------------------------------------ 1.4.5 (C252) : tout chercher
+    def research_targets(self) -> List[LibraryTrack]:
+        """Sons à revoir dont la proposition n'est pas « sûre » (Deezer), déjà analysés."""
+        out = []
+        for cid in self.order:
+            p = self.props.get(cid)
+            if p is not None and p.confidence != "sure" and self.state(cid) == "todo":
+                out.append(self.tracks[cid])
+        return out
+
+    def research_all(self) -> None:
+        """Relance Deezer, puis YouTube Music si Deezer ne trouve rien, pour les sons pas « sûrs » ; même tâche
+        du volet que l'analyse (pause, arrêt). Les blocs affichés se mettent à jour un par un."""
+        if self._scanned < self._to_scan and not self._cancel:
+            self.ctrl.message("info", t("uni.search_all_busy"))
+            return
+        todo = self.research_targets()
+        if not todo:
+            self.ctrl.message("info", t("uni.search_all_none"))
+            return
+        self._scan_gen += 1
+        self._stop_asked = False
+        self._scanned, self._to_scan = 0, len(todo)
+        self.scan_finished = False
+        gen = self._scan_gen
+        self._scan_workers += 1
+        self.ctrl.uniformize_scan(todo, self._scanned_one, self._scan_done,
+                                  lambda: self._cancel or gen != self._scan_gen, paused=lambda: self._scan_paused,
+                                  youtube=True)
+        self._sync_task()
+        self._refresh_info()
+
     # ------------------------------------------------------------------ analyse
     def _start_scan(self) -> None:
         todo = [x for x in self.tracks.values() if self.store.state(x) not in ("applied", "ignored", "validated")]
@@ -740,6 +820,10 @@ class UniformizePage(QWidget):
         self._scanned += 1
         self.details[track.content_id] = details
         self.props[track.content_id] = prop
+        blk = self.blocks.get(track.content_id)
+        if blk is not None and self.alive(blk):                     # 1.4.5 (C252) : nouvelle recherche
+            blk.details = details
+            blk.apply_proposal(prop)
         # nouveaux blocs ajoutés en bas tant que la liste n'est pas pleine (rien ne bouge au-dessus), par paquets
         if self._visible(track.content_id) and track.content_id not in self.blocks and track.content_id not in self._pending:
             self._pending.append(track.content_id)
@@ -1107,3 +1191,24 @@ def ScopeDialog(parent: Any, controller: Any) -> None:  # noqa: N802 - ancien no
         controller.message("error", t("msg.no_drive"))
         return
     controller._emit("open_uniformize_choose")
+
+
+LEGEND_KEYS = {"sure": "uni.legend_sure", "doubtful": "uni.legend_doubtful", "rules": "uni.legend_rules",
+               "manual": "uni.legend_manual"}
+
+
+def _legend() -> QWidget:
+    """1.4.5 (C253) : légende des couleurs de confiance des valeurs proposées."""
+    w = QWidget()
+    row = hbox(w, spacing=theme.px(12))
+    row.setContentsMargins(0, 0, 0, 0)
+    row.addWidget(label(t("uni.legend"), "faint"))
+    for key in ("sure", "doubtful", "rules", "manual"):
+        dot = QLabel()
+        size = theme.px(10)
+        dot.setFixedSize(size, size)
+        dot.setStyleSheet(f"background: {SOURCE_COLORS[key]}; border-radius: {size // 2}px;")
+        row.addWidget(dot)
+        row.addWidget(label(t(LEGEND_KEYS[key]), "faint"))
+    row.addStretch(1)
+    return w

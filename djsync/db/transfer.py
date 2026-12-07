@@ -5,7 +5,9 @@ Pour chaque son : le fichier audio est copié (sauf s'il est déjà dans la bibl
 même lien d'origine, même artiste + titre, ou même fichier), puis ajouté à la collection et à une
 playlist du même nom. L'ANALYSE EST REPRISE telle quelle (fichiers ANLZ : grille corrigée à la main,
 formes d'onde Rekordbox) avec seulement le chemin du son réécrit — rien n'est recalculé. Un son qui
-n'était pas analysé le sera à l'arrivée si l'analyse à l'ajout est activée.
+n'était pas analysé est analysé à l'arrivée si l'analyse après téléchargement est activée pour cette
+bibliothèque (1.4.5, B137 ; avant, jamais) ; sinon il est listé dans `to_analyse`. Année, genre, note,
+couleur, label et commentaire (texte de l'utilisateur) sont repris s'ils manquent à l'arrivée.
 """
 from __future__ import annotations
 
@@ -34,6 +36,7 @@ class TransferResult:
     reused: int = 0              # déjà présents à l'arrivée
     failed: int = 0
     problems: List[str] = field(default_factory=list)
+    to_analyse: List[int] = field(default_factory=list)   # 1.4.5 (B137) : sons copiés sans analyse reprise
 
 
 def _norm(text: Optional[str]) -> str:
@@ -49,16 +52,18 @@ def _analysis(src: Any, track: LibraryTrack) -> Dict[str, bytes]:
         return {}
     try:
         dat, ext = src.analysis_files(track)
-    except Exception:  # noqa: BLE001
-        log.debug("Handled error in _analysis", exc_info=True)  # 1.4.3 (A3-4)
+    except Exception as exc:  # noqa: BLE001 - 1.4.5 (B137) : visible dans les logs (BPM perdu sinon muet)
+        log.info("Analysis files of %s not read: %s", track.display_name, exc)
         return {}
     files: Dict[str, bytes] = {}
     for path in (dat, ext, dat.with_suffix(".2EX") if dat else None):
         if path is not None and path.is_file():
             try:
                 files[path.suffix.upper()] = path.read_bytes()
-            except OSError:
-                log.debug("Ignored error in _analysis", exc_info=True)  # 1.4.3 (A3-4)
+            except OSError as exc:
+                log.info("Analysis file %s of %s not read: %s", path.name, track.display_name, exc)
+    if ".DAT" not in files:
+        log.info("No analysis to carry over for %s (%s)", track.display_name, track.analysis_path)
     return files if ".DAT" in files else {}
 
 
@@ -77,8 +82,9 @@ def _free_space(path: Path) -> int:
 
 
 def copy_playlist(src: Any, playlist_id: int, dst: Any, on_progress: Optional[Progress] = None,
-                  should_stop: Optional[Callable[[], bool]] = None) -> TransferResult:
-    """Copie la playlist `playlist_id` de `src` vers `dst` (bibliothèques ouvertes en écriture)."""
+                  should_stop: Optional[Callable[[], bool]] = None, analyze: Optional[bool] = None) -> TransferResult:
+    """Copie la playlist `playlist_id` de `src` vers `dst` (bibliothèques ouvertes en écriture).
+    `analyze` (1.4.5, B137) : un son sans analyse reprise est analysé à l'arrivée (None : `dst.analyze`)."""
     source = src.get_playlist(playlist_id)
     tracks = src.get_playlist_tracks(playlist_id)
     result = TransferResult(playlist_name=source.name)
@@ -114,7 +120,8 @@ def copy_playlist(src: Any, playlist_id: int, dst: Any, on_progress: Optional[Pr
     result.playlist_id = _target_playlist(dst, source.name)
     already = {t.content_id for t in dst.get_playlist_tracks(result.playlist_id)}
     ids: List[int] = []
-    analyze = dst.analyze
+    if analyze is None:
+        analyze = dst.analyze
     # 1.4.2 (A1-3) : écritures regroupées par lots de COPY_CHUNK sons (une sauvegarde et UNE réécriture
     # d'export.pdb par lot, au lieu de deux par son) ; la progression et l'arrêt restent son par son.
     batch = dst.long_batch if hasattr(dst, "long_batch") else getattr(dst, "batch", None)
@@ -139,6 +146,8 @@ def copy_playlist(src: Any, playlist_id: int, dst: Any, on_progress: Optional[Pr
                     added = _send_track(src, dst, t, analyze=analyze)
                     result.copied += 1
                     ids.append(added.content_id)
+                    if not added.is_analysed:
+                        result.to_analyse.append(added.content_id)
                 except Exception as exc:  # noqa: BLE001 - un son en échec n'arrête pas la copie
                     result.failed += 1
                     result.problems.append(f"{t.display_name}: {exc}")
@@ -291,6 +300,7 @@ class BatchResult:
     problems: List[str] = field(default_factory=list)
     restore_point: str = ""
     pdb_state: str = ""
+    to_analyse: List[int] = field(default_factory=list)   # 1.4.5 (B137) : sons copiés sans analyse reprise
 
     @property
     def done(self) -> int:
@@ -563,7 +573,7 @@ def _send_track(src: Any, dst: Any, t: LibraryTrack, analyze: Optional[bool] = N
             except Exception as exc:  # noqa: BLE001
                 log.warning("Cues of %s not written to the analysis files: %s", t.display_name, exc)
     # 1.4.3 (A3-3) : passé à add_track, l'attribut partagé `dst.analyze` n'est plus modifié ; analyse reprise :
-    # pas de recalcul ; transfert (analyze None) : jamais d'analyse ici
+    # pas de recalcul ; 1.4.5 (B137) : sans analyse reprise, analysé ici si `analyze` (réglage de l'arrivée)
     want = bool(analyze) and not anlz
     added = dst.add_track(target, t.title, t.artist or "", t.album, t.source_url, [], analyze=want)
     if anlz and not added.is_analysed:
@@ -573,12 +583,63 @@ def _send_track(src: Any, dst: Any, t: LibraryTrack, analyze: Optional[bool] = N
                 added = dst.save_track_cues(added.content_id, cues)
             except Exception as exc:  # noqa: BLE001 - le son est là, avec son analyse
                 log.warning("Cues of %s not saved: %s", t.display_name, exc)
+    return _copy_info(src, dst, t, added)
+
+
+def merged_comment(src_comment: str, dst_comment: str) -> str:
+    """1.4.5 (B137) : texte de l'utilisateur du commentaire de départ (sans énergie « E7 » ni lien d'origine),
+    ajouté après le commentaire d'arrivée (« · »), sans doublon. Rien à ajouter : commentaire d'arrivée."""
+    from ..analysis.energy import strip_prefix
+
+    user = " ".join(w for w in strip_prefix(src_comment or "").split()
+                    if not w.lower().startswith(("http://", "https://")))
+    user = user.strip(" ·")
+    dst = (dst_comment or "").strip()
+    if not user or user in dst:
+        return dst
+    return f"{dst} · {user}" if dst else user
+
+
+def _copy_info(src: Any, dst: Any, t: LibraryTrack, added: LibraryTrack) -> LibraryTrack:
+    """1.4.5 (B137) : année, genre, note, couleur, label et commentaire du son de départ (titre, artiste,
+    album passent par add_track). Seulement ce qui manque à l'arrivée : les tags du fichier sont gardés."""
+    try:
+        have = src.track_details(t.content_id)
+    except Exception:  # noqa: BLE001 - listes de la bibliothèque à défaut
+        have = {"year": t.year, "genre": t.genre, "label": t.label}
+    try:
+        there = dst.track_details(added.content_id)
+    except Exception:  # noqa: BLE001
+        there = {"year": added.year, "genre": added.genre, "label": added.label}
+    year = int(have.get("year") or 0) if not int(there.get("year") or 0) else 0
+    genre = (have.get("genre") or "") if not (there.get("genre") or "") else ""
+    try:
+        if (year or genre) and hasattr(dst, "edit_track_metadata"):
+            added = dst.edit_track_metadata(added.content_id, year=year or None, genre=genre or None)
+    except Exception as exc:  # noqa: BLE001 - le son est copié ; seules ces infos manquent
+        log.warning("Info of %s not copied: %s", t.display_name, exc)
+    extras: Dict[str, Any] = {}
+    if int(t.rating or 0) and not int(added.rating or 0):
+        extras["rating"] = int(t.rating)
+    if int(t.color or 0) and not int(added.color or 0):
+        extras["color"] = int(t.color)
+    label = have.get("label") or t.label or ""
+    if label and not (there.get("label") or added.label):
+        extras["label"] = label
+    comment = merged_comment(t.comment, added.comment)
+    if comment != (added.comment or "").strip():
+        extras["comment"] = comment
+    if extras and hasattr(dst, "set_track_extras"):
+        try:
+            added = dst.set_track_extras(added.content_id, **extras)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Rating, colour, label or comment of %s not copied: %s", t.display_name, exc)
     return added
 
 
 def apply(src: Any, dst: Any, comp: Comparison, on_progress: Optional[Progress] = None,
           should_stop: Optional[Callable[[], bool]] = None, backup_label: str = "",
-          count_differences: bool = True) -> BatchResult:
+          count_differences: bool = True, analyze: bool = False) -> BatchResult:
     """Écrit à l'arrivée les lignes cochées de `comp`. Le départ n'est que lu. Lève LibraryError AVANT toute
     écriture si un choix manque, si l'espace manque ou si l'arrivée n'est pas modifiable ; ensuite, un son ou
     une playlist en échec n'arrête pas le lot. Arrêt (`should_stop`) entre deux playlists."""
@@ -661,9 +722,11 @@ def apply(src: Any, dst: Any, comp: Comparison, on_progress: Optional[Progress] 
                     try:
                         found = matcher.find(t)
                         if found is None:
-                            found = _send_track(src, dst, t)
+                            found = _send_track(src, dst, t, analyze=analyze)   # 1.4.5 (B137)
                             matcher.learn(t, found)
                             res.copied += 1
+                            if not found.is_analysed:
+                                res.to_analyse.append(found.content_id)
                             counted.add(cid)
                         elif cid not in counted:
                             counted.add(cid)

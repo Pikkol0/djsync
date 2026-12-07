@@ -201,6 +201,21 @@ def propose(track: Any, details: Dict[str, Any], deezer: Optional[Dict[str, Any]
         p.changes.append(Change("title", track.title, title, checked))
     if new_artist and new_artist != (track.artist or ""):
         p.changes.append(Change("artist", track.artist or "", new_artist, checked))
+    if deezer.get("source") == "youtube":          # 1.4.5 (C254) : YouTube Music, jamais coché d'office
+        confidence = "doubtful"
+        p.confidence = confidence
+        p.changes = []
+        yt_artist = join_artists(list(deezer.get("artists") or []) + feats) or new_artist
+        if deezer.get("title") and deezer["title"] != (track.title or ""):
+            p.changes.append(Change("title", track.title, deezer["title"], False))
+        if yt_artist and yt_artist != (track.artist or ""):
+            p.changes.append(Change("artist", track.artist or "", yt_artist, False))
+        album = details.get("album") or ""
+        if deezer.get("album") and deezer["album"] != album and album_is_noise(album, track.title or ""):
+            p.changes.append(Change("album", album, deezer["album"], False))
+        if deezer.get("year") and not details.get("year"):
+            p.changes.append(Change("year", 0, int(deezer["year"]), False))
+        return p
     if sure:
         album = details.get("album") or ""
         if deezer.get("album") and deezer["album"] != album and album_is_noise(album, track.title or ""):

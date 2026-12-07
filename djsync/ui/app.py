@@ -875,6 +875,9 @@ class DJSyncApp(QMainWindow):
     def show_view(self, key: str) -> None:
         if key not in self.views:
             return
+        from ..core.usage import count
+
+        count("view." + key)                                     # 1.4.5 (C249) : compteurs locaux
         if self._current == "settings" and key != "settings" and not self._settings_ok(lambda: self.show_view(key)):
             return
         if self._current and self._current != key:
