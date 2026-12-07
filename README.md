@@ -12,17 +12,16 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.4.1-B79CFF">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.4.5-B79CFF">
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-3776AB">
   <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-informational">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-555">
 </p>
 
-<p align="center">
-  🙏 <b>Thanks / Merci</b><br>
+<p align="center"><sub>
   A huge thank you to Tazyh for helping with testing.<br>
   <i>Un grand merci à Tazyh pour son aide aux tests.</i>
-</p>
+</sub></p>
 
 ---
 
@@ -45,7 +44,8 @@ DJSync is a **portable** desktop app — it runs straight from the USB drive, on
 Linux computer, nothing to install — that works on a drive exported by Rekordbox:
 
 - **Search and download** from YouTube Music (results as you type, preview before downloading), or
-  **import a link** from Spotify, YouTube or SoundCloud (single track or playlist).
+  **import a link** from Spotify, Deezer, YouTube or SoundCloud (single track or playlist). Spotify playlists
+  over 100 tracks: select all in the Spotify app, copy and paste, every track is read.
 - **Write directly into the drive's library**: `exportLibrary.db` (OneLibrary, recent players) **and**
   `export.pdb` (older players), with date added and artwork.
 - **Analyse tracks** without Rekordbox: BPM, beat grid, key (shown in Camelot notation), Pioneer waveforms
@@ -58,17 +58,22 @@ Linux computer, nothing to install — that works on a drive exported by Rekordb
   (pads A–H in the Rekordbox colours, 1–16 beat loops, names), without Rekordbox.
 - **Find and merge duplicates**, decided by comparing the audio (not only the title), with the hot cues of
   the version you choose carried over to the one you keep.
-- **Clean up track info** (title, artists, album, year, genre, artwork) with suggestions from Deezer, reviewed
-  track by track on a before / after view.
+- **Clean up track info** (*Uniformise*: title, artists, album, year, genre, artwork) with suggestions from
+  Deezer, then YouTube Music, each value coloured by how sure it is (sure, uncertain, from the title, edited by
+  you), reviewed track by track on a before / after view.
 - **Update the Rekordbox collection of this computer** too (Rekordbox 6/7, `master.db`): same features as
   for a USB drive — download into the collection, playlists and folders, analysis, beat grid, title/artist,
   duplicates. DJSync only writes while Rekordbox is closed.
-- **Copy playlists between libraries** (USB drive ↔ this computer, drive ↔ drive) with their analysis,
-  **complete missing metadata** of existing tracks, add a **memory cue on the first downbeat**.
+- **Transfer and sync playlists between libraries** (USB drive ↔ this computer, drive ↔ drive, or both ways)
+  with everything that goes with a track: analysis, cues, year, genre, rating, colour, label and comment; a
+  track not analysed yet is analysed on arrival. **Complete missing metadata** of existing tracks, add a
+  **memory cue on the first downbeat**.
 - **Backups and one-click restore**: the drive's original library (before DJSync) is kept forever, plus
   manual backups and yearly / monthly / weekly / recent ones (`DJSync_Backups/` on the drive). DJSync can
   also **remove itself from the drive** (Settings ▸ Drive backups).
 - **Eject** the drive safely from DJSync.
+- ***Ready for the set?***: the drive checked in a few seconds for the players at the venue, a button on
+  every problem.
 - **Live mode** (1.4.4): a track requested during a set, Rekordbox open, ready in Rekordbox in under a minute
   through its *rekordbox xml* library (downloaded, analysed, beat grid and cues); filed in the computer's
   library after the set, Rekordbox closed. Nothing is written to Rekordbox's library or to a drive during the live.

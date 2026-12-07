@@ -11,6 +11,16 @@
   <a href="https://github.com/Pikkol0/djsync/releases/latest">Télécharger</a>
 </p>
 
+<p align="center">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.4.5-B79CFF">
+  <img alt="Licence" src="https://img.shields.io/badge/licence-GPL--3.0-informational">
+  <img alt="Systèmes" src="https://img.shields.io/badge/syst%C3%A8mes-Windows%20%7C%20macOS%20%7C%20Linux-555">
+</p>
+
+<p align="center"><sub>
+  Un grand merci à Tazyh pour son aide aux tests.
+</sub></p>
+
 ---
 
 ## Pourquoi DJSync ?
@@ -30,12 +40,21 @@
 
 - **Chercher et télécharger** depuis YouTube Music, ou **importer un lien** Spotify, YouTube, SoundCloud ou
   Deezer (un son ou une playlist) ; sources de meilleure qualité (fichiers d'origine SoundCloud, Internet
-  Archive, Audius, Soulseek en option).
+  Archive, Audius, Soulseek en option). Playlists Spotify de plus de 100 sons : tout sélectionner dans
+  l'application Spotify, copier, coller : tous les sons sont lus.
 - **Écrire directement dans la bibliothèque de la clé** (OneLibrary et `export.pdb`), ou dans la collection
   Rekordbox de l'ordinateur (`master.db`, Rekordbox 6 / 7, pendant que Rekordbox est fermé).
 - **Analyser** les sons sans Rekordbox : BPM, grille, tonalité (Camelot), formes d'onde Pioneer.
 - **Gérer la bibliothèque** : playlists et dossiers, glisser-déposer, ordre des sons, filtre harmonique,
   lecteur intégré, doublons, qualité supposée des fichiers, dossier surveillé pour vos achats.
+- **Uniformiser** les infos des sons (titre, artistes, album, année, genre, pochette) avec des propositions de
+  Deezer puis de YouTube Music, chaque valeur colorée selon sa fiabilité (sûre, incertaine, tirée du titre,
+  modifiée par vous), validées son par son.
+- **Transférer et synchroniser des playlists** (clé ↔ ordinateur, clé ↔ clé, ou dans les deux sens) avec tout ce
+  qui accompagne un son : analyse, cues, année, genre, note, couleur, label et commentaire ; un son pas encore
+  analysé l'est à l'arrivée.
+- **« Prêt pour le set ? »** : la clé vérifiée en quelques secondes pour les platines du lieu, un bouton sur
+  chaque problème.
 - **Sauvegarder et restaurer** en un clic : l'état d'origine de la clé (avant DJSync) est gardé pour toujours.
 - **Mode live** (1.4.4) : un son demandé pendant un set, Rekordbox ouvert, prêt dans Rekordbox en moins d'une
   minute par sa bibliothèque *rekordbox xml* (téléchargé, analysé, grille et cues) ; rangé dans la bibliothèque de
@@ -45,6 +64,10 @@ Interface en anglais par défaut, traduction française complète (Paramètres �
 
 > ⚠️ Projet personnel, sans lien avec Pioneer DJ / AlphaTheta. Les formats de la clé sont rétro-conçus :
 > **gardez une copie de votre clé** et fermez Rekordbox pendant que DJSync écrit dessus.
+
+## Vidéos
+
+<!-- VIDEOS_FR -->
 
 ## Télécharger
 
