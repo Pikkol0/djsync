@@ -78,6 +78,8 @@ class Studio:
         self.chapter_text = ""
         self.caption_text = ""
         self.caption_since = 0.0
+        self.headline = self.subline = ""
+        self.headline_since = 0.0
         self.menu: Any = None
         self.menu_at: Any = None
         self.t = 0.0
@@ -272,6 +274,11 @@ class Studio:
                 self._pill(p, self.chapter_text, 0, 120, 40, center=True)
             else:
                 self._pill(p, self.chapter_text, dx, (dy - 52) / 2, 26)
+        if self.headline:                                # 1.4.5 (V01) : gros texte de la pub, en haut
+            a = _ease((self.t - self.headline_since) / 0.25)
+            self.text_block(p, [(self.headline, 84, "#FFFFFF", True)] +
+                            ([(self.subline, 44, self.accent, True)] if self.subline else []),
+                            self.t - self.headline_since, dy * 0.6 + (1 - a) * 10, gap=10, stagger=0.2)
         if self.caption_text:
             a = _ease((self.t - self.caption_since) / 0.3)
             if self.portrait:
@@ -344,6 +351,16 @@ class Studio:
             return fr.STRINGS[max(stems)[1]].split("{")[0].strip() if self.lang == "fr" else text
         return text
 
+    def scene_pace(self, seconds: float) -> float:
+        """1.4.5 (V01) : plan dessiné. Par défaut il attend la fin de la réplique précédente ; avec
+        `voice_over_scenes`, il commence tout de suite (sous la réplique en cours) et dure au moins autant qu'elle."""
+        if getattr(self, "voice_over_scenes", False):
+            if self.voice_len is not None:
+                seconds = max(seconds, self._voice_until - self.t + 0.8)
+            return seconds
+        self.pace()
+        return seconds
+
     def pace(self) -> None:
         """Vidéo avec voix off : avant un nouveau texte, laisse finir la réplique précédente."""
         if self.voice_len is not None and self.t < self._voice_until:
@@ -356,8 +373,17 @@ class Studio:
             if self.voice_len is not None:
                 self._voice_until = self.t + 0.3 + self.voice_len(key or text, text)
 
+    def sfx(self, name: str) -> None:
+        """1.4.5 (V01) : bruitage discret à cet instant (clic, souffle, pop, ding), mixé par tools/tour_voice.py."""
+        self.events.append({"t": round(self.t, 3), "kind": "sfx", "text": name, "key": name})
+
     def chapter(self, text: str) -> None:
         self.chapter_text = self.tr(text)
+
+    def head(self, text: str, sub: str = "") -> None:
+        """Gros texte au-dessus de l'appli (pub portrait, sans voix)."""
+        if (text, sub) != (self.headline, self.subline):
+            self.headline, self.subline, self.headline_since = text, sub, self.t
 
     def caption(self, text: str) -> None:
         shown = self.tr(text)
@@ -411,6 +437,7 @@ class Studio:
         r = rect if rect is not None else self.rect_of(widget, local)
         self.spot_rect = r.adjusted(-pad, -pad, pad, pad)
         self.spot_since = self.t
+        self.sfx("pop")
 
     def unspot(self) -> None:
         self.spot_rect = None
@@ -474,6 +501,7 @@ class Studio:
         x, y = self.point(widget, local)
         self.hold(0.12)
         self.ripple = (x, y, self.t)
+        self.sfx("click")
         pos = (local.center() if local is not None else widget.rect().center())
         if action is not None:
             action()
@@ -501,7 +529,8 @@ class Studio:
 
         menu = self.menu
         text = self.ui(text)
-        act = next(a for a in menu.actions() if a.text().startswith(text))
+        act = next((a for a in menu.actions() if a.text().startswith(text)), None) or \
+            next(a for a in menu.actions() if text in a.text().replace("&", ""))
         g = menu.actionGeometry(act)
         mx, my = self._menu_pos()
         r = QRectF(mx + g.x(), my + g.y(), g.width(), g.height())
@@ -509,6 +538,7 @@ class Studio:
         self.move_to(r.x() + min(60, r.width() / 3), r.center().y())
         self.hold(0.1)
         self.ripple = (*self.cursor, self.t)
+        self.sfx("click")
         menu.setActiveAction(act)
         self.hold(0.15)
         menu.close()
@@ -578,7 +608,8 @@ class Studio:
         title, sub = self.tr(title), self.tr(sub)
         self.say(f"{title}. {sub}", "panel", key)
         big = 112 if self.portrait else 104
-        lines = [(num, 40 if self.portrait else 34, self.accent, True), (title, big, "#FFFFFF", True),
+        self.sfx("whoosh")
+        lines = [(num, big, self.accent, True), (title, big, "#FFFFFF", True),
                  (sub, 50 if self.portrait else 44, "#C9C9D2", False)]
         self.scene(seconds, lambda p, t: self.text_block(p, lines, t, self.H * (0.42 if self.portrait else 0.5)))
 
@@ -586,7 +617,7 @@ class Studio:
         """Carton logo (accroche, fin)."""
         from djsync.ui.logo import logo_pixmap
 
-        self.pace()
+        seconds = self.scene_pace(seconds)
         key = " ".join(lines)
         lines = [self.tr(x) for x in lines]
         cta = self.tr(cta) if cta else cta
@@ -665,7 +696,7 @@ class Studio:
         from PySide6.QtCore import QPointF, QRectF, Qt
         from PySide6.QtGui import QColor, QFont, QPen
 
-        self.pace()
+        seconds = self.scene_pace(seconds)
         key = f"{title[0]}, {title[1]}"
         title = (self.tr(title[0]), self.tr(title[1]))
         self.say(f"{title[0]}, {title[1]}", "plug", key)
@@ -758,7 +789,7 @@ class Studio:
         from PySide6.QtCore import QPointF, QRectF, Qt
         from PySide6.QtGui import QColor, QFont, QPen
 
-        self.pace()
+        seconds = self.scene_pace(seconds)
         key = f"{title[0]}, {title[1]}"
         title = (self.tr(title[0]), self.tr(title[1]))
         picks = [(a, self.tr(b)) for a, b in picks]
