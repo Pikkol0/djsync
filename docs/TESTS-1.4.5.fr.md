@@ -54,3 +54,11 @@ Tests automatiques : `tests/test_v145.py`, `tests/test_v145_ui.py`.
 |---|---|---|---|---|
 | RET-1 | Tous | Windows | Retours ▸ Écrire un message : « Mon expérience », un texte, Envoyer. | « Message envoyé. Merci ! » ; mail « [DJSync …] Message (experience): … » sans journal joint. |
 | RET-2 | Tous | Windows | Envoyer sans texte. | « Écrivez d'abord un message. », rien n'est envoyé. |
+
+## rc.2
+
+### Libellé « Ready for the set? » (C256)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| SET-1 | Tous | Windows | Interface en anglais : Accueil (sous-titre de « Prepare a drive »), carte de la clé, panneau des tâches, rapport. | « Ready for the set? » partout, plus aucun « gig » ; en français, « Prêt pour le set ? » inchangé. |
