@@ -71,10 +71,12 @@ class CurationMixin:
         return ReviewStore(settings_dir() / "uniformize" / f"{key}.json")
 
     def uniformize_scan(self, tracks: Sequence[LibraryTrack], on_item: Callback, on_done: Callback,
-                        cancelled: Callable[[], bool], paused: Optional[Callable[[], bool]] = None) -> None:
+                        cancelled: Callable[[], bool], paused: Optional[Callable[[], bool]] = None,
+                        youtube: bool = False) -> None:
         """Propositions son par son (Deezer + règles), en arrière-plan ; on_item(track, details,
         proposal) dans le thread UI à chaque son, on_done() à la fin. 1.4.1 (C145) : tant que `paused()`,
-        le son suivant n'est pas commencé."""
+        le son suivant n'est pas commencé. 1.4.5 (C254) : `youtube` (« Tout chercher sur Internet ») :
+        YouTube Music quand Deezer ne trouve rien."""
         lib = self.library
         if lib is None:
             return
@@ -107,6 +109,12 @@ class CurationMixin:
                 except Exception as exc:  # noqa: BLE001 - hors ligne : règles seules
                     log.info("Deezer lookup failed for %s: %s", track.title, exc)
                     time.sleep(0.5)
+                if youtube and not found and title:
+                    try:
+                        found = metadata.youtube_match(self._yt_songs, title, ", ".join(names),
+                                                       track.duration_seconds)
+                    except Exception as exc:  # noqa: BLE001 - hors ligne : règles seules
+                        log.info("YouTube lookup failed for %s: %s", track.title, exc)
                 owned = bool(track.source_url) if owned_check is None else bool(owned_check(track.content_id))
                 prop = uniformize.propose(track, details, found, owned=owned)
                 self.dispatcher.post(on_item, track, details, prop)
@@ -114,6 +122,12 @@ class CurationMixin:
             self.dispatcher.post(on_done)
 
         self.dispatcher.submit(work, None, self._on_error, pool="net")
+
+    def _yt_songs(self, query: str) -> List[Any]:
+        """1.4.5 (C254) : titres YouTube Music (onglet Titres : chaînes « Topic » des artistes)."""
+        from ...models import SearchMode
+
+        return self.service.searcher.search(query, limit=8, mode=SearchMode.SONGS)
 
     def uniformize_search(self, text: str, duration: int, ok: Callback) -> None:
         """1.3.0 (C25) : « Chercher autrement » -> ok([candidats légers]) ([] hors ligne)."""

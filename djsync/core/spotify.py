@@ -12,12 +12,15 @@ coller sa liste à la main (`parse_text_list`).
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import Any, Iterator, List, Optional, Tuple
 
 import requests
 
 from ..models import SpotifyPlaylist, SpotifyTrack
+
+log = logging.getLogger(__name__)
 
 _USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -180,6 +183,55 @@ def fetch_spotify(url: str, session: Optional[requests.Session] = None, timeout:
 
 
 fetch_playlist = fetch_spotify  # nom historique
+
+
+# ------------------------------------------------------- 1.4.5 (C255) : liens de sons collés
+def track_links(text: str) -> List[str]:
+    """Liens de sons Spotify collés, un par ligne (Ctrl+A puis Ctrl+C sur une playlist dans l'app Spotify).
+    [] si une ligne non vide n'est pas un lien de son (c'est alors une liste « Artiste - Titre »)."""
+    out: List[str] = []
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        ref = extract_spotify_id(line)
+        if ref is None or ref[0] != "track":
+            return []
+        out.append(line)
+    return out
+
+
+def fetch_track_links(links: List[str], session: Optional[requests.Session] = None,
+                      on_progress: Optional[Any] = None, should_stop: Optional[Any] = None,
+                      delay: float = 0.15, name: str = "Spotify") -> SpotifyPlaylist:
+    """Chaque lien lu par la page « embed » d'un son (la même que pour un son seul) : pas de limite de
+    nombre, pas de compte. Un lien illisible est sauté (compté dans `failed` du résultat)."""
+    import time
+
+    http = session or requests.Session()
+    tracks: List[SpotifyTrack] = []
+    failed = 0
+    seen = set()
+    for i, link in enumerate(links, 1):
+        if should_stop is not None and should_stop():
+            break
+        ref = extract_spotify_id(link)
+        if ref is None or ref[1] in seen:
+            continue
+        seen.add(ref[1])
+        try:
+            got = fetch_spotify(link, session=http)
+            tracks.extend(got.tracks[:1])
+        except SpotifyError as exc:
+            failed += 1
+            log.info("Spotify link %s not read: %s", link, exc)
+        if on_progress is not None:
+            on_progress(i, len(links))
+        if delay and i < len(links):
+            time.sleep(delay)
+    if not tracks:
+        raise SpotifyError("No Spotify track could be read.")
+    return SpotifyPlaylist(name=name, tracks=tracks, source_url="spotify:links", failed=failed)
 
 
 # ------------------------------------------------------------------ liste collée

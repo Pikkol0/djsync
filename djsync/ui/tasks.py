@@ -145,6 +145,9 @@ class TaskRegistry:
               stop_tip: str = "task.stop") -> Task:
         """Inscrit une tâche (à appeler dans le fil de l'interface). Une seule tâche par `key` : relancer une
         tâche reprend la même ligne (remise en route si elle était finie ou en échec)."""
+        from ..core.usage import count
+
+        count("task." + key)                                     # 1.4.5 (C249) : compteurs locaux
         task = self._tasks.get(key)
         if task is None:
             task = Task(self, key, next(self._seq))

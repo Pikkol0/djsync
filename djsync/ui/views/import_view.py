@@ -273,7 +273,12 @@ class ImportView(View):
 
     def _search_list(self, text: str) -> None:
         """1.4.4 (C216) : sons tapés ou collés, un par ligne (« Artiste - Titre » ou titre seul), cherchés
-        comme une playlist importée (cases, Correspondance, téléchargement). Remplace « Coller une liste… »."""
+        comme une playlist importée (cases, Correspondance, téléchargement). Remplace « Coller une liste… ».
+        1.4.5 (C255) : liens de sons Spotify collés (playlist de plus de 100 sons) : lus un par un d'abord."""
+        links = self.ctrl.spotify_links.links(text) if hasattr(self.ctrl, "spotify_links") else []
+        if links:
+            self._read_links(links)
+            return
         try:
             playlist = self.ctrl.parse_pasted_list(text)
         except Exception as exc:  # noqa: BLE001
@@ -283,6 +288,31 @@ class ImportView(View):
         self._token += 1
         self.note_lbl.hide()
         self._load_spotify(playlist)
+
+    def _read_links(self, links: List[str]) -> None:
+        self._cancel_matching()
+        self._token += 1
+        token = self._token
+        self._set_go(False)
+        self.info.setText(t("import.spotify_links_reading", n=len(links)))
+        self.note_lbl.hide()
+        self.table.show_skeleton(6)
+
+        def ok(playlist: SpotifyPlaylist) -> None:
+            if token != self._token:
+                return
+            self._set_go(True)
+            self._load_spotify(playlist)
+
+        def err(exc: BaseException) -> None:
+            if token != self._token:
+                return
+            self._set_go(True)
+            self.table.set_rows([])
+            self.info.setText(t("import.unreadable"))
+            self.ctrl._on_error(exc)
+
+        self.ctrl.spotify_links.read(links, ok, err)
 
     # ----------------------------------------------------------- mode Spotify
     def _cancel_matching(self) -> None:

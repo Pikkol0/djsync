@@ -266,6 +266,23 @@ def build_logs_payload(note: str, email: str, info: Dict[str, str], log_text: st
             "log": log_text[-900_000:], "items": [item]}
 
 
+MESSAGE_KINDS = ("thanks", "experience", "other")   # 1.4.5 (C251)
+
+
+def build_message_payload(kind: str, text: str, email: str, version: str, client_id: str,
+                          language: str = "en") -> Dict[str, Any]:
+    """1.4.5 (C251) : message libre à l'auteur (merci, mon expérience, autre) : pas de journal, pas d'infos
+    système hormis la version. Même canal que les remarques (mail « [DJSync x] … »)."""
+    text = (text or "").strip()
+    if not text:
+        raise FeedbackError("empty")
+    kind = kind if kind in MESSAGE_KINDS else "other"
+    title = f"Message ({kind}): " + text.splitlines()[0][:150]
+    return {"client": client_id[:64], "email": (email or "").strip()[:200], "language": language,
+            "info": {"version": version}, "log": "",
+            "items": [{"kind": "comment", "title": title[:200], "text": text[:20000], "images": []}]}
+
+
 def build_error_payload(title: str, details: str, info: Dict[str, str], log_text: str, report: List[str],
                         client_id: str) -> Dict[str, Any]:
     """Rapport d'erreur automatique : trace (chemins masqués), état de la clé, fin du journal."""

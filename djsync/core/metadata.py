@@ -224,6 +224,25 @@ def match(title: str, artist: str, duration: int = 0, cleaned: bool = False) -> 
     return out
 
 
+def youtube_match(search: Any, title: str, artist: str, duration: int = 0) -> Dict[str, Any]:
+    """1.4.5 (C254) : secours quand Deezer ne trouve rien : titres YouTube Music (`search(query)` ->
+    TrackResult, ceux des chaînes « Topic » d'abord), jugés comme Deezer. Toujours incertain (score plafonné
+    sous « sûr ») : {title, artists, album, year, score, sure False, source "youtube", candidates []} ou {}."""
+    names = _names(artist)
+    query = f"{names[0]} {title}" if names else title
+    best, best_score = None, 0.0
+    for r in (search(query) or [])[:8]:
+        hit = {"title": r.title, "duration": int(r.duration_seconds or 0), "artist": {"name": r.artist or ""}}
+        sc = score_hit(hit, title, names, duration)
+        if sc > best_score:
+            best, best_score = r, sc
+    if best is None:
+        return {}
+    return {"title": best.title, "artists": _names(best.artist or "") or [best.artist or ""],
+            "album": best.album or "", "year": int(getattr(best, "year", 0) or 0),
+            "score": round(min(best_score, SURE - 5.0)), "sure": False, "source": "youtube", "candidates": []}
+
+
 def search_candidates(text: str, duration: int = 0, limit: int = 5) -> List[Dict[str, Any]]:
     """« Chercher autrement » (C25) : recherche libre, résultats légers classés (texte + durée)."""
     text = (text or "").strip()
