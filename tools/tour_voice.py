@@ -16,7 +16,7 @@ import subprocess
 import sys
 import urllib.request
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 
 import numpy as np
 
@@ -59,6 +59,106 @@ def line(text: str) -> Tuple[Path, float]:
 
 def voice_len(key: str, text: str) -> float:
     return line(text)[1]
+
+
+# ============================================================================ horodatage des mots (V01 v3)
+_STOP = ",;:.!?—"
+
+
+def _weight(word: str) -> float:
+    """Poids d'un mot dans le temps parlé : nombre de phonèmes (Kokoro), à défaut de lettres."""
+    clean = "".join(c for c in word if c.isalnum() or c in "'-")
+    if not clean:
+        return 0.5
+    try:
+        n = len([c for c in _model().tokenizer.phonemize(clean, "en-us") if c not in "ˈˌ "])
+    except Exception:  # noqa: BLE001
+        n = len(clean)
+    return max(1.0, float(n)) + 1.5
+
+
+def _pauses(a: np.ndarray, min_len: float = 0.06) -> List[Tuple[float, float]]:
+    """Silences à l'intérieur de la réplique : (début, fin) en secondes."""
+    hop = int(0.01 * SR)
+    rms = np.array([float(np.sqrt(np.mean(a[i:i + hop] ** 2))) for i in range(0, max(0, a.size - hop), hop)])
+    if rms.size == 0:
+        return []
+    quiet = rms < max(0.006, float(np.percentile(rms, 90)) * 0.06)
+    out, start = [], None
+    for i, q in enumerate(quiet):
+        if q and start is None:
+            start = i
+        elif not q and start is not None:
+            if (i - start) * 0.01 >= min_len and start > 3:
+                out.append((start * 0.01, i * 0.01))
+            start = None
+    return out
+
+
+def word_times(text: str) -> List[Tuple[str, float, float]]:
+    """Mots de la réplique avec leur début et leur fin (s, depuis le début de l'audio). Le modèle Kokoro ne
+    donne pas l'horodatage : les pauses de l'audio calent les fins de proposition (virgule, point), le reste
+    est réparti selon le nombre de phonèmes de chaque mot. Gardé en cache à côté de la réplique."""
+    import soundfile as sf
+
+    path, dur = line(text)
+    cache = path.with_suffix(".words.json")
+    if cache.is_file():
+        return [tuple(w) for w in json.loads(cache.read_text(encoding="utf-8"))]
+    words = text.split()
+    chunks: List[List[int]] = [[]]
+    for i, w in enumerate(words):
+        chunks[-1].append(i)
+        if w[-1] in _STOP and i < len(words) - 1:
+            chunks.append([])
+    a, _sr = sf.read(str(path), dtype="float32")
+    gaps = _pauses(a)
+    bounds: List[Tuple[float, float]]
+    bounds: List[Tuple[float, float]] = [(0.0, dur)]
+    if len(chunks) > 1:
+        cw = [sum(_weight(words[i]) for i in c) for c in chunks]
+        total = sum(cw)
+        want = [dur * sum(cw[:k + 1]) / total for k in range(len(chunks) - 1)]
+        # chaque fin de proposition prend une pause (dans l'ordre), au plus près de sa place attendue ; les
+        # longues pauses sont préférées ; sans pause convenable, la place attendue (pénalité)
+        K, G = len(want), len(gaps)
+        INF = float("inf")
+        best: Dict[Tuple[int, int], Tuple[float, Any]] = {}
+
+        def cost(k: int, j: int) -> float:
+            if j < 0:
+                return 0.6
+            g = gaps[j]
+            return abs((g[0] + g[1]) / 2 - want[k]) - 1.5 * min(0.3, g[1] - g[0])
+
+        def solve(k: int, last: int) -> Tuple[float, List[int]]:
+            if k == K:
+                return 0.0, []
+            if (k, last) in best:
+                return best[(k, last)]
+            opts = [(cost(k, -1) + solve(k + 1, last)[0], [-1] + solve(k + 1, last)[1])]
+            for j in range(last + 1, G):
+                c, rest = solve(k + 1, j)
+                opts.append((cost(k, j) + c, [j] + rest))
+            best[(k, last)] = min(opts, key=lambda o: o[0]) if opts else (INF, [])
+            return best[(k, last)]
+
+        picks = solve(0, -1)[1]
+        edges = [0.0]
+        for k, j in enumerate(picks):
+            edges += [gaps[j][0], gaps[j][1]] if j >= 0 else [want[k], want[k]]
+        edges.append(dur)
+        bounds = [(edges[2 * k], edges[2 * k + 1]) for k in range(len(chunks))]
+    out: List[Tuple[str, float, float]] = []
+    for c, (s, e) in zip(chunks, bounds):
+        ws = [_weight(words[i]) for i in c]
+        t, total = s, sum(ws)
+        for i, w in zip(c, ws):
+            d = (e - s) * w / total
+            out.append((words[i], round(t, 3), round(t + d, 3)))
+            t += d
+    cache.write_text(json.dumps(out), encoding="utf-8")
+    return out
 
 
 # ============================================================================ sons de synthèse

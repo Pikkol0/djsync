@@ -38,15 +38,20 @@ def install_menu_patch() -> None:
         from djsync.ui import theme
         from djsync.ui.icons import qicon
 
+        def fill(menu: Any, entries: Sequence[Any]) -> None:
+            for entry in entries:
+                if entry is None:
+                    menu.addSeparator()
+                elif isinstance(entry[1], (list, tuple)):          # sous-menu (énergie, couleur…)
+                    fill(menu.addMenu(entry[0]), entry[1])
+                elif len(entry) > 2 and entry[2]:
+                    danger = entry[2] == "trash"
+                    menu.addAction(qicon(entry[2], 16, theme.ERR if danger else theme.DIM), entry[0], entry[1])
+                else:
+                    menu.addAction(entry[0], entry[1])
+
         menu = QMenu(widget)
-        for entry in entries:
-            if entry is None:
-                menu.addSeparator()
-            elif len(entry) > 2 and entry[2]:
-                danger = entry[2] == "trash"
-                menu.addAction(qicon(entry[2], 16, theme.ERR if danger else theme.DIM), entry[0], entry[1])
-            else:
-                menu.addAction(entry[0], entry[1])
+        fill(menu, entries)
         menu.popup(global_pos)
         if ACTIVE is not None:
             ACTIVE.menu, ACTIVE.menu_at = menu, global_pos
@@ -59,7 +64,10 @@ class Studio:
     def __init__(self, app: Any, out: str, fps: int, accent: str, canvas: Tuple[int, int],
                  display: Tuple[float, float, float, float], app_size: Tuple[int, int], portrait: bool,
                  dry: bool = False, texts: Optional[Dict[str, str]] = None, lang: str = "en",
-                 voice_len: Optional[Callable[[str, str], float]] = None) -> None:
+                 voice_len: Optional[Callable[[str, str], float]] = None,
+                 band: Optional[Tuple[float, float, float, float]] = None, band_font: int = 40, band_rows: int = 2,
+                 scene_box: Optional[Tuple[float, float, float, float]] = None,
+                 words: Optional[Callable[[str], List[Tuple[str, float, float]]]] = None) -> None:
         global ACTIVE
         import shutil
 
@@ -94,6 +102,15 @@ class Studio:
         self.events: List[Dict[str, Any]] = []                # ce qui est dit, et quand (voix off, sous-titres)
         self.voice_len = voice_len                            # durée parlée d'une réplique : les plans s'allongent
         self._voice_until = 0.0
+        # 1.4.5 (V01 v3) : bande de sous-titres (mot prononcé surligné), plans dessinés réduits au-dessus
+        self.band, self.band_font, self.band_rows = band, band_font, band_rows
+        self.scene_box = scene_box
+        self.words = words
+        self.sub: Optional[Tuple[float, List[Tuple[str, float, float]]]] = None
+        self.subject: Optional[Any] = None                    # élément cité : doit rester entier à l'image
+        self.cropped: List[str] = []
+        self.overlay: Optional[Callable[[Any], None]] = None   # dessin par-dessus l'appli (coordonnées image)
+        self.ghost = ""                                       # libellé glissé sous le pointeur (glisser-déposer)
         self.ffmpeg = None if dry else subprocess.Popen(
             [shutil.which("ffmpeg"), "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgra",
              "-s", f"{self.W}x{self.H}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p",
@@ -179,6 +196,21 @@ class Studio:
                 p.drawEllipse(QPointF(cx, cy), 8 + age * 55, 8 + age * 55)
                 p.setOpacity(1.0)
         x, y = self.cursor
+        if self.ghost:                                   # 1.4.5 (V01 v3) : ce qu'on glisse suit le pointeur
+            from PySide6.QtGui import QFont, QFontMetrics
+
+            f = QFont()
+            f.setPixelSize(15)
+            f.setBold(True)
+            gw = QFontMetrics(f).horizontalAdvance(self.ghost) + 30
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(self.accent))
+            p.setOpacity(0.92)
+            p.drawRoundedRect(QRectF(x + 14, y + 16, gw, 30), 8, 8)
+            p.setOpacity(1.0)
+            p.setFont(f)
+            p.setPen(QColor("#121018"))
+            p.drawText(QRectF(x + 14, y + 16, gw, 30), Qt.AlignCenter, self.ghost)
         pts = [(0, 0), (0, 22), (6, 16.5), (10.5, 26), (14, 24.5), (9.5, 15), (17, 15)]
         path = QPainterPath()
         path.moveTo(x, y)
@@ -253,7 +285,7 @@ class Studio:
         self.view = [v + (t - v) * 0.16 for v, t in zip(self.view, self.target)]
         vx, vy, vw = self.view
         dx, dy, dw, dh = self.disp
-        framed = (dw, dh) != (self.W, self.H)
+        framed = (dw, dh) != (self.W, self.H) and self.band is None
         if framed:
             glow = QColor(self.accent)
             glow.setAlpha(7)
@@ -268,8 +300,13 @@ class Studio:
         p.drawImage(QRectF(dx, dy, dw, dh), app_img, QRectF(vx, vy, vw, vw * self.aspect))
         if framed:
             p.restore()
+        self._check_subject()
+        if self.overlay is not None:
+            self.overlay(p)
         # rappel de la partie + légende
-        if self.chapter_text:
+        if self.chapter_text and self.band is not None:
+            self._chapter_tag(p)
+        elif self.chapter_text:
             if self.portrait:
                 self._pill(p, self.chapter_text, 0, 120, 40, center=True)
             else:
@@ -287,8 +324,178 @@ class Studio:
             else:
                 self._pill(p, self.caption_text, dx, dy + dh + (self.H - dy - dh - 60) / 2 + (1 - a) * 12, 30,
                            alpha=a, accent_bar=True, bold=False)
+        self.draw_band(p)
         p.end()
         self._emit(img)
+
+    # ================================================================ 1.4.5 (V01 v3) : sous-titres, chapitre
+    def _chapter_tag(self, p: Any) -> None:
+        """Nom du chapitre, petit, en haut à gauche, par-dessus l'image."""
+        from PySide6.QtCore import QRectF, Qt
+        from PySide6.QtGui import QColor, QFont, QFontMetrics
+
+        f = QFont()
+        f.setPixelSize(24)
+        f.setBold(True)
+        w = QFontMetrics(f).horizontalAdvance(self.chapter_text) + 46
+        r = QRectF(14, 12, w, 44)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(10, 10, 14, 215))
+        p.drawRoundedRect(r, 12, 12)
+        p.setBrush(QColor(self.accent))
+        p.drawRoundedRect(QRectF(r.x() + 12, r.y() + 12, 6, 20), 3, 3)
+        p.setFont(f)
+        p.setPen(QColor("#FFFFFF"))
+        p.drawText(r.adjusted(28, 0, 0, 0), Qt.AlignLeft | Qt.AlignVCenter, self.chapter_text)
+
+    def draw_band(self, p: Any) -> None:
+        """Bande de sous-titres : la réplique en cours, le mot prononcé surligné (déjà dits en blanc, à venir
+        en gris). Une longue réplique est montrée par pages de `band_rows` lignes."""
+        if self.band is None:
+            return
+        from PySide6.QtCore import QRectF, Qt
+        from PySide6.QtGui import QColor, QFont, QFontMetrics
+
+        bx, by, bw, bh = self.band
+        if (bw, bh) != (0, 0) and bx == 0 and bw == self.W:
+            p.fillRect(QRectF(bx, by, bw, bh), QColor("#0A0A0D"))
+            p.fillRect(QRectF(bx, by, bw, 2), QColor(255, 255, 255, 18))
+        if self.sub is None:
+            return
+        t0, words = self.sub
+        rel = self.t - t0
+        if not words or rel > words[-1][2] + 0.35:
+            return
+        f = QFont()
+        f.setPixelSize(self.band_font)
+        f.setBold(True)
+        fm = QFontMetrics(f)
+        space = fm.horizontalAdvance(" ")
+        maxw = bw - 2 * self.band_font
+        rows: List[List[int]] = [[]]
+        width = 0.0
+        for i, (w, _s, _e) in enumerate(words):
+            ww = fm.horizontalAdvance(w)
+            if rows[-1] and width + space + ww > maxw:
+                rows.append([])
+                width = 0.0
+            width += (space if rows[-1] else 0) + ww
+            rows[-1].append(i)
+        cur = max([i for i, (_w, s, _e) in enumerate(words) if s <= rel] or [0])
+        pages = [rows[k:k + self.band_rows] for k in range(0, len(rows), self.band_rows)]
+        page = next(pg for pg in pages if any(cur in r for r in pg))
+        lh = fm.height() * 1.18
+        y = by + (bh - lh * len(page)) / 2
+        p.setFont(f)
+        for r in page:
+            total = sum(fm.horizontalAdvance(words[i][0]) for i in r) + space * (len(r) - 1)
+            x = bx + (bw - total) / 2
+            for i in r:
+                w, s, e = words[i]
+                ww = fm.horizontalAdvance(w)
+                if i == cur and rel <= e + 0.25:
+                    p.setPen(Qt.NoPen)
+                    p.setBrush(QColor(self.accent))
+                    p.drawRoundedRect(QRectF(x - 8, y + 2, ww + 16, lh - 4), 10, 10)
+                    p.setPen(QColor("#121018"))
+                else:
+                    p.setPen(QColor("#FFFFFF") if s <= rel else QColor("#8C8C9C"))
+                p.drawText(QRectF(x, y, ww + 2, lh), Qt.AlignLeft | Qt.AlignVCenter, w)
+                x += ww + space
+            y += lh
+
+    def _check_subject(self) -> None:
+        """L'élément cité doit tenir entier dans le cadre visé (vérifié quand la caméra est arrivée)."""
+        if self.subject is None:
+            return
+        vx, vy, vw = self.target
+        if any(abs(a - b) > 2 for a, b in zip(self.view, self.target)):
+            return
+        from PySide6.QtCore import QRectF
+
+        r = self.subject.intersected(QRectF(0, 0, self.AW, self.AH))      # la marge hors de l'appli ne compte pas
+        vh = vw * self.aspect
+        if r.left() < vx - 1 or r.top() < vy - 1 or r.right() > vx + vw + 1 or r.bottom() > vy + vh + 1:
+            msg = f"t={self.t:.1f}s element {int(r.width())}x{int(r.height())} cut by the frame"
+            if not self.cropped or self.cropped[-1].split(" ", 1)[1] != msg.split(" ", 1)[1]:
+                self.cropped.append(msg)
+                print("  [studio] CROP", msg, flush=True)
+
+    def show(self, widget: Any = None, local: Any = None, margin: float = 70, min_w: float = 0.0,
+             rect: Any = None, now: bool = False, dy: float = 0.5) -> None:
+        """Zoom qui part du rectangle de l'élément cité (avec une marge) : l'élément reste entier."""
+        r = rect if rect is not None else self.rect_of(widget, local)
+        w = max(r.width() + 2 * margin, (r.height() + 2 * margin) / self.aspect, min_w or self.AW * 0.5)
+        w = min(w, self.AW, self.AH / self.aspect)
+        h = w * self.aspect
+        self.zoom(r.center().x() - w / 2, r.center().y() - h * dy, w, now)
+        x, y, w = self.target
+        h = w * self.aspect
+        if r.top() < y:                                   # recentre si le placement demandé coupe l'élément
+            self.zoom(x, r.top() - margin, w, now)
+        elif r.bottom() > y + h:
+            self.zoom(x, r.bottom() + margin - h, w, now)
+        self.subject = r
+
+    def to_canvas(self, r: Any) -> Any:
+        """Rectangle de l'appli (px appli) dans l'image finale, selon le cadrage courant."""
+        from PySide6.QtCore import QRectF
+
+        vx, vy, vw = self.view
+        dx, dy, dw, _dh = self.disp
+        k = dw / vw
+        return QRectF(dx + (r.x() - vx) * k, dy + (r.y() - vy) * k, r.width() * k, r.height() * k)
+
+    def drag(self, src: Any, src_local: Any, dst: Any, dst_local: Any, label: str,
+             drop: Callable[[], None], after: float = 0.6) -> None:
+        """Glisser-déposer filmé : appui sur la source, l'élément suit le pointeur jusqu'à la cible, dépôt
+        (l'action réelle `drop` est faite au lâcher)."""
+        x, y = self.point(src, src_local)
+        self.hold(0.15)
+        self.ripple = (x, y, self.t)
+        self.sfx("click")
+        self.ghost = label
+        r = self.rect_of(dst, dst_local)
+        self.follow(r.center().x(), r.center().y())
+        self.move_to(r.center().x() - 2, r.center().y() - 2, 0.9)
+        self.hold(0.2)
+        self.ghost = ""
+        self.ripple = (*self.cursor, self.t)
+        self.sfx("pop")
+        drop()
+        self.pump(0.05)
+        self.hold(after)
+
+    def word_time(self, word: str, n: int = 0) -> Optional[float]:
+        """Instant (s, temps de la vidéo) où `word` commence dans la réplique en cours."""
+        if self.sub is None:
+            return None
+        t0, words = self.sub
+        want = word.lower()
+        hits = [s for w, s, _e in words if w.lower().strip(",.:;?!—'\"").startswith(want)]
+        return t0 + hits[min(n, len(hits) - 1)] if hits else None
+
+    def until(self, word: str, n: int = 0, offset: float = 0.0) -> None:
+        """Attend que `word` (début du mot) soit prononcé dans la réplique en cours : l'action qui suit se voit
+        au moment où elle est dite."""
+        if self.sub is None:
+            return
+        t0, words = self.sub
+        want = word.lower()
+        hits = [s for w, s, _e in words if w.lower().strip(",.:;?!—'\"").startswith(want)]
+        if not hits:
+            print(f"  [studio] word not found: {word!r}", flush=True)
+            return
+        at = t0 + hits[min(n, len(hits) - 1)] + offset
+        if self.t < at:
+            self.hold(at - self.t)
+
+    def wait_quiet(self, cond: Callable[[], bool], timeout: float = 30.0, fade: float = 0.25) -> None:
+        """Attente coupée au montage : l'appli travaille sans être filmée, puis fondu court."""
+        end = time.time() + timeout
+        while not cond() and time.time() < end:
+            self.pump(0.03)
+        self.cut(fade)
 
     def _emit(self, img: Any) -> None:
         from PySide6.QtGui import QPainter
@@ -356,7 +563,7 @@ class Studio:
         `voice_over_scenes`, il commence tout de suite (sous la réplique en cours) et dure au moins autant qu'elle."""
         if getattr(self, "voice_over_scenes", False):
             if self.voice_len is not None:
-                seconds = max(seconds, self._voice_until - self.t + 0.8)
+                seconds = max(seconds, self._voice_until - self.t)
             return seconds
         self.pace()
         return seconds
@@ -372,6 +579,8 @@ class Studio:
             self.events.append({"t": round(self.t, 3), "kind": kind, "text": text, "key": key or text})
             if self.voice_len is not None:
                 self._voice_until = self.t + 0.3 + self.voice_len(key or text, text)
+            if kind == "say" and self.words is not None:
+                self.sub = (self.t, self.words(text))
 
     def sfx(self, name: str) -> None:
         """1.4.5 (V01) : bruitage discret à cet instant (clic, souffle, pop, ding), mixé par tools/tour_voice.py."""
@@ -396,6 +605,7 @@ class Studio:
 
     # ================================================================ caméra
     def zoom(self, x: float = 0, y: float = 0, w: Optional[float] = None, now: bool = False) -> None:
+        self.subject = None
         w = float(w or self.AW)
         w = min(w, self.AW, self.AH / self.aspect)
         h = w * self.aspect
@@ -437,10 +647,12 @@ class Studio:
         r = rect if rect is not None else self.rect_of(widget, local)
         self.spot_rect = r.adjusted(-pad, -pad, pad, pad)
         self.spot_since = self.t
+        self.subject = self.spot_rect
         self.sfx("pop")
 
     def unspot(self) -> None:
         self.spot_rect = None
+        self.subject = None
 
     # ================================================================ pointeur
     def move_to(self, x: float, y: float, seconds: float = 0.6) -> None:
@@ -567,8 +779,21 @@ class Studio:
             p.setRenderHint(QPainter.Antialiasing)
             p.setRenderHint(QPainter.SmoothPixmapTransform)
             self._background(p)
-            draw(p, i / self.fps)
+            if self.scene_box is not None:            # plan dessiné réduit au-dessus de la bande
+                x, y, w, h = self.scene_box
+                k = min(w / self.W, h / self.H)
+                p.save()
+                p.translate(x + (w - self.W * k) / 2, y + (h - self.H * k) / 2)
+                p.scale(k, k)
+                draw(p, i / self.fps)
+                p.restore()
+            else:
+                draw(p, i / self.fps)
             p.setOpacity(1.0)
+            if self.band is not None:
+                if self.chapter_text:
+                    self._chapter_tag(p)
+                self.draw_band(p)
             p.end()
             self._emit(img)
             if i % 4 == 0:
@@ -623,7 +848,7 @@ class Studio:
         cta = self.tr(cta) if cta else cta
         self.say(" ".join(lines), "card", key)
         if self.voice_len is not None:                        # le dernier carton tient jusqu'au bout de la phrase
-            seconds = max(seconds, self._voice_until - self.t + 0.6)
+            seconds = max(seconds, self._voice_until - self.t)
 
         def draw(p: Any, t: float) -> None:
             size = int((260 if self.portrait else 200) * (1 + 0.05 * math.sin(t * 4 * math.pi)))
@@ -855,6 +1080,8 @@ class Studio:
             self.ffmpeg.stdin.close()
             self.ffmpeg.wait()
         self.save_events()
+        if self.cropped:
+            print(f"  [studio] {len(self.cropped)} framing problem(s)", flush=True)
 
     def save_events(self) -> None:
         """<vidéo>.voice.json : répliques horodatées, pour tools/narrate.py (voix off, sous-titres)."""

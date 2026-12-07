@@ -298,6 +298,7 @@ def build_app(base: Path, size: Tuple[int, int], zoom: int = 125, theme: str = "
 
     controller.find_usb_drives = drives
     controller.find_unprepared_drives = unprepared
+    usb_mod.find_unprepared_drives = unprepared        # relu par « Prepare this drive » au moment d'écrire
     controller.eject_volume = lambda root: True
     engine.latest = lambda fetch=None: engine.Release(engine.current_version(), {})
     usb_mod.drive_filesystem = lambda root: "FAT32"
