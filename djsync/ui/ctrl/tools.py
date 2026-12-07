@@ -26,6 +26,12 @@ class TransferEnd:
     active: bool = False    # c'est la bibliothèque ouverte
 
 
+def _is_local_target(target: Any) -> bool:
+    from ...db.local_library import LocalRekordbox
+
+    return isinstance(target, LocalRekordbox)
+
+
 class ToolsMixin:
     _tool_busy = False
     _transfer_stop = False
@@ -45,6 +51,12 @@ class ToolsMixin:
             if str(d.root) != active:
                 out.append((d.label or str(d.root), d))
         return out
+
+    def _analyse_on_arrival(self, is_local: bool) -> bool:
+        """1.4.5 (B137) : un son copié sans analyse est analysé à l'arrivée, selon le réglage « analyser
+        après téléchargement » de la bibliothèque d'arrivée (ordinateur ou clé)."""
+        s = self.settings
+        return bool(s.analyze_after_download_local if is_local else s.analyze_after_download_usb)
 
     def _open_target(self, target: Any, read_only: bool = False) -> Any:
         from ...db.local_library import LocalRekordbox, LocalRekordboxLibrary
@@ -173,7 +185,8 @@ class ToolsMixin:
                         break
                     results.append(transfer.apply(libs[a.key], libs[b.key], comp, report,
                                                   lambda: self._transfer_stop,
-                                                  backup_label=t("transfer.backup_label", origin=a.name)))
+                                                  backup_label=t("transfer.backup_label", origin=a.name),
+                                                  analyze=self._analyse_on_arrival(b.is_local)))
                     base += total
                     if results[-1].stopped:
                         break
@@ -272,7 +285,8 @@ class ToolsMixin:
             dst = self._open_target(target)
             try:
                 with dst.batch():
-                    return copy_playlist(src, playlist_id, dst, progress, lambda: self._copy_stop)
+                    return copy_playlist(src, playlist_id, dst, progress, lambda: self._copy_stop,
+                                         analyze=self._analyse_on_arrival(_is_local_target(target)))
             finally:
                 dst.close()
 

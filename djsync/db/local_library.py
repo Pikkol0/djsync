@@ -1617,6 +1617,23 @@ class LocalRekordboxLibrary:
             raise
         return self.get_track(content_id)
 
+    def set_track_extras(self, content_id: int, rating: Optional[int] = None, color: Optional[int] = None,
+                         label: Optional[str] = None, comment: Optional[str] = None) -> LibraryTrack:
+        """1.4.5 (B137) : même contrat que la clé (None = inchangé). ColorID en texte (master.db)."""
+        with self._write() as db:
+            c = self._content(content_id)
+            if rating is not None:
+                c.Rating = max(0, min(5, int(rating)))
+            if color is not None:
+                c.ColorID = str(int(color)) if 0 < int(color) <= 8 else "0"
+            if label is not None:
+                c.LabelID = self._label_id(db, label.strip()) if label.strip() else None
+            if comment is not None:
+                c.Commnt = comment or None
+            c.TrackInfoUpdated = str(int(c.TrackInfoUpdated or 0) + 1)
+            c.updated_at = datetime.now()
+        return self.get_track(content_id)
+
     def relink_track(self, content_id: int, new_file: Path) -> LibraryTrack:
         """1.3.1 (C43) : le fichier a été déplacé : le son pointe vers `new_file` (comme « Relocaliser »
         dans Rekordbox ; playlists, grille et cues gardés)."""

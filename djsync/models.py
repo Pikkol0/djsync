@@ -221,6 +221,7 @@ class SpotifyPlaylist:
     source_url: str = ""
     truncated: bool = False  # True si Spotify n'a donné que les 100 premiers morceaux
     total: int = 0           # 1.4.3 (C206) : nombre de morceaux annoncé par la page (0 : inconnu)
+    failed: int = 0          # 1.4.5 (C255) : liens de sons collés illisibles
 
 
 @dataclass

@@ -195,6 +195,29 @@ class FeedbackView(View):
         bl.addLayout(row)
         self.root.addWidget(bottom)
 
+        msg = panel()                                  # 1.4.5 (C251) : un message libre, pas seulement un bug
+        ml = vbox(msg, margins=theme.px(12), spacing=theme.px(6))
+        ml.addWidget(label(t("fb.msg_title"), "h2"))
+        ml.addWidget(label(t("fb.msg_hint"), "dim", wrap=True))
+        row = hbox(spacing=theme.px(8))
+        self.msg_kind = QComboBox()
+        self._msg_kinds = {k: t(f"fb.msg_{k}") for k in fb.MESSAGE_KINDS}
+        self.msg_kind.addItems(list(self._msg_kinds.values()))
+        row.addWidget(self.msg_kind)
+        row.addStretch(1)
+        ml.addLayout(row)
+        self.msg_text = QPlainTextEdit()
+        self.msg_text.setPlaceholderText(t("fb.msg_placeholder"))
+        self.msg_text.setMaximumHeight(theme.px(90))
+        ml.addWidget(self.msg_text)
+        row = hbox(spacing=theme.px(8))
+        self.msg_status = label("", "dim", wrap=True)
+        row.addWidget(self.msg_status, 1)
+        self.msg_btn = button(t("fb.msg_send"), self.send_message, icon="go")
+        row.addWidget(self.msg_btn)
+        ml.addLayout(row)
+        self.root.addWidget(msg)
+
         logs = panel()                                 # 1.2.3 : « Envoyer les logs »
         ll = vbox(logs, margins=theme.px(12), spacing=theme.px(6))
         ll.addWidget(label(t("fb.logs_title"), "h2"))
@@ -316,6 +339,43 @@ class FeedbackView(View):
 
         ctrl.dispatcher.submit(work, ok, failed, pool="net")
 
+    # ------------------------------------------------------------- 1.4.5 (C251) : message libre
+    def send_message(self) -> None:
+        if getattr(self, "_msg_sending", False):
+            return
+        text = self.msg_text.toPlainText().strip()
+        if not text:
+            self.msg_status.setText(t("fb.msg_empty"))
+            return
+        from ... import full_version
+        from ...i18n import get_language
+
+        kind = next((k for k, v in self._msg_kinds.items() if v == self.msg_kind.currentText()), "other")
+        ctrl = self.ctrl
+        payload = fb.build_message_payload(kind, text, self.email.text().strip(), full_version(),
+                                           ctrl.feedback_client_id(), get_language())
+        self._msg_sending = True
+        self.msg_btn.setEnabled(False)
+        self.msg_status.setText(t("fb.sending"))
+
+        def ok(_r: Any) -> None:
+            self._msg_sending = False
+            if not self.winfo_exists():
+                return
+            self.msg_btn.setEnabled(True)
+            self.msg_text.clear()
+            self.msg_status.setText(t("fb.msg_sent"))
+            ctrl.message("ok", t("fb.thanks"))
+
+        def failed(_exc: BaseException) -> None:
+            self._msg_sending = False
+            if not self.winfo_exists():
+                return
+            self.msg_btn.setEnabled(True)
+            self.msg_status.setText(t("fb.msg_failed"))
+
+        ctrl.dispatcher.submit(lambda: fb.send(payload), ok, failed, pool="net")
+
     # ------------------------------------------------------------- 1.2.3 : logs de test
     def send_logs(self) -> None:
         """Journal complet (chemins masqués), rapport de la clé (format, fichiers, contrôle d'export.pdb)
@@ -342,6 +402,9 @@ class FeedbackView(View):
 
             t0 = time.monotonic()
             report = fb.drive_report(root)
+            from ...core import usage
+
+            report.extend(usage.get().report())       # 1.4.5 (C249) : compteurs des fonctions utilisées
             if ctrl.is_local and ctrl.library is not None:
                 report.append(f"Computer library: {fb.anonymise(str(getattr(ctrl.library, 'db_path', '')))}")
             zipped = fb.library_zip(root) if with_files else None

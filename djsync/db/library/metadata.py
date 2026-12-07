@@ -332,6 +332,39 @@ class MetadataMixin:
                 raise
         return self.get_track(content_id)
 
+    def set_track_extras(self, content_id: int, rating: Optional[int] = None, color: Optional[int] = None,
+                         label: Optional[str] = None, comment: Optional[str] = None) -> LibraryTrack:
+        """1.4.5 (B137) : note (0..5), couleur (1..8, 0 = aucune), label et commentaire d'un son (None =
+        inchangé). Label aussi dans export.pdb (comme le genre, C38) ; note et couleur ne vont pas dans
+        export.pdb (comme pour tout son ajouté par DJSync)."""
+        if self.read_only:
+            raise ReadOnlyError("Library opened read-only.")
+        with self._write() as conn:
+            row = conn.execute("SELECT path, COALESCE(informationUpdateCount,0) FROM content WHERE content_id = ?",
+                               (content_id,)).fetchone()
+            if row is None:
+                raise TrackNotFoundError(f"Track not found (id {content_id}).")
+            have = {r[1] for r in conn.execute('PRAGMA table_info("content")')}
+            cols: Dict[str, Any] = {}
+            if rating is not None and "rating" in have:
+                cols["rating"] = max(0, min(5, int(rating)))
+            if color is not None and "color_id" in have:
+                cols["color_id"] = int(color) if 0 < int(color) <= 8 else 0     # 0 (pas NULL) : aucune
+            if comment is not None and "djComment" in have:
+                cols["djComment"] = comment
+            if label is not None and "label_id" in have:
+                if label.strip():
+                    cols.update(self._meta_columns(conn, {"label": label.strip()}))
+                elif self._has_table("label"):
+                    cols["label_id"] = None
+            if cols:
+                cols["informationUpdateCount"] = int(row[1]) + 1
+                conn.execute(f"UPDATE content SET {', '.join(f'{k} = ?' for k in cols)} WHERE content_id = ?",
+                             (*cols.values(), content_id))
+                if "label_id" in cols and row[0]:
+                    self._pdb_mark(TRACK_FIELDS, row[0])
+        return self.get_track(content_id)
+
     def playlists_of(self, content_ids: Sequence[int]) -> Dict[int, List[int]]:
         """1.2.1 (C11) : {son: [playlists qui le contiennent]}, pour l'outil Doublons."""
         ids = [int(i) for i in content_ids]

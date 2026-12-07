@@ -415,16 +415,17 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           python3 packaging/release_notes.py "$TAG" > notes.md
+          python3 packaging/usage_assets.py usage > /dev/null    # 1.4.5 (C243) : fichiers du signal d'usage
           flags=""
           case "$TAG" in *-*) flags="--prerelease";; *) flags="--latest";; esac
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" out/* --clobber
+            gh release upload "$TAG" out/* usage/* --clobber
             # brouillon préparé sur GitHub : on le complète (notes, titre) et on le publie
             if [ "$(gh release view "$TAG" --json isDraft -q .isDraft)" = "true" ]; then
               gh release edit "$TAG" --title "DJSync ${TAG#v}" --notes-file notes.md --draft=false $flags
             fi
           else
-            gh release create "$TAG" out/* --title "DJSync ${TAG#v}" --notes-file notes.md $flags --verify-tag
+            gh release create "$TAG" out/* usage/* --title "DJSync ${TAG#v}" --notes-file notes.md $flags --verify-tag
           fi
       - name: Dashboard figures (C230, build time and sizes, on branch metrics)
         env:
