@@ -58,4 +58,6 @@ Mettez-le sur la clé et ouvrez-le : rien à installer sur l'ordinateur, FFmpeg 
 nécessaire à YouTube sont inclus. Pas à pas : **[guide d'installation](docs/INSTALL.fr.md)** ·
 **[guide du testeur](docs/TESTING.fr.md)** · [toutes les versions](https://github.com/Pikkol0/djsync/releases).
 
+**Signal d'usage (depuis la 1.4.5, aucune donnée personnelle).** Une fois par jour, DJSync télécharge un tout petit fichier joint à sa release GitHub ; GitHub compte les téléchargements. Le nom du fichier dit seulement le système, si c'est la première fois et si la dernière session s'est fermée normalement. Aucun identifiant, rien de votre bibliothèque. Les compteurs des fonctions utilisées restent sur votre ordinateur et ne sont joints qu'à « Envoyer mes logs ».
+
 Historique des versions, notes techniques et contribution : voir le [README anglais](README.md).

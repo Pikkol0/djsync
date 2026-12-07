@@ -221,6 +221,9 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
         from .kept_libraries import KeptLibraries               # 1.4.4 (A08 A) : bascule rapide (service, A3-10)
 
         self.libraries = KeptLibraries(self)
+        from .spotify_links import SpotifyLinksService           # 1.4.5 (C255) : liens Spotify collés (A3-10)
+
+        self.spotify_links = SpotifyLinksService(self)
         # 1.4.4 (B128 C, A09 A) : relevé mémoire / processeur dans le journal (pas pendant les tests)
         from ..core.memwatch import MemWatch
 
@@ -301,6 +304,10 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
             del self._listeners[event][mark.get(event, 0):]
 
     def _emit(self, event: str, *args: Any) -> None:
+        if event.startswith("open_"):                            # 1.4.5 (C249) : compteurs locaux
+            from ..core.usage import count
+
+            count(event)
         for fn in list(self._listeners[event]):
             try:
                 fn(*args)

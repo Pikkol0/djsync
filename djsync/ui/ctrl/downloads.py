@@ -239,6 +239,9 @@ class DownloadsMixin:
                 self._finish_replace(job, lib)
             self._genre_after_change(lib)             # 1.2.2 : playlists par genre tenues à jour
             job.status = "done"
+            from ...core.usage import count
+
+            count("download." + (getattr(track, "source", "") or "other"))   # 1.4.5 (C249)
             self._bot_streak = 0                      # 1.4.0-rc.2 (B66) : YouTube répond de nouveau
             if lib.last_problems:
                 self.dispatcher.post(self.message, "warn", t("msg.added_with_problems", title=track.title,

@@ -47,6 +47,17 @@ UNI_SHORTCUTS: List[Tuple[str, str]] = [
 KEY_NAMES = {"Space": "help.key_space", "Enter": "help.key_enter", "Delete": "help.key_delete", "Esc": "help.key_esc"}
 
 
+IDEAS_URL = "https://github.com/Pikkol0/djsync/discussions/categories/ideas"
+
+
+def _open_ideas() -> None:
+    """1.4.5 (C250) : « Proposer une idée » : GitHub Discussions, catégorie Idées (votes)."""
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QDesktopServices
+
+    QDesktopServices.openUrl(QUrl(IDEAS_URL))
+
+
 def _scroll(inner: QWidget) -> QScrollArea:
     area = QScrollArea()
     area.setWidgetResizable(True)
@@ -77,6 +88,16 @@ class HelpDialog(BaseDialog):
             lay.addSpacing(theme.px(6))
             lay.addWidget(title)
             lay.addWidget(label(t(f"start.s{k}"), "dim", wrap=True))
+        # 1.4.5 (C250) : idées des utilisateurs (GitHub Discussions, votes) ; (C243) : signal d'usage, dit clairement
+        for key in ("help.ideas", "help.usage"):
+            title = label(t(key + "_title"))
+            title.setStyleSheet("font-weight:600;")
+            lay.addSpacing(theme.px(10))
+            lay.addWidget(title)
+            lay.addWidget(label(t(key), "dim", wrap=True))
+            if key == "help.ideas":
+                self.ideas_btn = button(t("help.ideas_button"), _open_ideas, icon="go", kind="flat")
+                lay.addWidget(self.ideas_btn, 0, Qt.AlignLeft)
         lay.addStretch(1)                                   # 1.3.2-rc.2 (C68) : FAQ retirée
         tabs.addTab(_scroll(first), t("start.tab"))
 
