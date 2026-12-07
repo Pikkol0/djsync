@@ -29,6 +29,7 @@ def spotify_names(n: int = 120) -> List[tuple]:
 
 
 SPOTIFY = spotify_names()
+DL_STEP = 0.05                     # pause par pas de 9 % (chapitre Downloads : plus lent, pour voir la file)
 # Recherche (fausse YouTube Music) : quelques familles de résultats selon les mots tapés
 RESULTS = {
     "mira vale": [("Mira Vale", "Low Sun", 334, "song"), ("Mira Vale", "Open Window", 362, "song"),
@@ -96,7 +97,7 @@ def make_service(audio: Path) -> Any:
             for p in range(0, 101, 9):
                 if on_progress:
                     on_progress(DownloadProgress("downloading", float(p), ""))
-                time.sleep(0.05)
+                time.sleep(DL_STEP)
             if on_progress:
                 on_progress(DownloadProgress("tagging", 100.0, ""))
             dest = Path(dest_dir)
