@@ -18,6 +18,7 @@ Tests automatiques : `tests/test_v145.py`, `tests/test_v145_ui.py`.
 | TRA-2 | Auteur | Windows | Même chose avec « Copier vers… » (menu d'une playlist), de l'ordinateur vers la clé. | Idem sur la clé ; un son déjà analysé garde sa grille (pas de nouvelle analyse). |
 | TRA-3 | Auteur | Windows | Réglage « Analyser après téléchargement » coupé pour l'arrivée, refaire TRA-1 avec un autre son. | Le son arrive sans analyse (comme avant) ; « Analyser maintenant » le propose. |
 | TRA-4 | Auteur | Windows | Après un transfert où un BPM manquait encore : Retours ▸ Envoyer mes logs. | Le journal dit pourquoi l'analyse n'a pas été reprise (« Analysis files of … not read » ou « No analysis to carry over »). |
+| TRA-5 | Auteur | Windows | (spec B137) Dans Rekordbox, noter (4 étoiles), colorer, mettre un label et un commentaire « intro longue » à un son ; le transférer de l'ordinateur vers la clé ; ouvrir la clé dans Rekordbox (Device Library). | Note, couleur, label et commentaire présents (commentaire : lien d'origine puis « · intro longue », sans doublon). Un son déjà noté à l'arrivée garde sa note. |
 
 ### Uniformiser (C252, C253, C254)
 
