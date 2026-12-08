@@ -290,7 +290,7 @@ def test_c157_readme_site_and_pages_workflow():
     names = set(re.findall(r'data-clip="([a-z-]+)"', page))
     assert len(names) == 8 and (ROOT / "site" / "clips" / "tour-poster.jpg").is_file()
     # C261 : page Guide, styles et comportements communs.
-    for name in ("guide.html", "style.css", "site.js"):
+    for name in ("guide.html", "style.css", "site.js", "clips/deck.m4a"):  # C263 : piste de la platine
         assert (ROOT / "site" / name).is_file(), name
     for n in names:
         for ext in (".mp4", ".jpg"):
