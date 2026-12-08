@@ -65,7 +65,7 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
       if (bt.getAttribute("aria-pressed") === "true") return;
       var v = hp.querySelector("video"), wasPlaying = !v.paused;
       seg.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === bt ? "true" : "false"); });
-      v.pause(); v.poster = bt.dataset.poster; v.src = bt.dataset.src; hp.dataset.v = bt.dataset.v;
+      v.pause(); v.poster = bt.dataset.poster; v.src = bt.dataset.src; hp.dataset.v = bt.dataset.v; $("hero-window").classList.toggle("portrait", bt.dataset.v === "short");
       if (wasPlaying) v.play().catch(function () {}); else { hp.classList.remove("playing"); v.controls = false; }
     });
   });
