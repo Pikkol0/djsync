@@ -342,8 +342,10 @@ Bug reports, deck tests, ideas and pull requests are welcome: see [CONTRIBUTING.
   [Qt for Python (PySide6)](https://doc.qt.io/qtforpython-6/), [SQLCipher](https://www.zetetic.net/sqlcipher/).
 
 ## License
-DJSync is free software under the [GNU General Public License v3.0](LICENSE): you can use, study,
-share and modify it; modified versions you distribute must stay under the GPL, with their source code.
+Copyright (C) 2026 Pikkol0. DJSync is free software under the [GNU General Public License v3.0](LICENSE): you
+can use, study, share and modify it; modified versions you distribute must stay under the GPL, with their
+source code and this copyright notice. **The DJSync name and logo are not covered by the GPL**: a modified
+version must use another name and say it is based on DJSync (see [NOTICE.md](NOTICE.md)).
 Bundled components keep their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Only download content you have the right to use.
