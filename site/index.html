@@ -36,7 +36,7 @@
   - Langue : #fr / #en dans l'adresse, sinon celle du navigateur ; chaque texte existe en .en et .fr.
   - Platine : piste originale de 88 mesures (clips/deck.m4a, tools/site/deck_track.py), 8 parties = 8 hot cues = 8 fonctions,
     chacune avec sa boucle vidéo (clips/, tirées de la visite par ffmpeg, durée = celle de la partie). Son coupé par défaut.
-  - En-tête (ordinateur) : au défilement, la fenêtre de la visite se redresse et vient au centre (site.js).
+  - Défilement : la fenêtre de la visite se redresse un peu, les blocs .rise apparaissent ; onglets animés (site.js).
   - og.png : tools/site/make_og.py.
   - Vidéos longues et captures : copiées depuis docs/videos et docs/captures par .github/workflows/pages.yml.
   - « Nouveautés » : à mettre à jour à chaque version (rc et stable).
@@ -89,9 +89,9 @@
 <main>
 <!-- ============================================================== EN-TÊTE&nbsp;: titre + la visite -->
 <div class="hero">
-  <div class="hero-stage" id="hero-stage">
-    <div class="wrap hero-grid" id="hero-grid">
-      <div id="hero-text">
+  <div>
+    <div class="wrap hero-grid">
+      <div>
         <a class="pill" href="#news"><span class="led"></span>
           <span class="en">Free and open source, for Windows, macOS and Linux</span><span class="fr" lang="fr">Libre et gratuit, pour Windows, macOS et Linux</span></a>
         <h1><span class="en">Fill your CDJ drive<span class="line2">without Rekordbox.</span></span><span class="fr" lang="fr">Remplissez votre clé CDJ<span class="line2">sans Rekordbox.</span></span></h1>
@@ -160,7 +160,7 @@
     <p class="intro"><span class="en">Each pad plays what DJSync does, filmed in the app with the demo library. Drag the playhead along the track, or turn the sound on: the track was made for this page.</span>
       <span class="fr" lang="fr">Chaque pad montre ce que fait DJSync, filmé dans l'app avec la bibliothèque de démo. Faites glisser la tête de lecture sur la piste, ou mettez le son&nbsp;: le morceau a été composé pour cette page.</span></p>
 
-    <div class="deckbox" id="deckbox" style="--c: var(--A)">
+    <div class="deckbox rise" id="deckbox" style="--c: var(--A)">
       <div class="stage" id="stage">
         <video id="clip" muted playsinline preload="metadata" poster="clips/a-music.jpg" width="960" height="441"></video>
         <span class="tag"><b id="stage-letter">A</b></span>
@@ -283,7 +283,7 @@
       <button role="tab" id="t-lib" aria-controls="p-lib" aria-selected="false" tabindex="-1"><span class="en">Library</span><span class="fr" lang="fr">Bibliothèque</span></button>
       <button role="tab" id="t-grid" aria-controls="p-grid" aria-selected="false" tabindex="-1"><span class="en">Grid and cues</span><span class="fr" lang="fr">Grille et cues</span></button>
     </div>
-    <div class="tabpanel" id="p-home" role="tabpanel" aria-labelledby="t-home">
+    <div class="tabpanel rise" id="p-home" role="tabpanel" aria-labelledby="t-home">
       <div class="shot-text">
         <p><span class="en"><b>Where you start.</b> The USB drive and the computer's Rekordbox collection side by side, with space left, what is not analysed yet and what to fix.</span>
           <span class="fr" lang="fr"><b>Le point de départ.</b> La clé USB et la collection Rekordbox de l'ordinateur côte à côte, avec la place libre, ce qui reste à analyser et ce qui est à corriger.</span></p>
@@ -369,7 +369,7 @@
       <button role="tab" id="t-short" aria-controls="p-short" aria-selected="true"><span class="en">Short, 1 min 44</span><span class="fr" lang="fr">Court, 1 min 44</span></button>
       <button role="tab" id="t-tour" aria-controls="p-tour" aria-selected="false" tabindex="-1"><span class="en">Full tour, 7 min 41</span><span class="fr" lang="fr">Visite complète, 7 min 41</span></button>
     </div>
-    <div class="tabpanel" id="p-short" role="tabpanel" aria-labelledby="t-short">
+    <div class="tabpanel rise" id="p-short" role="tabpanel" aria-labelledby="t-short">
       <div class="vid-short">
         <video controls playsinline preload="none" poster="videos/djsync-short.jpg" width="1080" height="1920">
           <source src="videos/djsync-short.mp4" type="video/mp4">
