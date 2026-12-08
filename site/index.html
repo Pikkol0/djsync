@@ -2,14 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DJSync — free Rekordbox USB export for Pioneer CDJs, without Rekordbox</title>
-<meta name="description" content="DJSync is a free, open-source app that downloads music (YouTube, SoundCloud, Spotify and Deezer playlists), analyses BPM, key, beat grid and cues, and writes a Rekordbox USB drive ready for Pioneer CDJ / XDJ — without Rekordbox. Windows, macOS, Linux.">
+<meta name="description" content="DJSync is a free, open-source app that downloads music (YouTube, SoundCloud, Spotify, Deezer…), analyses BPM, key, beat grid and cues, and writes a Rekordbox USB drive ready for Pioneer CDJ / XDJ — without Rekordbox. Windows, macOS, Linux.">
 <meta name="keywords" content="rekordbox, rekordbox alternative, export to usb without rekordbox, pioneer cdj, xdj, dj usb, beatgrid, bpm detection, key detection, camelot, hot cues, youtube to rekordbox, soundcloud to rekordbox, clé usb rekordbox, sans rekordbox">
+<meta name="theme-color" content="#0f0c16">
 <link rel="canonical" href="https://pikkol0.github.io/djsync/">
 <link rel="alternate" hreflang="en" href="https://pikkol0.github.io/djsync/">
 <link rel="alternate" hreflang="fr" href="https://pikkol0.github.io/djsync/#fr">
 <link rel="icon" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:title" content="DJSync — Rekordbox USB export without Rekordbox">
 <meta property="og:description" content="Free and open source: download, analyse and write a Rekordbox USB drive for Pioneer CDJs, from any computer.">
@@ -24,324 +27,792 @@
  "url": "https://pikkol0.github.io/djsync/", "downloadUrl": "https://github.com/Pikkol0/djsync/releases/latest",
  "description": "Free Rekordbox USB export for Pioneer CDJs, without Rekordbox."}
 </script>
-<!-- 1.4.1 (C179) : page unique EN/FR, sans pistage ni service extérieur. La langue suit le navigateur
-     (ou #fr / #en dans l'adresse) ; les deux versions sont dans la page (lisibles sans JavaScript).
-     Vidéos (V01, 1.4.5) : MP4 courts dans site/, aux emplacements marqués « VIDEO ». -->
+<!--
+  Site de DJSync (C157, refonte 1.4.5). Page unique EN/FR, sans pistage ni service extérieur
+  (police Archivo hébergée ici, licence OFL dans fonts/).
+  Langue : #fr / #en dans l'adresse, sinon celle du navigateur ; chaque texte existe en deux
+  versions (.en / .fr), l'anglais s'affiche sans JavaScript.
+  Captures et vidéos : copiées depuis docs/captures et docs/videos par .github/workflows/pages.yml
+  (pas de doublon dans le dépôt). Aperçu local : copier ces deux dossiers dans site/.
+  Mise en page : téléphone d'abord, puis tablette (≥ 720 px) et ordinateur (≥ 1040 px).
+-->
 <style>
-  :root { --bg: #101014; --card: #1a1a20; --line: #2a2a33; --text: #ebebf0; --dim: #a0a0aa; --accent: #b79cff; }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 980px; margin: 0 auto; padding: 32px 24px 64px; }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .top nav { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.95rem; }
-  .top nav a { color: var(--dim); text-decoration: none; }
-  .top nav a:hover { color: var(--text); }
-  .lang { border: 1px solid #3a3a44; background: none; color: var(--text); border-radius: 8px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 0.9rem; }
-  header { display: flex; align-items: center; gap: 20px; margin-top: 28px; }
-  header img { width: 72px; height: 72px; }
-  h1 { font-size: 2.1rem; line-height: 1.2; margin: 0; }
-  h1 span { color: var(--accent); }
-  .lead { color: var(--dim); font-size: 1.15rem; margin: 18px 0 28px; }
-  .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
-  .btn { display: inline-block; padding: 12px 20px; border-radius: 10px; text-decoration: none; font-weight: 600; }
-  .btn.main { background: var(--accent); color: #101014; }
-  .btn.other { border: 1px solid #3a3a44; color: var(--text); }
-  figure { margin: 32px 0 8px; }
-  figure img { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); display: block; }
-  figcaption { color: var(--dim); font-size: 0.9rem; margin-top: 8px; }
-  h2 { font-size: 1.45rem; margin: 52px 0 14px; scroll-margin-top: 16px; }
-  h3 { font-size: 1.08rem; margin: 0 0 6px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
-  .card { background: var(--card); border-radius: 12px; padding: 18px 20px; }
-  .card p, .card li { color: var(--dim); font-size: 0.97rem; }
-  .card p { margin: 0; }
-  .card ul, .card ol { margin: 6px 0 0; padding-left: 20px; }
-  .card code { color: var(--text); }
-  details { background: var(--card); border-radius: 12px; padding: 14px 20px; margin-bottom: 10px; }
-  summary { cursor: pointer; font-weight: 600; }
-  details p { color: var(--dim); margin: 10px 0 2px; }
-  .limits li { color: var(--dim); margin-bottom: 6px; }
-  .limits b { color: var(--text); font-weight: 600; }
-  footer { color: var(--dim); font-size: 0.9rem; margin-top: 56px; border-top: 1px solid var(--line); padding-top: 18px; }
-  a { color: var(--accent); }
-  [lang="fr"].body { display: none; }
-  html.fr [lang="en"].body { display: none; }
-  html.fr [lang="fr"].body { display: block; }
+@font-face {
+  font-family: "Archivo";
+  src: url("fonts/archivo.woff2") format("woff2-variations"), url("fonts/archivo.woff2") format("woff2");
+  font-weight: 100 900; font-stretch: 62% 125%; font-style: normal; font-display: swap;
+}
+:root {
+  --booth: #0f0c16; --panel: #17131f; --panel-2: #1f1a2a; --rule: #2d2739; --rule-2: #3b3449;
+  --text: #f1edf8; --dim: #ada6bb; --faint: #756e84;
+  --brand: #b79cff; --brand-deep: #7c5ce0; --play: #ff3b4a;
+  --A: #3ee06d; --B: #ff4d6d; --C: #ff9a3c; --D: #ffd84a; --E: #34d6e0; --F: #6b8cff; --G: #b79cff; --H: #ff5fd2;
+  --wrap: 1180px; --gut: 20px; --radius: 14px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 76px; }
+body {
+  margin: 0; background: var(--booth); color: var(--text);
+  font-family: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 17px; line-height: 1.6; font-stretch: 100%;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+img, video { max-width: 100%; display: block; }
+a { color: var(--brand); text-underline-offset: 3px; }
+a:hover { color: var(--text); }
+code { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: .86em; background: var(--panel-2);
+  padding: 1px 6px; border-radius: 5px; color: var(--text); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gut); }
+
+/* Langue : un texte = deux éléments, .en et .fr */
+html:not(.is-fr) .fr, html.is-fr .en { display: none !important; }
+
+/* ---------------------------------------------------------------- barre du haut */
+.bar { position: sticky; top: 0; z-index: 50; background: rgba(15, 12, 22, .82);
+  backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid transparent; transition: border-color .2s; padding-top: env(safe-area-inset-top); }
+.bar.scrolled { border-bottom-color: var(--rule); }
+.bar .wrap { display: flex; align-items: center; gap: 14px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none;
+  font-weight: 800; font-stretch: 118%; font-size: 1.12rem; letter-spacing: -.01em; margin-right: auto; }
+.brand img { width: 30px; height: 30px; border-radius: 8px; }
+.links { display: none; gap: 4px; }
+.links a { color: var(--dim); text-decoration: none; font-size: .95rem; padding: 6px 12px; border-radius: 8px; }
+.links a:hover { color: var(--text); background: var(--panel); }
+.lang { background: none; border: 1px solid var(--rule-2); color: var(--text); font: inherit; font-size: .88rem;
+  padding: 5px 11px; border-radius: 8px; cursor: pointer; }
+.lang:hover { border-color: var(--brand); }
+.bar .get { display: none; }
+.menu { position: relative; }
+.menu summary { list-style: none; cursor: pointer; width: 40px; height: 40px; display: grid; place-items: center;
+  border-radius: 10px; border: 1px solid var(--rule-2); }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary svg { width: 20px; height: 20px; }
+.menu[open] summary { background: var(--panel-2); }
+.menu nav { position: absolute; right: 0; top: 50px; width: min(78vw, 280px); background: var(--panel);
+  border: 1px solid var(--rule-2); border-radius: var(--radius); padding: 8px; display: grid;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .55); }
+.menu nav a { color: var(--text); text-decoration: none; padding: 12px 14px; border-radius: 10px; font-size: 1.02rem; }
+.menu nav a:hover { background: var(--panel-2); }
+.menu nav a.dl { margin-top: 6px; background: var(--brand); color: #150f22; font-weight: 700; text-align: center; }
+
+/* ---------------------------------------------------------------- boutons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px;
+  padding: 0 22px; border-radius: 12px; font-weight: 700; font-size: 1rem; text-decoration: none;
+  transition: transform .12s, background .2s, border-color .2s; }
+.btn:active { transform: scale(.98); }
+.btn svg { width: 20px; height: 20px; flex: none; }
+.btn.primary { background: var(--brand); color: #150f22; }
+.btn.primary:hover { background: #cbb8ff; color: #150f22; }
+.btn.ghost { border: 1px solid var(--rule-2); color: var(--text); }
+.btn.ghost:hover { border-color: var(--brand); color: var(--text); }
+.btn.small { min-height: 38px; padding: 0 14px; font-size: .9rem; border-radius: 10px; }
+
+/* ---------------------------------------------------------------- hero */
+.hero { position: relative; padding: 40px 0 0; overflow: hidden; }
+.hero::before { content: ""; position: absolute; inset: -20% -10% auto; height: 640px; pointer-events: none;
+  background: radial-gradient(60% 55% at 70% 30%, rgba(124, 92, 224, .28), transparent 70%),
+              radial-gradient(40% 40% at 10% 0%, rgba(255, 95, 210, .10), transparent 70%); }
+.hero .wrap { position: relative; }
+h1 { font-weight: 800; font-stretch: 122%; font-size: clamp(2.35rem, 7.4vw, 5rem); line-height: .98;
+  letter-spacing: -.03em; margin: 0; max-width: 13ch; text-wrap: balance; }
+.lead { color: var(--dim); font-size: clamp(1.05rem, 2.2vw, 1.25rem); line-height: 1.55; max-width: 60ch; margin: 22px 0 28px; }
+.cta { display: flex; flex-direction: column; gap: 10px; }
+.cta .btn { width: 100%; }
+.cta-note { color: var(--faint); font-size: .88rem; margin: 14px 0 0; }
+.cta-note a { color: var(--dim); }
+
+/* La platine : forme d'onde de toute la piste, grille, hot cues A–H, tête de lecture */
+.deck { margin: 40px 0 0; background: linear-gradient(#141019, #110e18); border: 1px solid var(--rule);
+  border-radius: 18px; padding: 14px 14px 12px; box-shadow: 0 30px 80px rgba(0, 0, 0, .45); }
+.readout { display: flex; align-items: center; gap: 8px; font-stretch: 80%; }
+.readout .title { font-weight: 700; font-size: 1rem; margin-right: auto; min-width: 0; font-stretch: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.readout .chip { flex: none; }
+.readout .title small { color: var(--dim); font-weight: 400; margin-left: 6px; }
+.chip { display: inline-flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums;
+  background: var(--panel-2); border-radius: 7px; padding: 3px 9px; font-size: .9rem; color: var(--dim); }
+.chip b { color: var(--text); font-weight: 700; font-size: 1.02rem; }
+.chip.key b { color: #fff; background: var(--H); padding: 0 6px; border-radius: 4px; }
+.track { position: relative; margin-top: 30px; height: 120px; cursor: pointer; touch-action: pan-y; }
+.track svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.track .flags { position: absolute; left: 0; right: 0; top: -24px; height: 24px; }
+.flag { position: absolute; transform: translateX(-1px); width: 18px; height: 18px; border-radius: 3px 3px 3px 0;
+  font-weight: 800; font-size: 11px; line-height: 18px; text-align: center; color: #120d1a; font-stretch: 100%; }
+.flag::after { content: ""; position: absolute; left: 0; top: 18px; width: 2px; height: 126px; background: inherit; opacity: .55; }
+.bars { position: relative; height: 18px; margin-top: 6px; color: var(--faint); font-size: 11px; font-stretch: 75%;
+  font-variant-numeric: tabular-nums; }
+.bars span { position: absolute; transform: translateX(-50%); }
+.head { position: absolute; top: -6px; bottom: -4px; width: 2px; background: var(--play); left: 0;
+  box-shadow: 0 0 12px rgba(255, 59, 74, .8); pointer-events: none; }
+.head::before { content: ""; position: absolute; left: -5px; top: 0; border: 6px solid transparent; border-top-color: var(--play); }
+
+.shot { margin: 36px 0 0; }
+.frame { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--rule-2); background: #121016;
+  box-shadow: 0 40px 100px rgba(0, 0, 0, .6), 0 0 0 1px rgba(183, 156, 255, .05); }
+.frame img { width: 100%; height: auto; }
+
+/* ---------------------------------------------------------------- sections */
+section { padding: 72px 0 0; }
+h2 { font-weight: 800; font-stretch: 115%; font-size: clamp(1.75rem, 4.4vw, 2.75rem); line-height: 1.06;
+  letter-spacing: -.025em; margin: 0 0 12px; max-width: 22ch; text-wrap: balance; }
+.intro { color: var(--dim); margin: 0 0 32px; max-width: 62ch; }
+h3 { font-weight: 700; font-stretch: 108%; font-size: 1.12rem; line-height: 1.25; margin: 0 0 8px; letter-spacing: -.005em; }
+
+/* Étapes (une vraie suite : de la clé vide aux platines) */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: s; }
+.steps li { position: relative; padding: 0 0 26px 58px; counter-increment: s; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 800; font-stretch: 110%; background: var(--panel-2);
+  border: 1px solid var(--rule-2); color: var(--brand); }
+.steps li::after { content: ""; position: absolute; left: 19.5px; top: 42px; bottom: 4px; width: 1px; background: var(--rule-2); }
+.steps li:last-child::after { display: none; }
+.steps p { color: var(--dim); margin: 0; font-size: .98rem; }
+
+/* Les 8 fonctions, en pads A–H aux couleurs des hot cues */
+.pads { display: grid; grid-template-columns: 1fr; gap: 1px; background: var(--rule); border: 1px solid var(--rule);
+  border-radius: 18px; overflow: hidden; }
+.pad { position: relative; background: var(--panel); padding: 22px 20px 22px 74px; }
+.pad::before { content: attr(data-cue); position: absolute; left: 20px; top: 20px; width: 38px; height: 38px;
+  border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 1.05rem; font-stretch: 100%;
+  color: #120d1a; background: var(--c); box-shadow: 0 0 22px -4px var(--c); }
+.pad ul { margin: 0; padding: 0; list-style: none; }
+.pad li { color: var(--dim); font-size: .96rem; line-height: 1.5; margin-top: 6px; padding-left: 14px; position: relative; }
+.pad li::before { content: ""; position: absolute; left: 0; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--c); opacity: .8; }
+
+/* Captures : onglets + défilement horizontal (glisser au doigt sur téléphone) */
+.tabs { display: flex; gap: 6px; margin: 0 0 16px; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs a { flex: none; text-decoration: none; color: var(--dim); padding: 8px 16px; border-radius: 999px;
+  border: 1px solid var(--rule-2); font-size: .95rem; }
+.tabs a[aria-current="true"] { background: var(--text); color: var(--booth); border-color: var(--text); font-weight: 700; }
+.slides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 16px; scrollbar-width: none;
+  -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.slides::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 100%; scroll-snap-align: start; margin: 0; }
+.slide figcaption { color: var(--dim); font-size: .94rem; margin-top: 12px; max-width: 70ch; }
+.dots { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--rule-2); transition: background .2s, width .2s; }
+.dots i.on { background: var(--brand); width: 22px; border-radius: 4px; }
+
+/* Vidéos */
+.videos { display: grid; gap: 20px; }
+.video { margin: 0; }
+.video video { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--rule-2); background: #000; }
+.video.tall video { aspect-ratio: 9 / 16; max-height: 78vh; width: auto; margin: 0 auto; }
+.video.wide video { aspect-ratio: 16 / 9; }
+.video figcaption { margin-top: 12px; }
+.video figcaption b { display: block; font-stretch: 108%; }
+.video figcaption span { color: var(--dim); font-size: .94rem; }
+
+/* Installation */
+.os { display: grid; gap: 14px; }
+.os article { position: relative; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); padding: 22px 20px; }
+.os article.you { border-color: var(--brand); background: linear-gradient(180deg, rgba(183, 156, 255, .09), var(--panel) 60%); }
+.os .you-tag { display: none; position: absolute; top: -11px; left: 18px; background: var(--brand); color: #150f22;
+  font-size: .78rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.os article.you .you-tag { display: block; }
+.os h3 { display: flex; align-items: center; gap: 10px; }
+.os h3 svg { width: 22px; height: 22px; flex: none; color: var(--brand); }
+.os .beta { font-size: .74rem; font-weight: 600; color: var(--C); border: 1px solid rgba(255, 154, 60, .4); border-radius: 999px; padding: 1px 8px; font-stretch: 100%; }
+.os .btn { width: 100%; margin: 10px 0 16px; }
+.os ol { margin: 0; padding-left: 20px; color: var(--dim); font-size: .95rem; }
+.os li { margin-bottom: 6px; }
+.os li b { color: var(--text); font-weight: 600; }
+.needs { display: grid; gap: 14px; margin-top: 22px; }
+.needs p { margin: 0; color: var(--dim); font-size: .96rem; padding-left: 16px; border-left: 2px solid var(--rule-2); }
+.needs b { color: var(--text); }
+
+/* Questions et limites */
+.faq { display: grid; gap: 10px; }
+.faq details { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 0 18px; }
+.faq details[open] { border-color: var(--rule-2); }
+.faq summary { cursor: pointer; list-style: none; font-weight: 600; padding: 16px 30px 16px 0; position: relative; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ""; position: absolute; right: 2px; top: 50%; width: 9px; height: 9px; margin-top: -7px;
+  border-right: 2px solid var(--dim); border-bottom: 2px solid var(--dim); transform: rotate(45deg); transition: transform .2s; }
+.faq details[open] summary::after { transform: rotate(-135deg); margin-top: -2px; }
+.faq details p { color: var(--dim); margin: -4px 0 16px; font-size: .97rem; }
+.limits { margin-top: 40px; border-radius: var(--radius); border: 1px solid rgba(255, 216, 74, .28);
+  background: rgba(255, 216, 74, .04); padding: 22px 20px; }
+.limits h3 { color: var(--D); }
+.limits ul { margin: 0; padding-left: 18px; }
+.limits li { color: var(--dim); font-size: .95rem; margin-top: 8px; }
+.limits b { color: var(--text); font-weight: 600; }
+
+/* Fin de page */
+.last { margin-top: 88px; padding: 56px 0 40px; border-top: 1px solid var(--rule); text-align: center;
+  background: radial-gradient(50% 80% at 50% 0%, rgba(124, 92, 224, .16), transparent 70%); }
+.last img { width: 64px; height: 64px; border-radius: 16px; margin: 0 auto 18px; }
+.last h2 { margin: 0 auto 12px; }
+.last .intro { margin: 0 auto 26px; }
+.last .cta { max-width: 420px; margin: 0 auto; }
+footer { color: var(--faint); font-size: .86rem; padding: 28px 0 calc(40px + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule); }
+footer .wrap { display: grid; gap: 16px; }
+footer nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+footer nav a { color: var(--dim); text-decoration: none; }
+footer nav a:hover { color: var(--text); }
+footer p { margin: 0; max-width: 90ch; }
+
+/* ---------------------------------------------------------------- tablette */
+@media (min-width: 720px) {
+  :root { --gut: 32px; }
+  .cta { flex-direction: row; flex-wrap: wrap; }
+  .cta .btn { width: auto; }
+  .hero { padding-top: 72px; }
+  .deck { padding: 18px 22px 14px; }
+  .track { height: 150px; }
+  .flag::after { height: 156px; }
+  .pads { grid-template-columns: 1fr 1fr; }
+  .steps { grid-template-columns: repeat(2, 1fr); gap: 0 32px; }
+  .os { grid-template-columns: repeat(3, 1fr); }
+  .os article { display: flex; flex-direction: column; }
+  .needs { grid-template-columns: 1fr 1fr; }
+  .faq { grid-template-columns: 1fr 1fr; align-items: start; }
+  .slide { flex-basis: 100%; }
+  .limits { padding: 26px 30px; }
+  footer .wrap { grid-template-columns: 1fr auto; align-items: start; }
+  footer nav { justify-content: flex-end; }
+}
+/* ---------------------------------------------------------------- ordinateur */
+@media (min-width: 1040px) {
+  .links, .bar .get { display: flex; }
+  .menu { display: none; }
+  section { padding-top: 112px; }
+  .hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 48px; align-items: end; }
+  .hero-grid .lead { margin-bottom: 4px; }
+  .hero-grid .cta { flex-direction: column; align-items: stretch; }
+  .hero-grid .cta .btn { width: 100%; }
+  .deck { margin-top: 56px; }
+  .track { height: 180px; }
+  .flag::after { height: 186px; }
+  .pads { grid-template-columns: repeat(4, 1fr); }
+  .pad { padding: 76px 22px 26px; }
+  .pad::before { left: 22px; top: 22px; }
+  .steps { grid-template-columns: repeat(4, 1fr); }
+  .steps li { padding: 58px 18px 0 0; }
+  .steps li::before { top: 0; }
+  .steps li::after { left: 48px; right: 0; top: 20px; bottom: auto; width: auto; height: 1px; }
+  .split { display: grid; grid-template-columns: 340px 1fr; gap: 56px; align-items: start; }
+  .split .intro { margin-bottom: 0; }
+  .tabs { flex-direction: column; overflow: visible; margin: 28px 0 0; }
+  .tabs a { border-radius: 12px; padding: 14px 18px; text-align: left; }
+  .tabs a small { display: block; color: inherit; opacity: .75; font-weight: 400; font-size: .86rem; margin-top: 2px; }
+  .videos { grid-template-columns: 1fr 300px; align-items: start; gap: 28px; }
+  .video.tall { order: 2; }
+  .video.tall video { max-height: none; width: 100%; }
+  .needs { grid-template-columns: 1fr 1fr 1fr; }
+}
+@media (max-width: 1039px) { .tabs a small { display: none; } }
+@media (max-width: 719px) {
+  .track .flags .flag:nth-child(even) { display: none; } /* téléphone : 4 cues sur 8 pour rester lisible */
+  .bars span:nth-child(even) { display: none; }
+  .readout .chip.time { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .btn, .dots i, .faq summary::after { transition: none; }
+}
 </style>
 <script>
-  // Langue : #fr / #en dans l'adresse, sinon celle du navigateur. Rien n'est enregistré ni envoyé.
+  // Langue : #fr / #en (ou une ancre française) dans l'adresse, sinon celle du navigateur. Rien n'est enregistré ni envoyé.
   (function () {
-    var h = (location.hash || "").toLowerCase();
-    var fr = h === "#fr" || (h !== "#en" && /^fr\b/i.test(navigator.language || ""));
-    if (fr) { document.documentElement.classList.add("fr"); document.documentElement.lang = "fr"; }
+    var d = document.documentElement, h = (location.hash || "").toLowerCase();
+    var frAnchors = ["#fr", "#fonctions", "#installation", "#questions", "#limites", "#captures", "#videos-fr"];
+    var fr = frAnchors.indexOf(h) >= 0 || (h !== "#en" && /^fr\b/i.test(navigator.language || ""));
+    d.classList.add("js");
+    if (fr) { d.classList.add("is-fr"); d.lang = "fr"; }
   })();
   function toggleLang() {
-    var el = document.documentElement, fr = !el.classList.contains("fr");
-    el.classList.toggle("fr", fr);
-    el.lang = fr ? "fr" : "en";
+    var d = document.documentElement, fr = !d.classList.contains("is-fr");
+    d.classList.toggle("is-fr", fr);
+    d.lang = fr ? "fr" : "en";
     history.replaceState(null, "", fr ? "#fr" : "#en");
   }
 </script>
 </head>
 <body>
+
+<header class="bar" id="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="logo.png" alt="" width="30" height="30">DJSync</a>
+    <nav class="links">
+      <a href="#features"><span class="en">Features</span><span class="fr" lang="fr">Fonctions</span></a>
+      <a href="#screens"><span class="en">Screens</span><span class="fr" lang="fr">Captures</span></a>
+      <a href="#videos"><span class="en">Videos</span><span class="fr" lang="fr">Vidéos</span></a>
+      <a href="#install">Installation</a>
+      <a href="#faq">Questions</a>
+    </nav>
+    <button class="lang" type="button" onclick="toggleLang()">
+      <span class="en" title="Version française">FR</span><span class="fr" lang="fr" title="English version">EN</span>
+    </button>
+    <a class="btn primary small get" href="#install"><span class="en">Download</span><span class="fr" lang="fr">Télécharger</span></a>
+    <details class="menu">
+      <summary aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
+      <nav>
+        <a href="#features"><span class="en">Features</span><span class="fr" lang="fr">Fonctions</span></a>
+        <a href="#screens"><span class="en">Screens</span><span class="fr" lang="fr">Captures</span></a>
+        <a href="#videos"><span class="en">Videos</span><span class="fr" lang="fr">Vidéos</span></a>
+        <a href="#install">Installation</a>
+        <a href="#faq">Questions</a>
+        <a class="dl" href="#install"><span class="en">Download</span><span class="fr" lang="fr">Télécharger</span></a>
+      </nav>
+    </details>
+  </div>
+</header>
+
 <main>
+<!-- ============================================================== HERO -->
+<div class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <h1><span class="en">Fill your CDJ drive without Rekordbox.</span><span class="fr" lang="fr">Remplissez votre clé CDJ sans Rekordbox.</span></h1>
+        <p class="lead">
+          <span class="en">DJSync finds your music, analyses BPM, key, beat grid and cues, and writes a Rekordbox USB drive that
+            Pioneer CDJ and XDJ players read. It runs straight from the drive, on Windows, macOS and Linux.</span>
+          <span class="fr" lang="fr">DJSync trouve votre musique, analyse BPM, tonalité, grille et cues, et écrit une clé USB Rekordbox
+            que lisent les platines Pioneer CDJ et XDJ. Il se lance depuis la clé, sous Windows, macOS et Linux.</span>
+        </p>
+      </div>
+      <div>
+        <div class="cta">
+          <a class="btn primary" id="dl-main" href="https://github.com/Pikkol0/djsync/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+            <span class="label"><span class="en">Download the latest version</span><span class="fr" lang="fr">Télécharger la dernière version</span></span>
+          </a>
+          <a class="btn ghost" href="#videos"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+            <span class="en">Watch it in 2 minutes</span><span class="fr" lang="fr">Le voir en 2 minutes</span></a>
+        </div>
+        <p class="cta-note" id="dl-note">
+          <span class="en">Free and open source (GPL-3.0), no account. Other systems: <a href="#install">installation</a>.</span>
+          <span class="fr" lang="fr">Libre et gratuit (GPL-3.0), sans compte. Autres systèmes : <a href="#install">installation</a>.</span>
+        </p>
+      </div>
+    </div>
 
-<!-- ============================================================== ENGLISH -->
-<div class="body" lang="en">
-  <div class="top">
-    <nav>
-      <a href="#features">Features</a><a href="#install">Install</a><a href="#faq">Questions</a><a href="#limits">Limits</a>
-    </nav>
-    <button class="lang" onclick="toggleLang()" title="Version française">Français</button>
+    <!-- La platine : décoratif, la seule animation de la page (arrêtée si « réduire les animations ») -->
+    <div class="deck" aria-hidden="true">
+      <div class="readout">
+        <span class="title">Tidal Room (Live)<small>Sauvé</small></span>
+        <span class="chip time"><b id="deck-time">-05:12</b></span>
+        <span class="chip">BPM <b>125.00</b></span>
+        <span class="chip key"><b>8A</b></span>
+      </div>
+      <div class="track" id="deck-track">
+        <div class="flags" id="deck-flags"></div>
+        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" id="deck-svg"></svg>
+        <div class="head" id="deck-head"></div>
+      </div>
+      <div class="bars" id="deck-bars"></div>
+    </div>
+
+    <figure class="shot">
+      <div class="frame">
+        <img class="en" src="captures/home.png" width="1280" height="800" alt="DJSync Home: the USB drive and the computer's Rekordbox collection, with shortcuts to download, analyse, prepare a drive, uniformise, transfer and live mode">
+        <img class="fr" lang="fr" src="captures/home-fr.png" width="1280" height="800" alt="Accueil de DJSync : la clé USB et la collection Rekordbox de l'ordinateur, avec les raccourcis pour télécharger, analyser, préparer une clé, uniformiser, transférer et le mode live">
+      </div>
+    </figure>
   </div>
-  <header>
-    <img src="logo.png" alt="DJSync logo">
-    <h1><span>DJSync</span> — free Rekordbox USB export for Pioneer CDJs, without Rekordbox</h1>
-  </header>
-  <p class="lead">Download music, analyse BPM, key, beat grid and cues, and write a USB drive ready for Pioneer CDJ / XDJ —
-    from a portable app that runs straight from the drive, on Windows, macOS or Linux. Free and open source, no account.</p>
-  <div class="buttons">
-    <a class="btn main" href="https://github.com/Pikkol0/djsync/releases/latest">Download the latest version</a>
-    <a class="btn other" href="#install">How to install</a>
-    <a class="btn other" href="https://github.com/Pikkol0/djsync">Source code on GitHub</a>
-  </div>
-
-  <figure>
-    <img src="library.png" alt="DJSync library: playlists, tracks with key, BPM and source, built-in player with waveform" width="1280" height="800">
-    <figcaption>The library of a USB drive: playlists and folders, key in Camelot notation, BPM, built-in player.</figcaption>
-  </figure>
-  <!-- VIDEO (V01, 1.4.5) : visite complète, MP4 court et compressé, ici -->
-
-  <h2 id="features">What DJSync does</h2>
-  <div class="grid">
-    <div class="card"><h3>Find and download</h3>
-      <ul>
-        <li>YouTube Music search, results as you type, preview before downloading.</li>
-        <li>Links from YouTube and SoundCloud (tracks or playlists), Spotify and Deezer playlists.</li>
-        <li>Higher-quality sources when they exist (free downloads, lossless archives, Soulseek), with an estimate of the real quality of each file.</li>
-        <li>Your own files: drag them in, or choose a watched folder where your purchases arrive.</li>
-      </ul></div>
-    <div class="card"><h3>Analyse without Rekordbox</h3>
-      <ul>
-        <li>BPM, beat grid, key in Camelot notation, Pioneer waveforms.</li>
-        <li>Beat grid editor: shift, set the first beat, BPM × 2, ÷ 2, × 3/2, × 2/3, magnet.</li>
-        <li>Hot cues A–H in the Rekordbox colours, loops and memories, with a cue suggestion.</li>
-        <li>Tracks already analysed by Rekordbox are kept as they are.</li>
-      </ul></div>
-    <div class="card"><h3>Write the USB drive</h3>
-      <ul>
-        <li>The drive's Rekordbox library: <code>exportLibrary.db</code> (OneLibrary, recent players) and <code>export.pdb</code> (older players).</li>
-        <li>Waveforms, artwork, playlists and folders, date added.</li>
-        <li>Backups before every change, restore in one click, safe eject.</li>
-      </ul></div>
-    <div class="card"><h3>Your computer's Rekordbox too</h3>
-      <ul>
-        <li>Adds tracks to the collection of your computer (Rekordbox 6 / 7, <code>master.db</code>) while Rekordbox is closed.</li>
-        <li>Copy playlists between the drive and the computer, with their analysis.</li>
-      </ul></div>
-    <div class="card"><h3>Keep the library clean</h3>
-      <ul>
-        <li>Duplicates found by comparing the audio, cues carried over to the kept version.</li>
-        <li>Track info (title, artists, album, year, genre, artwork) suggested and reviewed track by track.</li>
-        <li>Diagnostic: missing files, low-quality files, space used.</li>
-      </ul></div>
-    <div class="card"><h3>Made to be carried</h3>
-      <ul>
-        <li>One file on the drive, nothing to install; FFmpeg included.</li>
-        <li>English and French interface, 20 colour themes, zoom from 80 to 200 %.</li>
-        <li>Works offline for everything except search and downloads.</li>
-      </ul></div>
-  </div>
-
-  <figure>
-    <img src="grid.jpg" alt="Grid and cues page: waveform with the beat grid and bar numbers, tempo passages, grid and passage tools" width="1280" height="800">
-    <figcaption>Grid &amp; cues: fix the beat grid and set hot cues, loops and memories, then save them to the drive.</figcaption>
-  </figure>
-  <!-- VIDEO (V01, 1.4.5) : télécharger puis analyser un son, MP4 court, ici -->
-
-  <h2 id="install">Install (1 minute)</h2>
-  <p>Nothing to install on the computer: DJSync runs straight from the USB drive. You need a drive exported by Rekordbox once
-    (it contains <code>PIONEER/rekordbox/exportLibrary.db</code>), or Rekordbox installed on the computer.</p>
-  <div class="grid">
-    <div class="card"><h3>Windows 10 / 11</h3>
-      <ol>
-        <li>Download <a href="https://github.com/Pikkol0/djsync/releases/latest/download/DJSync.exe">DJSync.exe</a> (one file).</li>
-        <li>Copy it to the root of your USB drive, then double-click it.</li>
-        <li>“Windows protected your PC”: <b>More info</b> ▸ <b>Run anyway</b> (once per computer).</li>
-      </ol></div>
-    <div class="card"><h3>macOS 11+ (Apple silicon, beta)</h3>
-      <ol>
-        <li>Download <a href="https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-macOS.dmg">DJSync-macOS.dmg</a> and open it.</li>
-        <li>Drag DJSync onto your USB drive, then double-click it there.</li>
-        <li>First time: <b>System Settings</b> ▸ <b>Privacy &amp; Security</b> ▸ <b>Open Anyway</b>.</li>
-      </ol></div>
-    <div class="card"><h3>Linux x86-64 (beta)</h3>
-      <ol>
-        <li>Download <a href="https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-Linux-x86_64.tar.gz">DJSync-Linux-x86_64.tar.gz</a>.</li>
-        <li>Extract the <code>DJSync</code> folder to your USB drive and run <code>DJSync/DJSync</code>.</li>
-        <li>If Qt asks for <code>xcb</code>: install <code>libxcb-cursor0</code>.</li>
-      </ol></div>
-  </div>
-  <p>Updates are installed from the app (Settings ▸ DJSync), your settings and libraries are kept.
-    Full guide: <a href="https://github.com/Pikkol0/djsync/blob/main/docs/INSTALL.md">INSTALL.md</a>.</p>
-
-  <h2 id="faq">Questions</h2>
-  <details><summary>How do I export music to a USB drive without Rekordbox?</summary>
-    <p>Open DJSync from the drive, add tracks (download, import a link or your own files): DJSync writes the drive's library itself, ready for the players.</p></details>
-  <details><summary>Is DJSync a Rekordbox alternative for CDJ / XDJ?</summary>
-    <p>For preparing USB drives, yes: playlists, analysis, cues and waveforms. It is compatible with Rekordbox drives; it is not made by Pioneer DJ / AlphaTheta.</p></details>
-  <details><summary>Can I put YouTube or SoundCloud tracks into Rekordbox?</summary>
-    <p>Yes: search or paste a link, DJSync downloads, tags, analyses and adds the tracks to the drive or to your computer's collection.</p></details>
-  <details><summary>Will DJSync change what I prepared in Rekordbox?</summary>
-    <p>No: tracks analysed by Rekordbox keep their beat grid and cues, and DJSync backs up the library before every change.</p></details>
-  <details><summary>Does it work on older players (CDJ-2000, XDJ)?</summary>
-    <p>DJSync also writes <code>export.pdb</code>, the format older players read. It has been checked on some players only: keep a copy of your drive.</p></details>
-  <details><summary>Is it really free?</summary>
-    <p>Yes. GPL-3.0 open source, no account, no subscription, no server, no tracking.</p></details>
-
-  <h2 id="limits">Known limits</h2>
-  <ul class="limits">
-    <li><b>Reverse-engineered formats.</b> The drive formats are not documented by Pioneer DJ: keep a copy of your drive, and close Rekordbox while DJSync writes.</li>
-    <li><b>macOS and Linux are in beta.</b> macOS: Apple silicon only.</li>
-    <li><b>YouTube quality.</b> A file from YouTube is never better than YouTube's stream, whatever its format; DJSync shows an estimate of the real quality.</li>
-    <li><b>Analysis.</b> BPM, grid and key are close to Rekordbox on most tracks; some tracks (half time, 3:2, intros without kick) need a manual fix in Grid &amp; cues.</li>
-  </ul>
-
-  <footer>
-    Copyright © 2026 Pikkol0. DJSync is a personal open-source project (GPL-3.0; the DJSync name and logo are reserved for the
-    official version), not affiliated with Pioneer DJ / AlphaTheta. Rekordbox, CDJ and XDJ are
-    trademarks of their owners. Keep a copy of your drive and close Rekordbox while DJSync writes to it.
-  </footer>
 </div>
 
-<!-- ============================================================== FRANÇAIS -->
-<div class="body" lang="fr">
-  <div class="top">
-    <nav>
-      <a href="#fonctions">Fonctions</a><a href="#installation">Installation</a><a href="#questions">Questions</a><a href="#limites">Limites</a>
-    </nav>
-    <button class="lang" onclick="toggleLang()" title="English version">English</button>
+<!-- ============================================================== ÉTAPES -->
+<section id="steps">
+  <div class="wrap">
+    <h2><span class="en">From an empty drive to the decks</span><span class="fr" lang="fr">De la clé vide aux platines</span></h2>
+    <p class="intro"><span class="en">Plug in a drive, open DJSync from it, and follow the same four steps every time.</span>
+      <span class="fr" lang="fr">Branchez une clé, ouvrez DJSync depuis la clé, et suivez les mêmes quatre étapes à chaque fois.</span></p>
+    <ol class="steps">
+      <li><h3><span class="en">Prepare the drive</span><span class="fr" lang="fr">Préparer la clé</span></h3>
+        <p><span class="en">A blank FAT32 or exFAT drive is prepared in one click. A drive already exported by Rekordbox opens as it is.</span>
+          <span class="fr" lang="fr">Une clé vide en FAT32 ou exFAT se prépare en un clic. Une clé déjà exportée par Rekordbox s'ouvre telle quelle.</span></p></li>
+      <li><h3><span class="en">Find and download</span><span class="fr" lang="fr">Trouver et télécharger</span></h3>
+        <p><span class="en">Search a title, or paste a track or playlist link. Listen first, then choose the playlists.</span>
+          <span class="fr" lang="fr">Cherchez un titre, ou collez le lien d'un son ou d'une playlist. Écoutez, puis choisissez les playlists.</span></p></li>
+      <li><h3><span class="en">Analyse and set cues</span><span class="fr" lang="fr">Analyser et poser les cues</span></h3>
+        <p><span class="en">BPM, grid, key and waveforms are computed in the background. Adjust the grid and hot cues if you want.</span>
+          <span class="fr" lang="fr">BPM, grille, tonalité et formes d'onde sont calculés en arrière-plan. Ajustez la grille et les hot cues si besoin.</span></p></li>
+      <li><h3><span class="en">Eject and play</span><span class="fr" lang="fr">Éjecter et jouer</span></h3>
+        <p><span class="en">Eject from DJSync: everything is written and checked. Plug the drive into the decks.</span>
+          <span class="fr" lang="fr">Éjectez depuis DJSync : tout est écrit et vérifié. Branchez la clé sur les platines.</span></p></li>
+    </ol>
   </div>
-  <header>
-    <img src="logo.png" alt="Logo de DJSync">
-    <h1><span>DJSync</span> — clé USB Rekordbox pour platines Pioneer, sans Rekordbox, gratuitement</h1>
-  </header>
-  <p class="lead">Téléchargez de la musique, analysez BPM, tonalité, grille et cues, et préparez une clé USB prête pour les
-    platines Pioneer CDJ / XDJ — depuis une application portable lancée directement depuis la clé, sous Windows, macOS ou Linux.
-    Libre et gratuite, sans compte.</p>
-  <div class="buttons">
-    <a class="btn main" href="https://github.com/Pikkol0/djsync/releases/latest">Télécharger la dernière version</a>
-    <a class="btn other" href="#installation">Comment l'installer</a>
-    <a class="btn other" href="https://github.com/Pikkol0/djsync/blob/main/README.fr.md">Code source sur GitHub</a>
+</section>
+
+<!-- ============================================================== FONCTIONS -->
+<section id="features">
+  <a id="fonctions"></a>
+  <div class="wrap">
+    <h2><span class="en">Eight things DJSync does for you</span><span class="fr" lang="fr">Huit choses que DJSync fait pour vous</span></h2>
+    <p class="intro"><span class="en">One pad per job, in the colours of Rekordbox hot cues.</span>
+      <span class="fr" lang="fr">Un pad par tâche, aux couleurs des hot cues de Rekordbox.</span></p>
+    <div class="pads">
+      <article class="pad" data-cue="A" style="--c: var(--A)">
+        <h3><span class="en">Get music</span><span class="fr" lang="fr">Trouver la musique</span></h3>
+        <ul>
+          <li><span class="en">YouTube Music search, results as you type, listen before downloading.</span><span class="fr" lang="fr">Recherche YouTube Music pendant la frappe, écoute avant de télécharger.</span></li>
+          <li><span class="en">Links from Spotify, Deezer, YouTube, SoundCloud, Apple Music, Tidal or Amazon Music.</span><span class="fr" lang="fr">Liens Spotify, Deezer, YouTube, SoundCloud, Apple Music, Tidal ou Amazon Music.</span></li>
+          <li><span class="en">High-quality sources and a watched folder for the tracks you buy.</span><span class="fr" lang="fr">Sources de haute qualité et dossier surveillé pour vos achats.</span></li>
+        </ul>
+      </article>
+      <article class="pad" data-cue="B" style="--c: var(--B)">
+        <h3><span class="en">Write the drive</span><span class="fr" lang="fr">Écrire la clé</span></h3>
+        <ul>
+          <li><span class="en"><code>exportLibrary.db</code> for recent players and <code>export.pdb</code> for older ones.</span><span class="fr" lang="fr"><code>exportLibrary.db</code> pour les platines récentes et <code>export.pdb</code> pour les anciennes.</span></li>
+          <li><span class="en">Artwork, playlists and folders, date added.</span><span class="fr" lang="fr">Pochettes, playlists et dossiers, date d'ajout.</span></li>
+          <li><span class="en">Or your computer's Rekordbox collection (<code>master.db</code>, Rekordbox 6 / 7 closed).</span><span class="fr" lang="fr">Ou la collection Rekordbox de l'ordinateur (<code>master.db</code>, Rekordbox 6 / 7 fermé).</span></li>
+        </ul>
+      </article>
+      <article class="pad" data-cue="C" style="--c: var(--C)">
+        <h3><span class="en">Analyse</span><span class="fr" lang="fr">Analyser</span></h3>
+        <ul>
+          <li><span class="en">BPM, beat grid, key in Camelot notation, Pioneer waveforms.</span><span class="fr" lang="fr">BPM, grille, tonalité en notation Camelot, formes d'onde Pioneer.</span></li>
+          <li><span class="en">In the background, while you keep working.</span><span class="fr" lang="fr">En arrière-plan, pendant que vous continuez.</span></li>
+          <li><span class="en">Tracks analysed by Rekordbox are only changed when you ask.</span><span class="fr" lang="fr">Les sons analysés par Rekordbox ne changent que si vous le demandez.</span></li>
+        </ul>
+      </article>
+      <article class="pad" data-cue="D" style="--c: var(--D)">
+        <h3><span class="en">Grid and cues</span><span class="fr" lang="fr">Grille et cues</span></h3>
+        <ul>
+          <li><span class="en">Fix the beat grid, also for tempo changes, passage by passage.</span><span class="fr" lang="fr">Corriger la grille, aussi pour les changements de tempo, passage par passage.</span></li>
+          <li><span class="en">Hot cues A to H, loops and memories in the Rekordbox colours.</span><span class="fr" lang="fr">Hot cues A à H, boucles et mémoires aux couleurs de Rekordbox.</span></li>
+        </ul>
+      </article>
+      <article class="pad" data-cue="E" style="--c: var(--E)">
+        <h3><span class="en">Transfer and sync</span><span class="fr" lang="fr">Transférer et synchroniser</span></h3>
+        <ul>
+          <li><span class="en">The same playlists on the drive and the computer, or from drive to drive.</span><span class="fr" lang="fr">Les mêmes playlists sur la clé et l'ordinateur, ou d'une clé à l'autre.</span></li>
+          <li><span class="en">Analysis, cues and track info come along.</span><span class="fr" lang="fr">Analyse, cues et infos des sons suivent.</span></li>
+        </ul>
+      </article>
+      <article class="pad" data-cue="F" style="--c: var(--F)">
+        <h3><span class="en">Keep it clean</span><span class="fr" lang="fr">Garder une bibliothèque propre</span></h3>
+        <ul>
+          <li><span class="en">Duplicates found by comparing the audio, cues kept.</span><span class="fr" lang="fr">Doublons trouvés en comparant l'audio, cues gardés.</span></li>
+          <li><span class="en">Missing files, and the true quality of each file with a better version to download.</span><span class="fr" lang="fr">Fichiers manquants, et vraie qualité de chaque fichier avec une meilleure version à télécharger.</span></li>
+          <li><span class="en">Titles, artists, genres and artwork made uniform.</span><span class="fr" lang="fr">Titres, artistes, genres et pochettes uniformisés.</span></li>
+        </ul>
+      </article>
+      <article class="pad" data-cue="G" style="--c: var(--G)">
+        <h3><span class="en">Before and during the set</span><span class="fr" lang="fr">Avant et pendant le set</span></h3>
+        <ul>
+          <li><span class="en"><i>Ready for the set?</i> checks the drive in a few seconds.</span><span class="fr" lang="fr"><i>Prêt pour le set ?</i> vérifie la clé en quelques secondes.</span></li>
+          <li><span class="en">Live mode: a request ready in an open Rekordbox in under a minute.</span><span class="fr" lang="fr">Mode live : une demande prête dans Rekordbox ouvert en moins d'une minute.</span></li>
+        </ul>
+      </article>
+      <article class="pad" data-cue="H" style="--c: var(--H)">
+        <h3><span class="en">Safe and portable</span><span class="fr" lang="fr">Sûr et portable</span></h3>
+        <ul>
+          <li><span class="en">The drive's original library is kept, with backups and one-click restore.</span><span class="fr" lang="fr">La bibliothèque d'origine de la clé est gardée, avec sauvegardes et restauration en un clic.</span></li>
+          <li><span class="en">One app on the drive, nothing to install, FFmpeg included.</span><span class="fr" lang="fr">Une seule app sur la clé, rien à installer, FFmpeg inclus.</span></li>
+          <li><span class="en">English and French, 48 colours, dark, OLED or light.</span><span class="fr" lang="fr">Français et anglais, 48 couleurs, fond sombre, OLED ou clair.</span></li>
+        </ul>
+      </article>
+    </div>
   </div>
+</section>
 
-  <figure>
-    <img src="library.png" alt="Bibliothèque de DJSync : playlists, sons avec tonalité, BPM et source, lecteur avec forme d'onde" width="1280" height="800">
-    <figcaption>La bibliothèque d'une clé : playlists et dossiers, tonalité en notation Camelot, BPM, lecteur intégré.</figcaption>
-  </figure>
-
-  <h2 id="fonctions">Ce que fait DJSync</h2>
-  <div class="grid">
-    <div class="card"><h3>Trouver et télécharger</h3>
-      <ul>
-        <li>Recherche YouTube Music, résultats pendant la frappe, écoute avant de télécharger.</li>
-        <li>Liens YouTube et SoundCloud (sons ou playlists), playlists Spotify et Deezer.</li>
-        <li>Sources de meilleure qualité quand elles existent (téléchargements gratuits, archives sans perte, Soulseek), avec une estimation de la vraie qualité de chaque fichier.</li>
-        <li>Vos propres fichiers : par glisser-déposer, ou un dossier surveillé où arrivent vos achats.</li>
-      </ul></div>
-    <div class="card"><h3>Analyser sans Rekordbox</h3>
-      <ul>
-        <li>BPM, grille, tonalité en notation Camelot, formes d'onde Pioneer.</li>
-        <li>Éditeur de grille : décaler, poser le premier temps, BPM × 2, ÷ 2, × 3/2, × 2/3, aimant.</li>
-        <li>Hot cues A à H aux couleurs de Rekordbox, boucles et mémoires, avec une proposition de cues.</li>
-        <li>Les sons déjà analysés par Rekordbox sont gardés tels quels.</li>
-      </ul></div>
-    <div class="card"><h3>Écrire la clé USB</h3>
-      <ul>
-        <li>La bibliothèque Rekordbox de la clé : <code>exportLibrary.db</code> (OneLibrary, platines récentes) et <code>export.pdb</code> (platines plus anciennes).</li>
-        <li>Formes d'onde, pochettes, playlists et dossiers, date d'ajout.</li>
-        <li>Sauvegarde avant chaque changement, restauration en un clic, éjection sûre.</li>
-      </ul></div>
-    <div class="card"><h3>Le Rekordbox de l'ordinateur aussi</h3>
-      <ul>
-        <li>Ajoute des sons à la collection de l'ordinateur (Rekordbox 6 / 7, <code>master.db</code>), Rekordbox fermé.</li>
-        <li>Copie de playlists entre la clé et l'ordinateur, avec leur analyse.</li>
-      </ul></div>
-    <div class="card"><h3>Une bibliothèque propre</h3>
-      <ul>
-        <li>Doublons trouvés en comparant l'audio, cues reportés sur la version gardée.</li>
-        <li>Infos des sons (titre, artistes, album, année, genre, pochette) proposées et vérifiées son par son.</li>
-        <li>Diagnostic : fichiers manquants, fichiers de mauvaise qualité, espace occupé.</li>
-      </ul></div>
-    <div class="card"><h3>Faite pour voyager</h3>
-      <ul>
-        <li>Un seul fichier sur la clé, rien à installer ; FFmpeg inclus.</li>
-        <li>Interface en français et en anglais, 20 couleurs, zoom de 80 à 200 %.</li>
-        <li>Fonctionne sans internet, sauf pour la recherche et les téléchargements.</li>
-      </ul></div>
+<!-- ============================================================== CAPTURES -->
+<section id="screens">
+  <a id="captures"></a>
+  <div class="wrap split">
+    <div>
+      <h2><span class="en">A mini Rekordbox that fits on the drive</span><span class="fr" lang="fr">Un mini Rekordbox qui tient sur la clé</span></h2>
+      <p class="intro"><span class="en">Shown here with the demo library of the videos (made-up artists).</span>
+        <span class="fr" lang="fr">Ici avec la bibliothèque de démonstration des vidéos (artistes inventés).</span></p>
+      <nav class="tabs" id="shot-tabs">
+        <a href="#shot-home" aria-current="true"><span class="en">Home</span><span class="fr" lang="fr">Accueil</span>
+          <small><span class="en">Your drive and your computer at a glance</span><span class="fr" lang="fr">Votre clé et votre ordinateur d'un coup d'œil</span></small></a>
+        <a href="#shot-library"><span class="en">Library</span><span class="fr" lang="fr">Bibliothèque</span>
+          <small><span class="en">Playlists, BPM, key and player</span><span class="fr" lang="fr">Playlists, BPM, tonalité et lecteur</span></small></a>
+        <a href="#shot-grid"><span class="en">Grid and cues</span><span class="fr" lang="fr">Grille et cues</span>
+          <small><span class="en">Beat grid, tempo passages, hot cues</span><span class="fr" lang="fr">Grille, passages de tempo, hot cues</span></small></a>
+      </nav>
+    </div>
+    <div>
+      <div class="slides" id="shot-slides">
+        <figure class="slide" id="shot-home">
+          <div class="frame">
+            <img class="en" loading="lazy" src="captures/home.png" width="1280" height="800" alt="DJSync Home page">
+            <img class="fr" lang="fr" loading="lazy" src="captures/home-fr.png" width="1280" height="800" alt="Page d'accueil de DJSync">
+          </div>
+          <figcaption><span class="en">Home: the drive and the computer's Rekordbox collection, what is left to analyse, and what to fix.</span>
+            <span class="fr" lang="fr">Accueil : la clé et la collection Rekordbox de l'ordinateur, ce qui reste à analyser et ce qui est à corriger.</span></figcaption>
+        </figure>
+        <figure class="slide" id="shot-library">
+          <div class="frame">
+            <img class="en" loading="lazy" src="captures/library.png" width="1280" height="800" alt="DJSync library: playlists on the left, tracks with BPM and key, built-in player with waveform">
+            <img class="fr" lang="fr" loading="lazy" src="captures/library-fr.png" width="1280" height="800" alt="Bibliothèque de DJSync : playlists à gauche, sons avec BPM et tonalité, lecteur avec forme d'onde">
+          </div>
+          <figcaption><span class="en">Library: playlists and folders, key in Camelot notation, BPM, harmonic filter, built-in player.</span>
+            <span class="fr" lang="fr">Bibliothèque : playlists et dossiers, tonalité en notation Camelot, BPM, filtre harmonique, lecteur intégré.</span></figcaption>
+        </figure>
+        <figure class="slide" id="shot-grid">
+          <div class="frame">
+            <img class="en" loading="lazy" src="captures/grid.png" width="1280" height="800" alt="DJSync Grid and cues: waveform with the beat grid, tempo passages of a live track, grid and passage tools">
+            <img class="fr" lang="fr" loading="lazy" src="captures/grid-fr.png" width="1280" height="800" alt="Grille et cues de DJSync : forme d'onde avec la grille, passages de tempo d'un son live, outils de grille et de passages">
+          </div>
+          <figcaption><span class="en">Grid and cues: fix the grid, set hot cues, loops and memories, then save them to the drive.</span>
+            <span class="fr" lang="fr">Grille et cues : corriger la grille, poser hot cues, boucles et mémoires, puis les enregistrer sur la clé.</span></figcaption>
+        </figure>
+      </div>
+      <div class="dots" id="shot-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+    </div>
   </div>
+</section>
 
-  <figure>
-    <img src="grid-fr.jpg" alt="Page Grille et cues : forme d'onde avec la grille et les numéros de mesure, passages de tempo, outils de grille et de passages" width="1280" height="800">
-    <figcaption>Grille et cues : corriger la grille, poser hot cues, boucles et mémoires, puis les enregistrer sur la clé.</figcaption>
-  </figure>
-
-  <h2 id="installation">Installation (1 minute)</h2>
-  <p>Rien à installer sur l'ordinateur : DJSync se lance depuis la clé USB. Il faut une clé exportée une fois par Rekordbox
-    (elle contient <code>PIONEER/rekordbox/exportLibrary.db</code>), ou Rekordbox installé sur l'ordinateur.</p>
-  <div class="grid">
-    <div class="card"><h3>Windows 10 / 11</h3>
-      <ol>
-        <li>Téléchargez <a href="https://github.com/Pikkol0/djsync/releases/latest/download/DJSync.exe">DJSync.exe</a> (un seul fichier).</li>
-        <li>Copiez-le à la racine de la clé, puis double-cliquez dessus.</li>
-        <li>« Windows a protégé votre ordinateur » : <b>Informations complémentaires</b> ▸ <b>Exécuter quand même</b> (une fois par ordinateur).</li>
-      </ol></div>
-    <div class="card"><h3>macOS 11+ (Apple silicon, bêta)</h3>
-      <ol>
-        <li>Téléchargez <a href="https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-macOS.dmg">DJSync-macOS.dmg</a> et ouvrez-le.</li>
-        <li>Glissez DJSync sur la clé, puis double-cliquez dessus depuis la clé.</li>
-        <li>La première fois : <b>Réglages Système</b> ▸ <b>Confidentialité et sécurité</b> ▸ <b>Ouvrir quand même</b>.</li>
-      </ol></div>
-    <div class="card"><h3>Linux x86-64 (bêta)</h3>
-      <ol>
-        <li>Téléchargez <a href="https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-Linux-x86_64.tar.gz">DJSync-Linux-x86_64.tar.gz</a>.</li>
-        <li>Extrayez le dossier <code>DJSync</code> sur la clé et lancez <code>DJSync/DJSync</code>.</li>
-        <li>Si Qt réclame <code>xcb</code> : installez <code>libxcb-cursor0</code>.</li>
-      </ol></div>
+<!-- ============================================================== VIDÉOS -->
+<section id="videos">
+  <a id="videos-fr"></a>
+  <div class="wrap">
+    <h2><span class="en">See it work</span><span class="fr" lang="fr">Le voir en action</span></h2>
+    <p class="intro"><span class="en">English voice-over with subtitles, on the demo library.</span>
+      <span class="fr" lang="fr">Voix en anglais avec sous-titres, sur la bibliothèque de démonstration.</span></p>
+    <div class="videos">
+      <figure class="video tall">
+        <video controls playsinline preload="none" poster="videos/djsync-short.jpg" width="1080" height="1920">
+          <source src="videos/djsync-short.mp4" type="video/mp4">
+        </video>
+        <figcaption><b><span class="en">DJSync in under two minutes</span><span class="fr" lang="fr">DJSync en moins de deux minutes</span></b>
+          <span><span class="en">1 min 44, vertical, made for phones.</span><span class="fr" lang="fr">1 min 44, vertical, fait pour le téléphone.</span></span></figcaption>
+      </figure>
+      <figure class="video wide">
+        <video controls playsinline preload="none" poster="videos/djsync-tour.jpg" width="1280" height="720">
+          <source src="videos/djsync-tour.mp4" type="video/mp4">
+        </video>
+        <figcaption><b><span class="en">Full tour, every page</span><span class="fr" lang="fr">Visite complète, toutes les pages</span></b>
+          <span><span class="en">7 min 41.</span><span class="fr" lang="fr">7 min 41.</span></span></figcaption>
+      </figure>
+    </div>
   </div>
-  <p>Les mises à jour s'installent depuis l'application (Paramètres ▸ DJSync), réglages et bibliothèques gardés.
-    Guide complet : <a href="https://github.com/Pikkol0/djsync/blob/main/docs/INSTALL.fr.md">INSTALL.fr.md</a>.</p>
+</section>
 
-  <h2 id="questions">Questions</h2>
-  <details><summary>Comment mettre de la musique sur une clé USB sans Rekordbox ?</summary>
-    <p>Ouvrez DJSync depuis la clé et ajoutez des sons (téléchargement, lien, ou vos fichiers) : DJSync écrit lui-même la bibliothèque de la clé, prête pour les platines.</p></details>
-  <details><summary>DJSync remplace-t-il Rekordbox pour les CDJ / XDJ ?</summary>
-    <p>Pour préparer des clés, oui : playlists, analyse, cues et formes d'onde. Il est compatible avec les clés Rekordbox ; il n'est pas fait par Pioneer DJ / AlphaTheta.</p></details>
-  <details><summary>Peut-on mettre des sons YouTube ou SoundCloud dans Rekordbox ?</summary>
-    <p>Oui : cherchez ou collez un lien, DJSync télécharge, renseigne, analyse et ajoute les sons à la clé ou à la collection de l'ordinateur.</p></details>
-  <details><summary>DJSync modifie-t-il ce que j'ai préparé dans Rekordbox ?</summary>
-    <p>Non : les sons analysés par Rekordbox gardent leur grille et leurs cues, et DJSync sauvegarde la bibliothèque avant chaque changement.</p></details>
-  <details><summary>Ça marche sur les anciennes platines (CDJ-2000, XDJ) ?</summary>
-    <p>DJSync écrit aussi <code>export.pdb</code>, le format que lisent les anciennes platines. Il n'a été vérifié que sur certaines platines : gardez une copie de votre clé.</p></details>
-  <details><summary>C'est vraiment gratuit ?</summary>
-    <p>Oui. Logiciel libre GPL-3.0, sans compte, sans abonnement, sans serveur, sans pistage.</p></details>
+<!-- ============================================================== INSTALLATION -->
+<section id="install">
+  <a id="installation"></a>
+  <div class="wrap">
+    <h2><span class="en">Install in one minute</span><span class="fr" lang="fr">Installer en une minute</span></h2>
+    <p class="intro"><span class="en">Nothing to install on the computer: DJSync runs from the USB drive and keeps its settings there.</span>
+      <span class="fr" lang="fr">Rien à installer sur l'ordinateur : DJSync se lance depuis la clé USB et y garde ses réglages.</span></p>
+    <div class="os">
+      <article data-os="win">
+        <span class="you-tag"><span class="en">Your computer</span><span class="fr" lang="fr">Votre ordinateur</span></span>
+        <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zm8.5-1.2L21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zm8.5 0H21V21l-9.5-1.3z"/></svg>Windows 10 / 11</h3>
+        <a class="btn primary" href="https://github.com/Pikkol0/djsync/releases/latest/download/DJSync.exe"><span class="en">Download DJSync.exe</span><span class="fr" lang="fr">Télécharger DJSync.exe</span></a>
+        <ol>
+          <li><span class="en">Copy <code>DJSync.exe</code> to the root of your USB drive.</span><span class="fr" lang="fr">Copiez <code>DJSync.exe</code> à la racine de la clé USB.</span></li>
+          <li><span class="en">Double-click it.</span><span class="fr" lang="fr">Double-cliquez dessus.</span></li>
+          <li><span class="en">“Windows protected your PC”: <b>More info</b>, then <b>Run anyway</b> (once per computer).</span><span class="fr" lang="fr">« Windows a protégé votre ordinateur » : <b>Informations complémentaires</b>, puis <b>Exécuter quand même</b> (une fois par ordinateur).</span></li>
+        </ol>
+      </article>
+      <article data-os="mac">
+        <span class="you-tag"><span class="en">Your computer</span><span class="fr" lang="fr">Votre ordinateur</span></span>
+        <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.5 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.8-1.7 0-3.2 1-4 2.4-1.7 3-.5 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-3.9zM14 5.3c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>macOS 11+ <span class="beta">beta</span></h3>
+        <a class="btn primary" href="https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-macOS.dmg"><span class="en">Download the .dmg</span><span class="fr" lang="fr">Télécharger le .dmg</span></a>
+        <ol>
+          <li><span class="en">Open the .dmg and drag DJSync onto your USB drive (Apple silicon only).</span><span class="fr" lang="fr">Ouvrez le .dmg et glissez DJSync sur la clé USB (Apple silicon seulement).</span></li>
+          <li><span class="en">Double-click it on the drive.</span><span class="fr" lang="fr">Double-cliquez dessus depuis la clé.</span></li>
+          <li><span class="en">First time: <b>System Settings</b>, <b>Privacy &amp; Security</b>, <b>Open Anyway</b>.</span><span class="fr" lang="fr">La première fois : <b>Réglages Système</b>, <b>Confidentialité et sécurité</b>, <b>Ouvrir quand même</b>.</span></li>
+        </ol>
+      </article>
+      <article data-os="linux">
+        <span class="you-tag"><span class="en">Your computer</span><span class="fr" lang="fr">Votre ordinateur</span></span>
+        <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="15" rx="2.5"/><path d="m7 9 3 2.5L7 14m5 0h5"/></svg>Linux x86-64 <span class="beta">beta</span></h3>
+        <a class="btn primary" href="https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-Linux-x86_64.tar.gz"><span class="en">Download the .tar.gz</span><span class="fr" lang="fr">Télécharger le .tar.gz</span></a>
+        <ol>
+          <li><span class="en">Extract the <code>DJSync</code> folder to your USB drive.</span><span class="fr" lang="fr">Extrayez le dossier <code>DJSync</code> sur la clé USB.</span></li>
+          <li><span class="en">Run <code>DJSync/DJSync</code>.</span><span class="fr" lang="fr">Lancez <code>DJSync/DJSync</code>.</span></li>
+          <li><span class="en">If Qt asks for <code>xcb</code>: install <code>libxcb-cursor0</code>.</span><span class="fr" lang="fr">Si Qt réclame <code>xcb</code> : installez <code>libxcb-cursor0</code>.</span></li>
+        </ol>
+      </article>
+    </div>
+    <div class="needs">
+      <p><span class="en"><b>Your drive.</b> FAT32, or exFAT for recent players. Blank, or already exported by Rekordbox 6 or 7.</span>
+        <span class="fr" lang="fr"><b>Votre clé.</b> FAT32, ou exFAT pour les platines récentes. Vide, ou déjà exportée par Rekordbox 6 ou 7.</span></p>
+      <p><span class="en"><b>Light.</b> About 250 MB on the drive, where Rekordbox needs 2 GB on the computer.</span>
+        <span class="fr" lang="fr"><b>Léger.</b> Environ 250 Mo sur la clé, quand Rekordbox demande 2 Go sur l'ordinateur.</span></p>
+      <p><span class="en"><b>Updates.</b> DJSync tells you when a new version is out and updates itself, settings kept.
+          <a href="https://github.com/Pikkol0/djsync/blob/main/docs/INSTALL.md">Full guide</a>.</span>
+        <span class="fr" lang="fr"><b>Mises à jour.</b> DJSync prévient quand une version sort et se met à jour seul, réglages gardés.
+          <a href="https://github.com/Pikkol0/djsync/blob/main/docs/INSTALL.fr.md">Guide complet</a>.</span></p>
+    </div>
+  </div>
+</section>
 
-  <h2 id="limites">Limites connues</h2>
-  <ul class="limits">
-    <li><b>Formats déduits.</b> Les formats de la clé ne sont pas documentés par Pioneer DJ : gardez une copie de votre clé et fermez Rekordbox pendant que DJSync écrit.</li>
-    <li><b>macOS et Linux en bêta.</b> macOS : Apple silicon seulement.</li>
-    <li><b>Qualité YouTube.</b> Un fichier venu de YouTube n'est jamais meilleur que le flux de YouTube, quel que soit son format ; DJSync affiche une estimation de la vraie qualité.</li>
-    <li><b>Analyse.</b> BPM, grille et tonalité sont proches de Rekordbox sur la plupart des sons ; certains (demi-tempo, rapport 3:2, intros sans kick) demandent une correction dans Grille et cues.</li>
-  </ul>
+<!-- ============================================================== QUESTIONS -->
+<section id="faq">
+  <a id="questions"></a>
+  <div class="wrap">
+    <h2>Questions</h2>
+    <p class="intro"><span class="en">What DJs ask before trying it.</span><span class="fr" lang="fr">Ce que les DJ demandent avant d'essayer.</span></p>
+    <div class="faq">
+      <details><summary><span class="en">How do I export music to a USB drive without Rekordbox?</span><span class="fr" lang="fr">Comment mettre de la musique sur une clé USB sans Rekordbox ?</span></summary>
+        <p><span class="en">Open DJSync from the drive and add tracks (download, paste a link, or your own files): DJSync writes the drive's library itself, ready for the players.</span>
+          <span class="fr" lang="fr">Ouvrez DJSync depuis la clé et ajoutez des sons (téléchargement, lien, ou vos fichiers) : DJSync écrit lui-même la bibliothèque de la clé, prête pour les platines.</span></p></details>
+      <details><summary><span class="en">Is DJSync a Rekordbox alternative for CDJ / XDJ?</span><span class="fr" lang="fr">DJSync remplace-t-il Rekordbox pour les CDJ / XDJ ?</span></summary>
+        <p><span class="en">For preparing USB drives, yes: playlists, analysis, cues and waveforms. It is compatible with Rekordbox drives; it is not made by Pioneer DJ / AlphaTheta.</span>
+          <span class="fr" lang="fr">Pour préparer des clés, oui : playlists, analyse, cues et formes d'onde. Il est compatible avec les clés Rekordbox ; il n'est pas fait par Pioneer DJ / AlphaTheta.</span></p></details>
+      <details><summary><span class="en">Can I put YouTube or SoundCloud tracks into Rekordbox?</span><span class="fr" lang="fr">Peut-on mettre des sons YouTube ou SoundCloud dans Rekordbox ?</span></summary>
+        <p><span class="en">Yes: search or paste a link, DJSync downloads, tags, analyses and adds the tracks to the drive or to your computer's collection.</span>
+          <span class="fr" lang="fr">Oui : cherchez ou collez un lien, DJSync télécharge, renseigne, analyse et ajoute les sons à la clé ou à la collection de l'ordinateur.</span></p></details>
+      <details><summary><span class="en">Will DJSync change what I prepared in Rekordbox?</span><span class="fr" lang="fr">DJSync modifie-t-il ce que j'ai préparé dans Rekordbox ?</span></summary>
+        <p><span class="en">No: tracks analysed by Rekordbox keep their beat grid and cues, the drive's original library is kept, and DJSync backs up before every change.</span>
+          <span class="fr" lang="fr">Non : les sons analysés par Rekordbox gardent leur grille et leurs cues, la bibliothèque d'origine de la clé est gardée, et DJSync sauvegarde avant chaque changement.</span></p></details>
+      <details><summary><span class="en">Does it work on older players (CDJ-2000, XDJ)?</span><span class="fr" lang="fr">Ça marche sur les anciennes platines (CDJ-2000, XDJ) ?</span></summary>
+        <p><span class="en">DJSync also writes <code>export.pdb</code>, the format older players read. It has been checked on some players only: keep a copy of your drive.</span>
+          <span class="fr" lang="fr">DJSync écrit aussi <code>export.pdb</code>, le format que lisent les anciennes platines. Il n'a été vérifié que sur certaines platines : gardez une copie de votre clé.</span></p></details>
+      <details><summary><span class="en">Is it really free? What does it send?</span><span class="fr" lang="fr">C'est vraiment gratuit ? Qu'est-ce qui est envoyé ?</span></summary>
+        <p><span class="en">Free and open source (GPL-3.0): no account, no subscription, no server. Nothing about your music is sent; once a day DJSync downloads a tiny file from its GitHub release so that GitHub counts how many people use it, with no identifier.</span>
+          <span class="fr" lang="fr">Libre et gratuit (GPL-3.0) : sans compte, sans abonnement, sans serveur. Rien n'est envoyé sur votre musique ; une fois par jour, DJSync télécharge un petit fichier de sa release GitHub pour que GitHub compte combien de personnes l'utilisent, sans identifiant.</span></p></details>
+    </div>
 
-  <footer>
-    Copyright © 2026 Pikkol0. DJSync est un projet personnel libre (GPL-3.0 ; le nom et le logo DJSync sont réservés à la
-    version officielle), sans lien avec Pioneer DJ / AlphaTheta. Rekordbox, CDJ et XDJ sont des marques
-    de leurs propriétaires. Gardez une copie de votre clé et fermez Rekordbox pendant que DJSync écrit dessus.
-  </footer>
+    <div class="limits" id="limits">
+      <a id="limites"></a>
+      <h3><span class="en">Known limits</span><span class="fr" lang="fr">Limites connues</span></h3>
+      <ul>
+        <li><span class="en"><b>Reverse-engineered formats.</b> Pioneer DJ does not document the drive formats: keep a copy of your drive, and close Rekordbox while DJSync writes.</span>
+          <span class="fr" lang="fr"><b>Formats déduits.</b> Pioneer DJ ne documente pas les formats de la clé : gardez une copie de votre clé et fermez Rekordbox pendant que DJSync écrit.</span></li>
+        <li><span class="en"><b>macOS and Linux are in beta.</b> macOS: Apple silicon only.</span>
+          <span class="fr" lang="fr"><b>macOS et Linux en bêta.</b> macOS : Apple silicon seulement.</span></li>
+        <li><span class="en"><b>YouTube quality.</b> A file from YouTube is never better than YouTube's stream; DJSync shows an estimate of the real quality.</span>
+          <span class="fr" lang="fr"><b>Qualité YouTube.</b> Un fichier venu de YouTube n'est jamais meilleur que son flux ; DJSync affiche une estimation de la vraie qualité.</span></li>
+        <li><span class="en"><b>Analysis.</b> Close to Rekordbox on most tracks; half time, 3:2 or intros without kick may need a fix in Grid and cues.</span>
+          <span class="fr" lang="fr"><b>Analyse.</b> Proche de Rekordbox sur la plupart des sons ; demi-tempo, rapport 3:2 ou intros sans kick peuvent demander une correction dans Grille et cues.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== FIN -->
+<div class="last">
+  <div class="wrap">
+    <img src="logo.png" alt="" width="64" height="64">
+    <h2><span class="en">Your next set starts on a USB drive</span><span class="fr" lang="fr">Votre prochain set commence sur une clé</span></h2>
+    <p class="intro"><span class="en">Free and open source, on Windows, macOS and Linux. Keep a copy of your drive, then try it.</span><span class="fr" lang="fr">Libre et gratuit, sous Windows, macOS et Linux. Gardez une copie de votre clé, puis essayez.</span></p>
+    <div class="cta">
+      <a class="btn primary" id="dl-last" href="#install"><span class="en">Download DJSync</span><span class="fr" lang="fr">Télécharger DJSync</span></a>
+      <a class="btn ghost" href="https://github.com/Pikkol0/djsync"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg>
+        <span class="en">Source code</span><span class="fr" lang="fr">Code source</span></a>
+    </div>
+  </div>
 </div>
-
 </main>
+
+<footer>
+  <div class="wrap">
+    <p><span class="en">Copyright © 2026 Pikkol0. DJSync is a personal open-source project (GPL-3.0; the DJSync name and logo are reserved for the
+      official version), not affiliated with Pioneer DJ / AlphaTheta. Rekordbox, CDJ and XDJ are trademarks of their owners.</span>
+      <span class="fr" lang="fr">Copyright © 2026 Pikkol0. DJSync est un projet personnel libre (GPL-3.0 ; le nom et le logo DJSync sont réservés à la
+      version officielle), sans lien avec Pioneer DJ / AlphaTheta. Rekordbox, CDJ et XDJ sont des marques de leurs propriétaires.</span></p>
+    <nav>
+      <a href="https://github.com/Pikkol0/djsync/releases"><span class="en">All releases</span><span class="fr" lang="fr">Toutes les versions</span></a>
+      <a class="en" href="https://github.com/Pikkol0/djsync#readme">README</a>
+      <a class="fr" lang="fr" href="https://github.com/Pikkol0/djsync/blob/main/README.fr.md">README</a>
+      <a href="https://github.com/Pikkol0/djsync/blob/main/NOTICE.md">Notice</a>
+      <a href="https://github.com/Pikkol0/djsync/blob/main/LICENSE"><span class="en">License</span><span class="fr" lang="fr">Licence</span></a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---- Barre du haut : un trait dès qu'on descend ; le menu téléphone se ferme après un choix
+  var bar = document.querySelector(".bar");
+  var onScroll = function () { bar.classList.toggle("scrolled", window.scrollY > 8); };
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  document.querySelectorAll(".menu nav a").forEach(function (a) {
+    a.addEventListener("click", function () { document.querySelector(".menu").open = false; });
+  });
+
+  // ---- Système de l'ordinateur : bon fichier sur le bouton principal, carte mise en avant
+  var ua = navigator.userAgent || "", plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+  var mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Mac/i.test(plat) && navigator.maxTouchPoints > 1);
+  var os = mobile ? null : /Win/i.test(plat) ? "win" : /Mac/i.test(plat) ? "mac" : /Linux|X11/i.test(plat) ? "linux" : null;
+  var base = "https://github.com/Pikkol0/djsync/releases/latest/download/";
+  var files = { win: ["DJSync.exe", "Windows"], mac: ["DJSync-macOS.dmg", "macOS"], linux: ["DJSync-Linux-x86_64.tar.gz", "Linux"] };
+  var main = $("dl-main"), note = $("dl-note");
+  if (os) {
+    main.href = base + files[os][0];
+    main.querySelector(".label").innerHTML = '<span class="en">Download for ' + files[os][1] + '</span><span class="fr" lang="fr">Télécharger pour ' + files[os][1] + "</span>";
+    $("dl-last").href = base + files[os][0];
+    var card = document.querySelector('.os article[data-os="' + os + '"]');
+    if (card) { card.classList.add("you"); card.parentNode.insertBefore(card, card.parentNode.firstChild); }
+  } else if (mobile) {
+    main.href = "#install";
+    main.querySelector(".label").innerHTML = '<span class="en">Get it for your computer</span><span class="fr" lang="fr">L\'avoir sur votre ordinateur</span>';
+    note.innerHTML = '<span class="en">DJSync runs on Windows, macOS and Linux, from your USB drive. Open this page on your computer to download it.</span>' +
+      '<span class="fr" lang="fr">DJSync tourne sous Windows, macOS et Linux, depuis votre clé USB. Ouvrez cette page sur votre ordinateur pour le télécharger.</span>';
+  }
+
+  // ---- La platine : forme d'onde d'une piste de 128 mesures, grille, hot cues A–H, tête de lecture
+  var N = 200, BARS = 128, svg = $("deck-svg"), NS = "http://www.w3.org/2000/svg";
+  function env(t) {               // énergie de la piste : intro, montée, drop, break, drop, outro
+    if (t < .12) return .34; if (t < .25) return .34 + (t - .12) / .13 * .4; if (t < .5) return .94;
+    if (t < .62) return .3; if (t < .68) return .3 + (t - .62) / .06 * .5; if (t < .92) return 1; return 1 - (t - .92) / .08 * .7;
+  }
+  function wave(scale) {
+    var d = "", w = 1000 / N;
+    for (var i = 0; i < N; i++) {
+      var t = i / N, n = Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1);
+      var a = env(t) * (.62 + .38 * n) * (i % 4 === 0 ? 1 : .86) * scale * 48;
+      d += "M" + (i * w).toFixed(2) + " " + (50 - a).toFixed(2) + "h" + (w * .62).toFixed(2) + "v" + (2 * a).toFixed(2) + "h-" + (w * .62).toFixed(2) + "z";
+    }
+    return d;
+  }
+  function el(name, attrs) { var e = document.createElementNS(NS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  var defs = el("defs", {}), clip = el("clipPath", { id: "played" }), rect = el("rect", { x: 0, y: 0, width: 0, height: 100 });
+  clip.appendChild(rect); defs.appendChild(clip); svg.appendChild(defs);
+  for (var b = 0; b <= BARS; b += 4) svg.appendChild(el("rect", { x: b / BARS * 1000, y: 0, width: b % 16 ? .6 : 1.2, height: 100, fill: b % 16 ? "#241f30" : "#3a3348" }));
+  var outer = wave(1), core = wave(.5);
+  svg.appendChild(el("path", { d: outer, fill: "#4a3d6e" }));
+  svg.appendChild(el("path", { d: core, fill: "#7d6f99" }));
+  var lit = el("g", { "clip-path": "url(#played)" });
+  lit.appendChild(el("path", { d: outer, fill: "#b79cff" }));
+  lit.appendChild(el("path", { d: core, fill: "#f4efff" }));
+  svg.appendChild(lit);
+  var cues = [[.03, "A"], [.12, "B"], [.25, "C"], [.375, "D"], [.5, "E"], [.62, "F"], [.68, "G"], [.92, "H"]];
+  var flags = $("deck-flags"), bars = $("deck-bars");
+  cues.forEach(function (c) {
+    var f = document.createElement("span"); f.className = "flag"; f.textContent = c[1];
+    f.style.left = c[0] * 100 + "%"; f.style.background = "var(--" + c[1] + ")"; flags.appendChild(f);
+  });
+  for (var m = 0; m < BARS; m += 16) { var s = document.createElement("span"); s.textContent = m + 1; s.style.left = m / BARS * 100 + "%"; bars.appendChild(s); }
+  var head = $("deck-head"), time = $("deck-time"), LEN = 312, LOOP = 26000, p = .31, t0 = null;
+  function draw() {
+    rect.setAttribute("width", p * 1000); head.style.left = p * 100 + "%";
+    var r = Math.round(LEN * (1 - p)); time.textContent = "-0" + Math.floor(r / 60) + ":" + ("0" + r % 60).slice(-2);
+  }
+  function tick(ts) {
+    if (t0 === null) t0 = ts - p * LOOP;
+    p = ((ts - t0) % LOOP) / LOOP; draw(); requestAnimationFrame(tick);
+  }
+  $("deck-track").addEventListener("click", function (e) {   // cliquer sur la piste y place la tête de lecture
+    var r = this.getBoundingClientRect(); p = Math.min(.999, Math.max(0, (e.clientX - r.left) / r.width)); t0 = null; draw();
+  });
+  draw();
+  if (!reduce) requestAnimationFrame(tick);
+
+  // ---- Captures : onglets reliés au défilement horizontal
+  var slides = $("shot-slides"), tabs = [].slice.call(document.querySelectorAll("#shot-tabs a")), dots = [].slice.call(document.querySelectorAll("#shot-dots i"));
+  function mark(i) {
+    tabs.forEach(function (a, j) { a.setAttribute("aria-current", i === j ? "true" : "false"); });
+    dots.forEach(function (d, j) { d.classList.toggle("on", i === j); });
+  }
+  tabs.forEach(function (a, i) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault(); slides.scrollTo({ left: slides.clientWidth * i, behavior: reduce ? "auto" : "smooth" }); mark(i);
+    });
+  });
+  var raf = 0;
+  slides.addEventListener("scroll", function () {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(function () { mark(Math.round(slides.scrollLeft / slides.clientWidth)); });
+  }, { passive: true });
+})();
+</script>
 </body>
 </html>

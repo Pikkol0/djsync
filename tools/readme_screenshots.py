@@ -3,8 +3,9 @@
 
     python tools/readme_screenshots.py [--out docs/captures] [--site site]
 
-Écrit, en anglais et en français : home, library, grid (PNG, 1280 x 800) dans --out ; et pour le site :
-library.png, grid.jpg, grid-fr.jpg. La première fois, les données de démo sont construites (~4 min, en cache).
+Écrit, en anglais et en français : home, library, grid (PNG, 1280 x 800) dans --out. Le site les reprend
+depuis docs/captures au build (.github/workflows/pages.yml) ; --site garde l'ancienne sortie
+(library.png, grid.jpg, grid-fr.jpg) si besoin. La première fois, les données de démo sont construites (~4 min, en cache).
 À relancer à chaque version qui change l'apparence des pages montrées.
 """
 from __future__ import annotations
@@ -81,7 +82,7 @@ def shoot(lang: str, base: Path) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "captures")
-    ap.add_argument("--site", type=Path, default=ROOT / "site")
+    ap.add_argument("--site", type=Path, default=None)  # 1.4.5 : le site prend docs/captures au build (pages.yml)
     args = ap.parse_args()
     from PySide6.QtWidgets import QApplication
 
