@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DJSync guide — first steps, shortcuts, troubleshooting, FAQ</title>
+<meta name="description" content="How to use DJSync: from a blank USB drive to the decks, keyboard shortcuts, updates, troubleshooting, privacy and frequently asked questions.">
+<meta name="theme-color" content="#0d0a14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f3fa" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<link rel="canonical" href="https://pikkol0.github.io/djsync/guide.html">
+<link rel="icon" href="logo.png">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<meta property="og:type" content="article">
+<meta property="og:title" content="DJSync guide">
+<meta property="og:image" content="https://pikkol0.github.io/djsync/og.png">
+<!-- Guide du site (C261, 1.4.5) : repris du README et de docs/INSTALL.md ; à tenir à jour avec eux. -->
+<script>
+  (function () {
+    var d = document.documentElement, h = (location.hash || "").toLowerCase();
+    var fr = h === "#fr" || (h !== "#en" && /^fr\b/i.test(navigator.language || ""));
+    if (fr) { d.classList.add("is-fr"); d.lang = "fr"; }
+    if (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) d.dataset.theme = "light";
+  })();
+</script>
+</head>
+<body>
+<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="bar" id="top">
+  <div class="bar-in">
+    <a class="brand" href="index.html"><img src="logo.png" alt="" width="30" height="30">DJSync</a>
+    <nav class="links">
+      <a href="index.html#features"><span class="en">Features</span><span class="fr" lang="fr">Fonctions</span></a>
+      <a href="index.html#compat"><span class="en">Compatibility</span><span class="fr" lang="fr">Compatibilité</span></a>
+      <a href="index.html#videos"><span class="en">Videos</span><span class="fr" lang="fr">Vidéos</span></a>
+      <a href="index.html#install">Installation</a>
+      <a href="guide.html" aria-current="page">Guide</a>
+    </nav>
+    <button class="icon-btn" type="button" onclick="toggleTheme()" aria-label="Light or dark theme / Thème clair ou sombre">
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+    </button>
+    <button class="icon-btn" type="button" onclick="toggleLang()"><span class="en" title="Version française">FR</span><span class="fr" lang="fr" title="English version">EN</span></button>
+    <a class="btn primary small get" href="index.html#install"><span class="en">Download</span><span class="fr" lang="fr">Télécharger</span></a>
+    <details class="menu">
+      <summary class="icon-btn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
+      <nav>
+        <a href="index.html"><span class="en">Home</span><span class="fr" lang="fr">Accueil</span></a>
+        <a href="index.html#features"><span class="en">Features</span><span class="fr" lang="fr">Fonctions</span></a>
+        <a href="index.html#compat"><span class="en">Compatibility</span><span class="fr" lang="fr">Compatibilité</span></a>
+        <a href="index.html#videos"><span class="en">Videos</span><span class="fr" lang="fr">Vidéos</span></a>
+        <a class="dl" href="index.html#install"><span class="en">Download</span><span class="fr" lang="fr">Télécharger</span></a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<main>
+  <div class="wrap guide-head">
+    <p class="kicker">Guide</p>
+    <h1><span class="en">Using DJSync</span><span class="fr" lang="fr">Utiliser DJSync</span></h1>
+    <p class="lead"><span class="en">From a blank drive to the decks, shortcuts, updates, and what to do when something goes wrong.</span>
+      <span class="fr" lang="fr">De la clé vide aux platines, raccourcis, mises à jour, et quoi faire quand quelque chose ne va pas.</span></p>
+  </div>
+
+  <div class="wrap guide">
+    <nav class="toc" aria-label="Contents">
+      <a href="#start"><span class="en">First steps</span><span class="fr" lang="fr">Premiers pas</span></a>
+      <a href="#shortcuts"><span class="en">Shortcuts</span><span class="fr" lang="fr">Raccourcis</span></a>
+      <a href="#good"><span class="en">Good to know</span><span class="fr" lang="fr">Bon à savoir</span></a>
+      <a href="#updates"><span class="en">Updates</span><span class="fr" lang="fr">Mises à jour</span></a>
+      <a href="#trouble"><span class="en">Troubleshooting</span><span class="fr" lang="fr">Dépannage</span></a>
+      <a href="#privacy"><span class="en">Privacy</span><span class="fr" lang="fr">Confidentialité</span></a>
+      <a href="#faq">Questions</a>
+      <a href="#limits"><span class="en">Known limits</span><span class="fr" lang="fr">Limites connues</span></a>
+      <a href="#uninstall"><span class="en">Uninstall</span><span class="fr" lang="fr">Désinstaller</span></a>
+    </nav>
+
+    <div class="doc">
+      <section id="start">
+        <h2><span class="en">First steps</span><span class="fr" lang="fr">Premiers pas</span></h2>
+        <p><span class="en">From an empty drive to the decks, in six steps.</span><span class="fr" lang="fr">De la clé vide aux platines, en six étapes.</span></p>
+        <ol class="steps">
+          <li><h3><span class="en">Prepare the USB drive (once)</span><span class="fr" lang="fr">Préparer la clé USB (une fois)</span></h3>
+            <p><span class="en">Use a drive in FAT32 (or exFAT for recent players). A blank drive shows on Home with <b>Prepare this drive</b>: DJSync creates the PIONEER folder, without touching anything else. A drive already prepared by Rekordbox 6 or 7 opens as it is.</span>
+              <span class="fr" lang="fr">Prenez une clé en FAT32 (ou exFAT pour les platines récentes). Une clé vide apparaît sur l'Accueil avec <b>Préparer cette clé</b>&nbsp;: DJSync crée le dossier PIONEER, sans toucher au reste. Une clé déjà préparée par Rekordbox 6 ou 7 s'ouvre telle quelle.</span></p></li>
+          <li><h3><span class="en">Find and download</span><span class="fr" lang="fr">Trouver et télécharger</span></h3>
+            <p><span class="en">Type a title or an artist in Search, or paste a YouTube, SoundCloud or Spotify link on Home. Listen, then press <b>Download</b> and choose the playlists.</span>
+              <span class="fr" lang="fr">Tapez un titre ou un artiste dans Recherche, ou collez un lien YouTube, SoundCloud ou Spotify sur l'Accueil. Écoutez, puis appuyez sur <b>Télécharger</b> et choisissez les playlists.</span></p></li>
+          <li><h3><span class="en">Analyse</span><span class="fr" lang="fr">Analyser</span></h3>
+            <p><span class="en">Downloaded tracks are analysed in the background: BPM, beat grid, key and waveforms. <b>Library ▸ Not analysed</b> lists what is left.</span>
+              <span class="fr" lang="fr">Les sons téléchargés sont analysés en arrière-plan&nbsp;: BPM, grille, tonalité et formes d'onde. <b>Bibliothèque ▸ Non analysés</b> montre ce qui reste.</span></p></li>
+          <li><h3><span class="en">Set your cues</span><span class="fr" lang="fr">Poser vos cues</span></h3>
+            <p><span class="en">In the Library, the <b>Grid and cues</b> button of a track: hot cues A–H, loops, memories, and the beat grid to adjust. Nothing is written before <b>Save</b>.</span>
+              <span class="fr" lang="fr">Dans la Bibliothèque, le bouton <b>Grille et cues</b> d'un son&nbsp;: hot cues A–H, boucles, mémoires, et la grille à ajuster. Rien n'est écrit avant <b>Enregistrer</b>.</span></p></li>
+          <li><h3><span class="en">Check</span><span class="fr" lang="fr">Vérifier</span></h3>
+            <p><span class="en">Home shows whether the drive is up to date for older players. <b>Diagnostic</b> finds duplicates, missing files and low-quality files. Before a gig, <b>Ready for the set?</b> checks the drive in a few seconds.</span>
+              <span class="fr" lang="fr">L'Accueil indique si la clé est à jour pour les anciennes platines. Le <b>Diagnostic</b> trouve doublons, fichiers introuvables et fichiers de mauvaise qualité. Avant une soirée, <b>Prêt pour le set&nbsp;?</b> vérifie la clé en quelques secondes.</span></p></li>
+          <li><h3><span class="en">Eject</span><span class="fr" lang="fr">Éjecter</span></h3>
+            <p><span class="en">Always press <b>Eject</b> in DJSync before unplugging the drive: everything is written and checked. Then plug it into the decks.</span>
+              <span class="fr" lang="fr">Appuyez toujours sur <b>Éjecter</b> dans DJSync avant de débrancher la clé&nbsp;: tout est écrit et vérifié. Puis branchez-la sur les platines.</span></p></li>
+        </ol>
+      </section>
+
+      <section id="shortcuts">
+        <h2><span class="en">Shortcuts</span><span class="fr" lang="fr">Raccourcis</span></h2>
+        <p><span class="en">On macOS, <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd>. The <b>Shortcuts &amp; help</b> button in the app has a short guide.</span>
+          <span class="fr" lang="fr">Sur macOS, <kbd>Cmd</kbd> au lieu de <kbd>Ctrl</kbd>. Le bouton <b>Raccourcis et aide</b> de l'app a un petit guide.</span></p>
+        <div class="table-wrap"><table class="table">
+          <tr><th><kbd>Ctrl</kbd> <kbd>K</kbd></th><td><span class="en">Search a track or paste a link, from anywhere</span><span class="fr" lang="fr">Chercher un son ou coller un lien, depuis n'importe où</span></td></tr>
+          <tr><th><kbd>Ctrl</kbd> <kbd>1</kbd> … <kbd>9</kbd></th><td><span class="en">Home, Search, Library, Downloads, Diagnostic, Settings, High quality, Link or playlist, Feedback</span><span class="fr" lang="fr">Accueil, Recherche, Bibliothèque, Téléchargements, Diagnostic, Paramètres, Haute qualité, Lien ou playlist, Retours</span></td></tr>
+          <tr><th><kbd>Ctrl</kbd> <kbd>F</kbd></th><td><span class="en">Search or filter field of the page</span><span class="fr" lang="fr">Champ de recherche ou de filtre de la page</span></td></tr>
+          <tr><th><kbd>Space</kbd></th><td><span class="en">Play / pause (media keys work too)</span><span class="fr" lang="fr">Lecture / pause (les touches multimédia marchent aussi)</span></td></tr>
+          <tr><th><kbd>Ctrl</kbd> <kbd>→</kbd> / <kbd>←</kbd></th><td><span class="en">Next / previous track</span><span class="fr" lang="fr">Son suivant / précédent</span></td></tr>
+          <tr><th><kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd></th><td><span class="en">Zoom in / out / reset</span><span class="fr" lang="fr">Zoom avant / arrière / normal</span></td></tr>
+          <tr><th><kbd>F1</kbd></th><td><span class="en">Help</span><span class="fr" lang="fr">Aide</span></td></tr>
+        </table></div>
+      </section>
+
+      <section id="good">
+        <h2><span class="en">Good to know</span><span class="fr" lang="fr">Bon à savoir</span></h2>
+        <ul class="plain">
+          <li><span class="en"><b>Close Rekordbox</b> while DJSync changes a library (drive or computer).</span><span class="fr" lang="fr"><b>Fermez Rekordbox</b> pendant que DJSync modifie une bibliothèque (clé ou ordinateur).</span></li>
+          <li><span class="en"><b>Backups</b>: the drive's original library (before DJSync) is kept forever, plus your manual backups, those from the start of the year, month and week, and the last 5. <b>Settings ▸ Drive backups ▸ Backups and restore</b> goes back to one in one click.</span>
+            <span class="fr" lang="fr"><b>Sauvegardes</b>&nbsp;: la bibliothèque d'origine de la clé (avant DJSync) est gardée pour toujours, plus vos sauvegardes manuelles, celles du début d'année, de mois et de semaine, et les 5 dernières. <b>Paramètres ▸ Sauvegardes de la clé ▸ Sauvegardes et restauration</b> revient à l'une d'elles en un clic.</span></li>
+          <li><span class="en"><b>Quit DJSync</b> before unplugging the drive it runs from.</span><span class="fr" lang="fr"><b>Quittez DJSync</b> avant de débrancher la clé depuis laquelle il tourne.</span></li>
+          <li><span class="en">Running from a drive, DJSync <b>asks first</b> before opening a computer's Rekordbox library.</span><span class="fr" lang="fr">Lancé depuis une clé, DJSync <b>demande d'abord</b> avant d'ouvrir la bibliothèque Rekordbox d'un ordinateur.</span></li>
+          <li><span class="en"><b>Without internet</b>, DJSync still works: playlists, player, analysis, beat grid, duplicates, copying between libraries. Only search, downloads and online artwork need it.</span>
+            <span class="fr" lang="fr"><b>Sans internet</b>, DJSync marche quand même&nbsp;: playlists, lecteur, analyse, grille, doublons, copie entre bibliothèques. Seuls la recherche, les téléchargements et les pochettes en ligne en ont besoin.</span></li>
+          <li><span class="en">French interface: <b>Settings ▸ Appearance ▸ Language</b>.</span><span class="fr" lang="fr">Interface en français&nbsp;: <b>Paramètres ▸ Apparence ▸ Langue</b>.</span></li>
+        </ul>
+      </section>
+
+      <section id="updates">
+        <h2><span class="en">Updates</span><span class="fr" lang="fr">Mises à jour</span></h2>
+        <p><span class="en">DJSync tells you when a version is out (once a day, can be turned off). <b>Settings ▸ DJSync ▸ Update</b> downloads it, checks it, then restarts into it; settings and libraries are kept. You choose the channel: stable versions only, or test versions too.</span>
+          <span class="fr" lang="fr">DJSync prévient quand une version sort (une fois par jour, désactivable). <b>Paramètres ▸ DJSync ▸ Mettre à jour</b> la télécharge, la vérifie, puis redémarre dessus&nbsp;; réglages et bibliothèques gardés. Vous choisissez le canal&nbsp;: versions stables seulement, ou versions de test aussi.</span></p>
+        <p><span class="en">When YouTube changes and a download fails, DJSync offers once to install the new version of its download engine.</span>
+          <span class="fr" lang="fr">Quand YouTube change et qu'un téléchargement échoue, DJSync propose une fois d'installer la nouvelle version de son moteur de téléchargement.</span></p>
+      </section>
+
+      <section id="trouble">
+        <h2><span class="en">Troubleshooting</span><span class="fr" lang="fr">Dépannage</span></h2>
+        <div class="table-wrap"><table class="table">
+          <tr><th><span class="en">YouTube downloads fail</span><span class="fr" lang="fr">Les téléchargements YouTube échouent</span></th><td><span class="en">Accept the engine update DJSync offers, or <b>Settings ▸ Download engine ▸ Check for an update</b>.</span><span class="fr" lang="fr">Acceptez la mise à jour du moteur proposée, ou <b>Paramètres ▸ Moteur de téléchargement ▸ Rechercher une mise à jour</b>.</span></td></tr>
+          <tr><th><span class="en">“The database is locked”</span><span class="fr" lang="fr">«&nbsp;La base est verrouillée&nbsp;»</span></th><td><span class="en">Quit Rekordbox, and check it is not still running in the taskbar.</span><span class="fr" lang="fr">Quittez Rekordbox, et vérifiez qu'il ne tourne plus dans la barre des tâches.</span></td></tr>
+          <tr><th><span class="en">The drive is not detected</span><span class="fr" lang="fr">La clé n'est pas détectée</span></th><td><span class="en"><b>Settings ▸ Rekordbox USB drive ▸ Drive letter</b> (e.g. <code>E</code>; on macOS or Linux, the drive's folder), then Save.</span><span class="fr" lang="fr"><b>Paramètres ▸ Clé USB Rekordbox ▸ Lettre de la clé</b> (par ex. <code>E</code>&nbsp;; sur macOS ou Linux, le dossier de la clé), puis Enregistrer.</span></td></tr>
+          <tr><th><span class="en">macOS: “cannot be opened” every time</span><span class="fr" lang="fr">macOS&nbsp;: «&nbsp;ne peut pas être ouvert&nbsp;» à chaque fois</span></th><td><span class="en"><b>System Settings ▸ Privacy &amp; Security ▸ Open Anyway</b>. If it persists, see the <a href="https://github.com/Pikkol0/djsync/blob/main/docs/INSTALL.md#troubleshooting">installation guide</a>.</span><span class="fr" lang="fr"><b>Réglages Système ▸ Confidentialité et sécurité ▸ Ouvrir quand même</b>. Si ça continue, voir le <a href="https://github.com/Pikkol0/djsync/blob/main/docs/INSTALL.fr.md">guide d'installation</a>.</span></td></tr>
+          <tr><th><span class="en">The antivirus blocks DJSync.exe</span><span class="fr" lang="fr">L'antivirus bloque DJSync.exe</span></th><td><span class="en">Allow it: the app is not signed yet; its SHA-256 is published with each release.</span><span class="fr" lang="fr">Autorisez-le&nbsp;: l'app n'est pas encore signée&nbsp;; son SHA-256 est publié avec chaque version.</span></td></tr>
+          <tr><th><span class="en">The players no longer read the drive</span><span class="fr" lang="fr">Les platines ne lisent plus la clé</span></th><td><span class="en"><b>Backups and restore</b>: restore the original (or a backup from before the problem), then report it with the log.</span><span class="fr" lang="fr"><b>Sauvegardes et restauration</b>&nbsp;: restaurez l'origine (ou une sauvegarde d'avant le problème), puis signalez-le avec le log.</span></td></tr>
+          <tr><th><span class="en">Anything else</span><span class="fr" lang="fr">Autre chose</span></th><td><span class="en"><b>Feedback</b> in the app sends a report with the log, or <a href="https://github.com/Pikkol0/djsync/issues/new?template=bug.yml">open a bug report</a>.</span><span class="fr" lang="fr"><b>Retours</b> dans l'app envoie un rapport avec le log, ou <a href="https://github.com/Pikkol0/djsync/issues/new?template=bug.yml">ouvrez un rapport de bug</a>.</span></td></tr>
+        </table></div>
+      </section>
+
+      <section id="privacy">
+        <h2><span class="en">Privacy</span><span class="fr" lang="fr">Confidentialité</span></h2>
+        <p><span class="en">No account, no server, nothing sent about your music. Once a day, DJSync downloads a tiny file attached to its own GitHub release, and GitHub counts the downloads. The file name only says the system, whether it is the first time and whether the last session closed normally: no identifier, nothing from your library.</span>
+          <span class="fr" lang="fr">Sans compte, sans serveur, rien n'est envoyé sur votre musique. Une fois par jour, DJSync télécharge un petit fichier joint à sa propre release GitHub, et GitHub compte les téléchargements. Le nom du fichier dit seulement le système, si c'est la première fois et si la dernière session s'est bien fermée&nbsp;: aucun identifiant, rien de votre bibliothèque.</span></p>
+        <p><span class="en">Feature counters stay on your computer and are attached only when you send your logs. This website uses no cookies and no tracking.</span>
+          <span class="fr" lang="fr">Les compteurs de fonctions restent sur votre ordinateur et ne sont joints que si vous envoyez vos logs. Ce site n'utilise ni cookie ni pistage.</span></p>
+      </section>
+
+      <section id="faq">
+        <h2>Questions</h2>
+        <div class="faq">
+          <details><summary><span class="en">How do I export music to a USB drive without Rekordbox?</span><span class="fr" lang="fr">Comment mettre de la musique sur une clé USB sans Rekordbox&nbsp;?</span></summary>
+            <p><span class="en">DJSync writes the drive's Rekordbox library itself (<code>exportLibrary.db</code> for recent players, <code>export.pdb</code> for older ones, waveforms), from a portable app that runs straight from the drive.</span>
+              <span class="fr" lang="fr">DJSync écrit lui-même la bibliothèque Rekordbox de la clé (<code>exportLibrary.db</code> pour les platines récentes, <code>export.pdb</code> pour les anciennes, formes d'onde), depuis une app portable lancée depuis la clé.</span></p></details>
+          <details><summary><span class="en">Is DJSync a Rekordbox alternative for CDJ / XDJ?</span><span class="fr" lang="fr">DJSync remplace-t-il Rekordbox pour les CDJ / XDJ&nbsp;?</span></summary>
+            <p><span class="en">For preparing USB drives, yes: playlists, analysis, cues and waveforms. It is compatible with Rekordbox drives; it is not made by Pioneer DJ / AlphaTheta, and it is not DJ software.</span>
+              <span class="fr" lang="fr">Pour préparer des clés, oui&nbsp;: playlists, analyse, cues et formes d'onde. Il est compatible avec les clés Rekordbox&nbsp;; il n'est pas fait par Pioneer DJ / AlphaTheta, et ce n'est pas un logiciel pour mixer.</span></p></details>
+          <details><summary><span class="en">Can I put YouTube or SoundCloud tracks into Rekordbox?</span><span class="fr" lang="fr">Peut-on mettre des sons YouTube ou SoundCloud dans Rekordbox&nbsp;?</span></summary>
+            <p><span class="en">Yes: search or paste a link (YouTube, SoundCloud, Spotify or Deezer playlists), DJSync downloads, tags, analyses and adds the tracks to the drive or to your computer's collection.</span>
+              <span class="fr" lang="fr">Oui&nbsp;: cherchez ou collez un lien (YouTube, SoundCloud, playlists Spotify ou Deezer), DJSync télécharge, renseigne, analyse et ajoute les sons à la clé ou à la collection de l'ordinateur.</span></p></details>
+          <details><summary><span class="en">Can I analyse BPM, key and beat grid without Rekordbox?</span><span class="fr" lang="fr">Peut-on analyser BPM, tonalité et grille sans Rekordbox&nbsp;?</span></summary>
+            <p><span class="en">Yes, locally, and you can fix the grid and set hot cues, loops and memories in DJSync.</span>
+              <span class="fr" lang="fr">Oui, sur votre ordinateur, et vous pouvez corriger la grille et poser hot cues, boucles et mémoires dans DJSync.</span></p></details>
+          <details><summary><span class="en">Will DJSync change what I prepared in Rekordbox?</span><span class="fr" lang="fr">DJSync modifie-t-il ce que j'ai préparé dans Rekordbox&nbsp;?</span></summary>
+            <p><span class="en">No: tracks analysed by Rekordbox keep their beat grid and cues, the drive's original library is kept, and DJSync backs up before every change.</span>
+              <span class="fr" lang="fr">Non&nbsp;: les sons analysés par Rekordbox gardent leur grille et leurs cues, la bibliothèque d'origine de la clé est gardée, et DJSync sauvegarde avant chaque changement.</span></p></details>
+          <details><summary><span class="en">Does it work on older players (CDJ-2000, XDJ)?</span><span class="fr" lang="fr">Ça marche sur les anciennes platines (CDJ-2000, XDJ)&nbsp;?</span></summary>
+            <p><span class="en">DJSync also writes <code>export.pdb</code>, the format older players read. It has been checked on some players only: keep a copy of your drive, and tell us how it goes.</span>
+              <span class="fr" lang="fr">DJSync écrit aussi <code>export.pdb</code>, le format que lisent les anciennes platines. Il n'a été vérifié que sur certaines platines&nbsp;: gardez une copie de votre clé, et dites-nous ce qu'il en est.</span></p></details>
+          <details><summary><span class="en">Does it work without internet?</span><span class="fr" lang="fr">Ça marche sans internet&nbsp;?</span></summary>
+            <p><span class="en">Yes, for everything except search, downloads and online artwork.</span>
+              <span class="fr" lang="fr">Oui, pour tout sauf la recherche, les téléchargements et les pochettes en ligne.</span></p></details>
+          <details><summary><span class="en">Is it really free?</span><span class="fr" lang="fr">C'est vraiment gratuit&nbsp;?</span></summary>
+            <p><span class="en">Yes. GPL-3.0 open source, no account, no subscription, no server, no ads.</span>
+              <span class="fr" lang="fr">Oui. Logiciel libre GPL-3.0, sans compte, sans abonnement, sans serveur, sans pub.</span></p></details>
+        </div>
+      </section>
+
+      <section id="limits">
+        <h2><span class="en">Known limits</span><span class="fr" lang="fr">Limites connues</span></h2>
+        <ul class="plain">
+          <li><span class="en"><b>Reverse-engineered formats.</b> Pioneer DJ does not document the drive formats: keep a copy of your drive, and close Rekordbox while DJSync writes.</span>
+            <span class="fr" lang="fr"><b>Formats déduits.</b> Pioneer DJ ne documente pas les formats de la clé&nbsp;: gardez une copie de votre clé et fermez Rekordbox pendant que DJSync écrit.</span></li>
+          <li><span class="en"><b>macOS and Linux are in beta.</b> macOS: Apple silicon only.</span><span class="fr" lang="fr"><b>macOS et Linux en bêta.</b> macOS&nbsp;: Apple silicon seulement.</span></li>
+          <li><span class="en"><b>YouTube quality.</b> A file from YouTube is never better than YouTube's stream; DJSync shows an estimate of the real quality.</span>
+            <span class="fr" lang="fr"><b>Qualité YouTube.</b> Un fichier venu de YouTube n'est jamais meilleur que son flux&nbsp;; DJSync affiche une estimation de la vraie qualité.</span></li>
+          <li><span class="en"><b>Analysis.</b> Close to Rekordbox on most tracks; half time, 3:2 or intros without kick may need a fix in Grid and cues.</span>
+            <span class="fr" lang="fr"><b>Analyse.</b> Proche de Rekordbox sur la plupart des sons&nbsp;; demi-tempo, rapport 3:2 ou intros sans kick peuvent demander une correction dans Grille et cues.</span></li>
+          <li><span class="en"><b>Not signed yet.</b> Windows and macOS warn the first time you open the app.</span><span class="fr" lang="fr"><b>Pas encore signée.</b> Windows et macOS préviennent à la première ouverture.</span></li>
+        </ul>
+      </section>
+
+      <section id="uninstall">
+        <h2><span class="en">Uninstall</span><span class="fr" lang="fr">Désinstaller</span></h2>
+        <p><span class="en"><b>From the drive</b>: <b>Settings ▸ Drive backups ▸ Remove DJSync from this drive</b>. Your music and Rekordbox library stay; you can also put back the original library. To go back to the drive as it was before DJSync without uninstalling: <b>Backups and restore ▸ Original ▸ Restore</b>.</span>
+          <span class="fr" lang="fr"><b>Depuis la clé</b>&nbsp;: <b>Paramètres ▸ Sauvegardes de la clé ▸ Retirer DJSync de cette clé</b>. Votre musique et votre bibliothèque Rekordbox restent&nbsp;; vous pouvez aussi remettre la bibliothèque d'origine. Pour revenir à la clé d'avant DJSync sans désinstaller&nbsp;: <b>Sauvegardes et restauration ▸ Origine ▸ Restaurer</b>.</span></p>
+        <p><span class="en">Full details in the <a href="https://github.com/Pikkol0/djsync/blob/main/docs/INSTALL.md">installation guide</a>.</span>
+          <span class="fr" lang="fr">Tous les détails dans le <a href="https://github.com/Pikkol0/djsync/blob/main/docs/INSTALL.fr.md">guide d'installation</a>.</span></p>
+      </section>
+    </div>
+  </div>
+
+  <div class="last">
+    <div class="last-in">
+      <img src="logo.png" alt="" width="68" height="68">
+      <h2><span class="en">Ready to try it?</span><span class="fr" lang="fr">Prêt à essayer&nbsp;?</span></h2>
+      <p class="intro"><span class="en">Free and open source. Keep a copy of your drive, then try it.</span><span class="fr" lang="fr">Libre et gratuit. Gardez une copie de votre clé, puis essayez.</span></p>
+      <div class="cta">
+        <a class="btn primary" href="index.html#install"><span class="en">Download DJSync</span><span class="fr" lang="fr">Télécharger DJSync</span></a>
+        <a class="btn ghost" href="index.html#testers"><span class="en">Help test it</span><span class="fr" lang="fr">Aider à tester</span></a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><span class="en">Copyright © 2026 Pikkol0. DJSync is a personal open-source project (GPL-3.0; the DJSync name and logo are reserved for the
+      official version), not affiliated with Pioneer DJ / AlphaTheta. Rekordbox, CDJ and XDJ are trademarks of their owners.</span>
+      <span class="fr" lang="fr">Copyright © 2026 Pikkol0. DJSync est un projet personnel libre (GPL-3.0&nbsp;; le nom et le logo DJSync sont réservés à la
+      version officielle), sans lien avec Pioneer DJ / AlphaTheta. Rekordbox, CDJ et XDJ sont des marques de leurs propriétaires.</span></p>
+    <nav>
+      <a href="index.html"><span class="en">Home</span><span class="fr" lang="fr">Accueil</span></a>
+      <a href="https://github.com/Pikkol0/djsync/releases"><span class="en">All releases</span><span class="fr" lang="fr">Toutes les versions</span></a>
+      <a href="https://github.com/Pikkol0/djsync"><span class="en">Source code</span><span class="fr" lang="fr">Code source</span></a>
+      <a href="https://github.com/Pikkol0/djsync/blob/main/LICENSE"><span class="en">License</span><span class="fr" lang="fr">Licence</span></a>
+    </nav>
+  </div>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
