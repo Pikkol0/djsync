@@ -50,9 +50,10 @@ def test_thanks_in_one_place():
     assert thanks_text("fr") == "Merci à Tazyh pour son aide aux tests."
     root = Path(__file__).parent.parent
     readme, readme_fr = ((root / f).read_text(encoding="utf-8") for f in ("README.md", "README.fr.md"))
-    head = readme[:readme.index("---")]
-    assert "Tazyh" not in head and "Tazyh" not in readme_fr[:readme_fr.index("---")]   # plus en haut
-    assert "Thanks to Tazyh" in readme[readme.index("## Credits"):] and "Merci à Tazyh" in readme_fr[-200:]
+    head, head_fr = readme[:readme.index("---")], readme_fr[:readme_fr.index("---")]
+    assert "<sub>Thanks to Tazyh for help with testing" in head          # en haut, en petit
+    assert "<sub>Merci à Tazyh pour son aide aux tests" in head_fr
+    assert readme.count("Tazyh") == 2 and readme_fr.count("Tazyh") == 1
     assert "🙏" not in readme and "🙏" not in readme_fr
 
 
