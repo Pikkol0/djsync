@@ -1,4 +1,5 @@
 # C157 (1.4.0-rc.5): small free website on GitHub Pages (no server to maintain), built from site/.
+# Refonte 1.4.5 : page PC + téléphone ; captures et vidéos copiées depuis docs/ au moment du build (pas de doublon).
 # Published when site/ changes on main, when a release is published, or by hand (Actions ▸ Pages ▸ Run workflow).
 # One-time setting: Settings ▸ Pages ▸ Source: "GitHub Actions".
 name: Pages
@@ -6,7 +7,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs/captures/**", "docs/videos/**", ".github/workflows/pages.yml"]
   release:
     types: [published]
   workflow_dispatch:
@@ -29,8 +30,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/configure-pages@v5
+      - name: Assemble the site (site/ + docs/captures + docs/videos)
+        run: |
+          mkdir -p _site
+          cp -r site/. _site/
+          cp -r docs/captures docs/videos _site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
