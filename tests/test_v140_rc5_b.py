@@ -286,9 +286,12 @@ def test_c157_readme_site_and_pages_workflow():
     import re
     for ref in set(re.findall(r'(?:src|poster)="((?:captures|videos)/[^"]+)"', page)):
         assert (ROOT / "docs" / ref).is_file(), ref
-    # C260 : boucles vidéo de la platine (clips/<nom>.mp4 + .jpg), une par pad A–H, plus celle de l'en-tête.
-    names = set(re.findall(r'data-clip="([a-z-]+)"', page)) | {"hero"}
-    assert len(names) == 9
+    # C260 : boucles vidéo de la platine (clips/<nom>.mp4 + .jpg), une par pad A–H ; C261 : affiche de la visite.
+    names = set(re.findall(r'data-clip="([a-z-]+)"', page))
+    assert len(names) == 8 and (ROOT / "site" / "clips" / "tour-poster.jpg").is_file()
+    # C261 : page Guide, styles et comportements communs.
+    for name in ("guide.html", "style.css", "site.js"):
+        assert (ROOT / "site" / name).is_file(), name
     for n in names:
         for ext in (".mp4", ".jpg"):
             assert (ROOT / "site" / "clips" / (n + ext)).is_file(), n + ext
