@@ -237,7 +237,6 @@ def test_diagnostic_reopens_on_the_last_tab(demo, monkeypatch):  # noqa: F811
 
 # ------------------------------------------------------------------ C128 : accueil plus lisible
 def test_welcome_has_a_size_hierarchy_and_centred_thanks(demo):  # noqa: F811
-    from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QLabel
 
     from djsync.ui.welcome import WelcomeDialog
@@ -246,10 +245,10 @@ def test_welcome_has_a_size_hierarchy_and_centred_thanks(demo):  # noqa: F811
     d._step = 1                                   # 1.4.2 (A2-11) : bienvenue et langue sur le premier écran
     d._build()
     roles = {lbl.property("role") for lbl in d.findChildren(QLabel)}
-    assert {"title", "h2", "faint"} <= roles
-    assert d.thanks_lbl.alignment() & Qt.AlignHCenter
+    assert {"title", "h2"} <= roles
+    assert not hasattr(d, "thanks_lbl")           # 1.4.5 : remerciements seulement dans Paramètres
     texts = " ".join(lbl.text() for lbl in d.findChildren(QLabel))
-    assert "Rekordbox" in texts and "Tazyh" in texts
+    assert "Rekordbox" in texts and "Tazyh" not in texts
     d.close()
     assert not demo.errors
 
