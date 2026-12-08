@@ -58,16 +58,15 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
     v.addEventListener("play", function () { pl.classList.add("playing"); v.controls = true; });
   });
 
-  // ---- En-tête : choix entre la vidéo courte (par défaut) et la visite complète
-  var seg = $("hero-seg"), hp = $("hero-player");
-  if (seg && hp) seg.querySelectorAll("button").forEach(function (bt) {
-    bt.addEventListener("click", function () {
-      if (bt.getAttribute("aria-pressed") === "true") return;
-      var v = hp.querySelector("video"), wasPlaying = !v.paused;
-      seg.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === bt ? "true" : "false"); });
-      v.pause(); v.poster = bt.dataset.poster; v.src = bt.dataset.src; hp.dataset.v = bt.dataset.v; $("hero-window").classList.toggle("portrait", bt.dataset.v === "short");
-      if (wasPlaying) v.play().catch(function () {}); else { hp.classList.remove("playing"); v.controls = false; }
-    });
+  // ---- En-tête : la visite complète par défaut ; le bouton à côté passe à la version courte (cadre en portrait), et retour
+  var alt = $("hero-alt"), hp = $("hero-player");
+  var SRC = { tour: ["videos/djsync-tour.mp4", "clips/tour-poster.jpg"], short: ["videos/djsync-short.mp4", "videos/djsync-short.jpg"] };
+  if (alt && hp) alt.addEventListener("click", function () {
+    var to = alt.dataset.v, v = hp.querySelector("video"), wasPlaying = !v.paused;
+    v.pause(); v.src = SRC[to][0]; v.poster = SRC[to][1]; hp.dataset.v = to;
+    $("hero-window").classList.toggle("portrait", to === "short");
+    alt.dataset.v = to === "short" ? "tour" : "short";
+    if (wasPlaying) v.play().catch(function () {}); else { hp.classList.remove("playing"); v.controls = false; }
   });
 
   // ---- Onglets (captures, vidéos) : une pastille glisse sous l'onglet choisi, le panneau entre du bon côté ;

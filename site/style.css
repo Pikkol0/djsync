@@ -133,13 +133,27 @@ h1 .line2 { display: block; color: transparent; -webkit-text-stroke: 1.5px var(-
 .window.portrait { width: fit-content; max-width: 100%; margin: 0 auto; }
 .window.portrait .player video { aspect-ratio: 9 / 16; width: auto; height: min(72vh, 640px); max-width: 100%; }
 .window.portrait .cover .label { font-size: .9rem; }
+.alt { display: flex; align-items: center; gap: 12px; margin: 14px auto 0; padding: 8px 14px 8px 8px; border-radius: 14px; cursor: pointer; text-align: left;
+  background: var(--tile-solid); border: 1px solid var(--line-2); box-shadow: 0 14px 40px rgba(0, 0, 0, .25); transition: transform .2s var(--ease), border-color .2s; }
+.alt:hover { transform: translateY(-2px); border-color: var(--brand); }
+.alt .thumb { position: relative; flex: none; border-radius: 8px; overflow: hidden; background: #000; }
+.alt .thumb img { display: block; height: 64px; width: auto; }
+.alt .thumb::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0; height: 0; border-left: 11px solid #fff; border-top: 7px solid transparent; border-bottom: 7px solid transparent; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
+.alt .txt { display: grid; font-size: .9rem; color: var(--dim); line-height: 1.3; }
+.alt .txt b { color: var(--text); font-size: .98rem; }
+.alt[data-v="short"] .t-tour, .alt[data-v="tour"] .t-short { display: none; }
+.window.portrait .ct-tour, .window:not(.portrait) .ct-short { display: none !important; }
+@media (min-width: 1040px) {
+  .alt { position: absolute; right: -20px; bottom: -34px; margin: 0; z-index: 3; }
+  .alt .thumb img { height: 84px; }
+  .window.portrait { margin-left: 0; }
+  .window.portrait ~ .alt { right: 0; bottom: auto; top: 50%; transform: translateY(-50%); flex-direction: column; align-items: flex-start; width: 220px; padding: 10px; }
+  .window.portrait ~ .alt:hover { transform: translateY(calc(-50% - 2px)); }
+}
 .player[data-v="short"] .v-tour, .player[data-v="tour"] .v-short { display: none; }
-.seg { margin-left: auto; display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: #0e0b15; border: 1px solid var(--screen-line); }
-.seg button { border: 0; background: none; color: var(--screen-dim); font-size: .78rem; padding: 3px 10px; border-radius: 7px; cursor: pointer; transition: background .25s, color .25s; }
-.seg button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); font-weight: 700; }
 .hero-shot { position: relative; perspective: 1400px; z-index: 2; }
 .hero-shot .window { transform-origin: left center; will-change: transform; transition: transform .12s linear; }
-.hero-shot::before { content: ""; position: absolute; inset: 8% -4% -6%; border-radius: 40px; filter: blur(50px); opacity: .5;
+.hero-shot::before { content: ""; pointer-events: none; z-index: -1; position: absolute; inset: 8% -4% -6%; border-radius: 40px; filter: blur(50px); opacity: .5;
   background: linear-gradient(120deg, color-mix(in srgb, var(--brand) 55%, transparent), rgba(255, 95, 210, .25), rgba(52, 214, 224, .2)); }
 
 /* Trois faits sous l'en-tête */

@@ -114,15 +114,10 @@
         </p>
       </div>
       <div class="hero-shot">
-        <div class="window portrait" id="hero-window">
-          <div class="chrome"><i></i><i></i><i></i>
-            <div class="seg" id="hero-seg" role="group" aria-label="Video / Vidéo">
-              <button type="button" aria-pressed="true" data-src="videos/djsync-short.mp4" data-poster="videos/djsync-short.jpg" data-v="short"><span class="en">Short, 1:44</span><span class="fr" lang="fr">Courte, 1:44</span></button>
-              <button type="button" aria-pressed="false" data-src="videos/djsync-tour.mp4" data-poster="clips/tour-poster.jpg" data-v="tour"><span class="en">Full tour, 7:41</span><span class="fr" lang="fr">Visite, 7:41</span></button>
-            </div>
-          </div>
-          <div class="player" id="hero-player" data-v="short">
-            <video playsinline preload="none" poster="videos/djsync-short.jpg" width="1080" height="1920" src="videos/djsync-short.mp4"></video>
+        <div class="window" id="hero-window">
+          <div class="chrome"><i></i><i></i><i></i><span class="ct-tour"><span class="en">DJSync, the full tour</span><span class="fr" lang="fr">DJSync, la visite complète</span></span><span class="ct-short"><span class="en">DJSync, short</span><span class="fr" lang="fr">DJSync, version courte</span></span></div>
+          <div class="player" id="hero-player" data-v="tour">
+            <video playsinline preload="none" poster="clips/tour-poster.jpg" width="1280" height="720" src="videos/djsync-tour.mp4"></video>
             <button class="cover" type="button" aria-label="Play / Lire">
               <span class="round"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>
               <span class="label v-short"><span class="en">DJSync in under two minutes</span><span class="fr" lang="fr">DJSync en moins de deux minutes</span>
@@ -132,6 +127,13 @@
             </button>
           </div>
         </div>
+        <button class="alt" id="hero-alt" type="button" data-v="short">
+          <span class="thumb t-short"><img src="videos/djsync-short.jpg" alt="" width="360" height="640"></span>
+          <span class="thumb t-tour"><img src="clips/tour-poster.jpg" alt="" width="1280" height="720"></span>
+          <span class="txt"><b class="t-short"><span class="en">In a hurry?</span><span class="fr" lang="fr">Pressé&nbsp;?</span></b><b class="t-tour"><span class="en">Want it all?</span><span class="fr" lang="fr">Tout voir&nbsp;?</span></b>
+            <span class="t-short"><span class="en">Short version, 1 min 44</span><span class="fr" lang="fr">Version courte, 1 min 44</span></span>
+            <span class="t-tour"><span class="en">Full tour, 7 min 41</span><span class="fr" lang="fr">Visite complète, 7 min 41</span></span></span>
+        </button>
       </div>
     </div>
   </div>
