@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- Image d'aperçu des partages (site/og.png, 1280 x 640) : python tools/site/make_og.py -->
+<html><head><meta charset="utf-8"><style>
+@font-face { font-family: "Archivo"; src: url("../../site/fonts/archivo.woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1280px; height: 640px; overflow: hidden; background: #0d0a14; color: #f2eef9; font-family: "Archivo", sans-serif; position: relative; }
+.orb { position: absolute; border-radius: 50%; filter: blur(90px); }
+.o1 { width: 760px; height: 760px; right: -220px; top: -360px; background: rgba(124, 92, 224, .45); }
+.o2 { width: 520px; height: 520px; left: -240px; bottom: -300px; background: rgba(255, 95, 210, .18); }
+.top { position: absolute; left: 72px; top: 64px; display: flex; align-items: center; gap: 16px; font-weight: 800; font-stretch: 118%; font-size: 34px; }
+.top img { width: 56px; height: 56px; border-radius: 14px; }
+h1 { position: absolute; left: 72px; top: 150px; font-weight: 800; font-stretch: 112%; font-size: 74px; line-height: .98; letter-spacing: -.035em; }
+h1 span { display: block; color: transparent; -webkit-text-stroke: 2px #f2eef9; }
+p { position: absolute; left: 76px; top: 330px; font-size: 26px; color: #aea7bd; }
+.deck { position: absolute; left: 72px; right: 72px; bottom: 60px; height: 150px; border-radius: 22px; background: #0e0b15; border: 1px solid #2b2537; padding: 34px 24px 18px; }
+svg { width: 100%; height: 100%; display: block; }
+.flag { position: absolute; top: 12px; width: 20px; height: 20px; border-radius: 4px 4px 4px 0; font-weight: 800; font-size: 12px; line-height: 20px; text-align: center; color: #120d1a; }
+.pill { position: absolute; right: 72px; top: 70px; padding: 10px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); color: #cfc8dc; font-size: 20px; }
+.pill i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #3ee06d; margin-right: 10px; box-shadow: 0 0 12px #3ee06d; }
+</style></head><body>
+<div class="orb o1"></div><div class="orb o2"></div>
+<div class="top"><img src="../../site/logo.png">DJSync</div>
+<div class="pill"><i></i>Free · Windows · macOS · Linux</div>
+<h1>Fill your CDJ drive<span>without Rekordbox.</span></h1>
+<p>Download, analyse, set cues and write a Rekordbox USB drive.</p>
+<div class="deck" id="deck"><svg id="w" viewBox="0 0 1000 100" preserveAspectRatio="none"></svg></div>
+<script>
+var WF = WFDATA, svg = document.getElementById("w"), d = "", c = "", n = WF.o.length, w = 1000 / n;
+for (var i = 0; i < n; i++) {
+  var a = WF.o[i] / 99 * 48, b = WF.c[i] / 99 * 48, x = (i * w).toFixed(2), ww = (w * .62).toFixed(2);
+  d += "M" + x + " " + (50 - a) + "h" + ww + "v" + 2 * a + "h-" + ww + "z"; c += "M" + x + " " + (50 - b) + "h" + ww + "v" + 2 * b + "h-" + ww + "z";
+}
+svg.innerHTML = '<path d="' + d + '" fill="#b79cff"/><path d="' + c + '" fill="#f4efff"/>';
+var cols = ["#3ee06d", "#ff4d6d", "#ff9a3c", "#ffd84a", "#34d6e0", "#6b8cff", "#b79cff", "#ff5fd2"], st = [0, 9, 17, 29, 43, 51, 62, 75];
+st.forEach(function (s, i) { var f = document.createElement("div"); f.className = "flag"; f.textContent = "ABCDEFGH"[i];
+  f.style.background = cols[i]; f.style.left = (24 + s / 88 * (1136 - 48)) + "px"; document.getElementById("deck").appendChild(f); });
+</script></body></html>

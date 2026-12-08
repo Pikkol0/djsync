@@ -81,29 +81,55 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
     links.forEach(function (a) { var s = document.querySelector(a.getAttribute("href")); if (s) io.observe(s); });
   }
 
-  // ---- La platine : 8 hot cues = 8 fonctions ; la tête de lecture suit la boucle de la fonction
+  // ---- En-tête (ordinateur) : au défilement, la fenêtre de la visite se redresse et vient au centre en grand ;
+  //      sur téléphone, elle se redresse en entrant dans l'écran. Rien si « réduire les animations ».
+  var stageEl = $("hero-stage"), grid = $("hero-grid"), shot = document.querySelector(".hero-shot"), heroText = $("hero-text");
+  if (stageEl && shot && !reduce) {
+    var win = shot.querySelector(".window"), wide = window.matchMedia("(min-width: 1040px)");
+    var ease = function (x) { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+    var onScroll = function () {
+      if (wide.matches) {
+        stageEl.classList.add("pin");
+        var travel = stageEl.offsetHeight - window.innerHeight, e = ease(-stageEl.getBoundingClientRect().top / Math.max(1, travel));
+        var g = grid.getBoundingClientRect(), r = shot.getBoundingClientRect();
+        var tw = Math.min(g.width, (window.innerHeight - 150) * r.width / r.height), s = tw / r.width;
+        var dx = g.left + g.width / 2 - (r.left + r.width / 2), dy = g.top + (window.innerHeight - 96) / 2 - (r.top + r.height / 2);
+        win.style.transform = "translate(" + dx * e + "px," + dy * e + "px) scale(" + (1 + (s - 1) * e) + ") rotateY(" + (-14 * (1 - e)) + "deg) rotateX(" + (5 * (1 - e)) + "deg)";
+        heroText.style.opacity = Math.max(0, 1 - e * 1.6);
+        heroText.style.transform = "translateY(" + (-50 * e) + "px)";
+        shot.classList.toggle("front", e > .02);
+      } else {
+        stageEl.classList.remove("pin");
+        var rr = shot.getBoundingClientRect(), k = ease((window.innerHeight - rr.top) / (window.innerHeight * .8));
+        win.style.transform = "rotateX(" + (14 * (1 - k)) + "deg) scale(" + (.9 + .1 * k) + ")";
+        heroText.style.opacity = ""; heroText.style.transform = "";
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    onScroll();
+  }
+
+  // ---- La platine : une piste de 88 mesures (125 BPM, 8A), 8 parties = 8 hot cues = 8 fonctions.
+  //      Une horloge mène tout : la tête de lecture, la boucle vidéo de la partie et, si le son est mis, l'audio.
+  //      La page prend la couleur du cue joué tant que la platine est à l'écran.
   var svg = $("deck-svg");
   if (!svg) return;
-  var N = 200, BARS = 128, NS = "http://www.w3.org/2000/svg";
-  var CUES = ["A", "B", "C", "D", "E", "F", "G", "H"], POS = [.02, .14, .27, .39, .52, .64, .76, .88];
-  function env(t) {
-    if (t < .12) return .34; if (t < .25) return .34 + (t - .12) / .13 * .4; if (t < .5) return .94;
-    if (t < .62) return .3; if (t < .68) return .3 + (t - .62) / .06 * .5; if (t < .92) return 1; return 1 - (t - .92) / .08 * .7;
-  }
-  function wave(scale) {
-    var d = "", w = 1000 / N;
-    for (var i = 0; i < N; i++) {
-      var n = Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1);
-      var a = env(i / N) * (.62 + .38 * n) * (i % 4 === 0 ? 1 : .86) * scale * 48;
-      d += "M" + (i * w).toFixed(2) + " " + (50 - a).toFixed(2) + "h" + (w * .62).toFixed(2) + "v" + (2 * a).toFixed(2) + "h-" + (w * .62).toFixed(2) + "z";
-    }
+  var WF = {"o":[85,85,83,70,80,85,83,74,75,85,84,77,71,85,84,79,69,85,84,81,72,92,91,92,76,93,91,92,81,89,91,92,84,84,91,91,87,81,92,94,91,83,94,94,93,80,95,94,94,79,95,93,95,83,91,94,94,87,87,94,94,90,84,94,94,92,86,97,97,96,84,98,97,97,83,98,97,97,87,95,97,98,90,91,96,97,93,88,97,97,95,86,97,96,96,83,99,79,44,43,45,44,42,44,43,44,42,44,45,43,43,43,44,43,43,41,42,36,36,42,42,37,69,92,77,93,92,92,81,89,92,92,85,86,92,93,89,85,95,96,94,85,97,96,95,82,98,96,96,82,98,97,97,87,94,96,97,89,91,96,97,92,87,96,97,94,86,97,96,96,76,85,82,78,61,76,76,70,58,65,67,63,54,55,57,56,47,43,49,46,41,32,41,35,33,23,29,26,23,17],"c":[23,23,20,20,24,23,18,22,21,23,18,23,20,24,19,23,20,25,18,24,27,39,29,40,34,39,36,33,36,38,38,30,37,36,38,28,38,35,42,55,60,56,62,55,60,39,61,55,62,52,61,59,58,46,53,61,56,56,59,62,57,56,42,61,57,60,57,62,57,63,39,64,58,63,54,65,62,59,49,55,62,58,58,59,61,57,60,45,64,57,63,57,62,58,63,41,63,46,19,19,20,18,15,19,18,19,12,18,19,19,14,18,19,19,14,18,18,16,11,18,19,16,22,40,32,40,38,34,35,40,38,31,36,38,43,39,48,51,62,62,70,56,63,55,62,39,64,57,62,54,64,61,61,48,54,59,58,58,61,62,58,59,42,63,58,61,57,63,57,63,29,24,17,21,17,19,18,15,14,15,15,11,11,12,11,9,9,7,9,6,6,5,6,4,4,3,3,2,2,1]};
+  var BARS = 88, BAR = 60 / 125 * 4, LEN = BARS * BAR, NS = "http://www.w3.org/2000/svg";
+  var STARTS = [0, 9, 17, 29, 43, 51, 62, 75], POS = STARTS.map(function (b) { return b / BARS; });
+  var CUES = ["A", "B", "C", "D", "E", "F", "G", "H"];
+  var COLORS = ["#3ee06d", "#ff4d6d", "#ff9a3c", "#ffd84a", "#34d6e0", "#6b8cff", "#b79cff", "#ff5fd2"];
+  function el(name, attrs) { var e = document.createElementNS(NS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function wave(arr) {
+    var d = "", n = arr.length, w = 1000 / n;
+    for (var i = 0; i < n; i++) { var a = arr[i] / 99 * 48; d += "M" + (i * w).toFixed(2) + " " + (50 - a).toFixed(2) + "h" + (w * .62).toFixed(2) + "v" + (2 * a).toFixed(2) + "h-" + (w * .62).toFixed(2) + "z"; }
     return d;
   }
-  function el(name, attrs) { var e = document.createElementNS(NS, name); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
   var defs = el("defs", {}), clipPath = el("clipPath", { id: "played" }), rect = el("rect", { x: 0, y: 0, width: 0, height: 100 });
   clipPath.appendChild(rect); defs.appendChild(clipPath); svg.appendChild(defs);
   for (var b = 0; b <= BARS; b += 4) svg.appendChild(el("rect", { x: b / BARS * 1000, y: 0, width: b % 16 ? .6 : 1.2, height: 100, fill: b % 16 ? "#231e2f" : "#3a3348" }));
-  var outer = wave(1), core = wave(.5);
+  var outer = wave(WF.o), core = wave(WF.c);
   svg.appendChild(el("path", { d: outer, fill: "#3e3360" }));
   svg.appendChild(el("path", { d: core, fill: "#6f6390" }));
   var lit = el("g", { "clip-path": "url(#played)" });
@@ -117,54 +143,81 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
   });
   for (var m = 0; m < BARS; m += 16) { var s = document.createElement("span"); s.textContent = m + 1; s.style.left = m / BARS * 100 + "%"; $("deck-bars").appendChild(s); }
 
-  var head = $("deck-head"), time = $("deck-time"), track = $("deck-track"), LEN = 312, box = $("deckbox");
+  var root = document.documentElement, head = $("deck-head"), time = $("deck-time"), track = $("deck-track"), box = $("deckbox");
   var video = $("clip"), stage = $("stage"), panels = [].slice.call(document.querySelectorAll("#info .panel"));
-  var pads = [].slice.call(document.querySelectorAll("#pads .pad")), cur = -1, p = POS[0], inView = false, dragging = false;
+  var pads = [].slice.call(document.querySelectorAll("#pads .pad")), audio = $("deck-audio"), sndBtn = $("deck-sound");
+  var t = 0, cur = -1, inView = false, userPaused = !!reduce, sound = false, last = null, dragging = false;
+  function partAt(x) { var i = 0; for (var k = 0; k < 8; k++) if (x >= STARTS[k] * BAR) i = k; return i; }
+  function running() { return inView && !userPaused && !dragging; }
   function draw() {
-    rect.setAttribute("width", p * 1000); head.style.left = p * 100 + "%";
-    var r = Math.round(LEN * (1 - p)); time.textContent = "-0" + Math.floor(r / 60) + ":" + ("0" + r % 60).slice(-2);
+    var p = t / LEN; rect.setAttribute("width", p * 1000); head.style.left = p * 100 + "%";
+    var r = Math.round(LEN - t); time.textContent = "-" + Math.floor(r / 60) + ":" + ("0" + r % 60).slice(-2);
   }
-  function segEnd(i) { return i < 7 ? POS[i + 1] : 1; }
-  function select(i, fromScrub) {
+  function syncVideo(force) {
+    var want = t - STARTS[cur] * BAR;
+    if (!video.duration) return;
+    want = Math.min(want, video.duration - .05);
+    if (force || (!video.seeking && Math.abs(video.currentTime - want) > .4)) video.currentTime = Math.max(0, want);
+    if (running() && video.paused) video.play().catch(function () {});
+  }
+  function select(i) {
     if (i === cur) return;
     cur = i;
-    var c = CUES[i];
     panels.forEach(function (x, j) { x.classList.toggle("on", j === i); });
     pads.forEach(function (x, j) { x.setAttribute("aria-pressed", j === i ? "true" : "false"); });
     flagEls.forEach(function (x, j) { x.classList.toggle("on", j === i); });
-    box.style.setProperty("--c", "var(--" + c + ")");
-    $("stage-letter").textContent = c;
+    box.style.setProperty("--c", "var(--" + CUES[i] + ")");
+    $("stage-letter").textContent = CUES[i];
+    if (inView) { root.style.setProperty("--brand", COLORS[i]); root.style.setProperty("--on-brand", "#120d1a"); }
     var name = panels[i].dataset.clip;
     video.poster = "clips/" + name + ".jpg";
     video.src = "clips/" + name + ".mp4";
-    if (!fromScrub) { p = POS[i]; draw(); }
-    if (!reduce && inView) video.play().catch(function () {});
-    else stage.classList.add("paused");
+    video.addEventListener("loadedmetadata", function () { syncVideo(true); }, { once: true });
   }
-  video.addEventListener("play", function () { stage.classList.remove("paused"); });
-  video.addEventListener("pause", function () { if (!video.ended) stage.classList.add("paused"); });
-  video.addEventListener("timeupdate", function () {
-    if (dragging || !video.duration) return;
-    p = POS[cur] + (segEnd(cur) - POS[cur]) * Math.min(1, video.currentTime / video.duration); draw();
-  });
-  video.addEventListener("ended", function () { select((cur + 1) % 8); });
-  $("stage-play").addEventListener("click", function () { video.play().catch(function () {}); });
-  video.addEventListener("click", function () { if (!video.paused) video.pause(); });
+  function seek(x) {
+    t = Math.min(LEN - .01, Math.max(0, x)); select(partAt(t)); syncVideo(true); draw();
+    if (sound && audio.readyState) audio.currentTime = t;
+  }
+  function frame(ts) {
+    if (last !== null && running()) {
+      t += Math.min(.1, (ts - last) / 1000);
+      if (t >= LEN) seek(0);
+      var i = partAt(t); if (i !== cur) select(i);
+      draw(); syncVideo(false);
+      if (sound && !audio.paused && !audio.seeking && Math.abs(audio.currentTime - t) > .3) audio.currentTime = t;
+    }
+    last = ts; requestAnimationFrame(frame);
+  }
+  function setPlaying() {
+    stage.classList.toggle("paused", !running());
+    if (running()) { video.play().catch(function () {}); if (sound) audio.play().catch(function () {}); }
+    else { video.pause(); audio.pause(); }
+  }
+  $("stage-play").addEventListener("click", function () { userPaused = false; setPlaying(); });
+  video.addEventListener("click", function () { userPaused = true; setPlaying(); });
   pads.forEach(function (pad, i) {
-    pad.addEventListener("click", function () { cur = -1; select(i); video.play().catch(function () {}); });
+    pad.addEventListener("click", function () { userPaused = false; seek(STARTS[i] * BAR); setPlaying(); });
   });
-  function seekAt(x) {
-    var r = track.getBoundingClientRect(); p = Math.min(.999, Math.max(0, (x - r.left) / r.width)); draw();
-    var i = 0; for (var k = 0; k < 8; k++) if (p >= POS[k]) i = k;
-    select(i, true);
-    var go = function () { video.currentTime = Math.max(0, Math.min(.98, (p - POS[i]) / (segEnd(i) - POS[i]))) * video.duration; };
-    if (video.duration) go(); else video.addEventListener("loadedmetadata", go, { once: true });
-  }
-  track.addEventListener("pointerdown", function (e) { dragging = true; track.classList.add("dragging"); track.setPointerCapture(e.pointerId); seekAt(e.clientX); });
+  sndBtn.addEventListener("click", function () {
+    sound = !sound; sndBtn.setAttribute("aria-pressed", sound ? "true" : "false");
+    if (sound) {
+      if (!audio.getAttribute("src")) audio.src = audio.dataset.src;
+      userPaused = false;
+      var go = function () { audio.currentTime = t; setPlaying(); };
+      if (audio.readyState) go(); else { audio.addEventListener("loadedmetadata", go, { once: true }); audio.load(); }
+    } else audio.pause();
+  });
+  function seekAt(x) { var r = track.getBoundingClientRect(); seek((x - r.left) / r.width * LEN); }
+  track.addEventListener("pointerdown", function (e) { dragging = true; track.classList.add("dragging"); track.setPointerCapture(e.pointerId); seekAt(e.clientX); setPlaying(); });
   track.addEventListener("pointermove", function (e) { if (dragging) seekAt(e.clientX); });
-  ["pointerup", "pointercancel"].forEach(function (t) {
-    track.addEventListener(t, function () { if (!dragging) return; dragging = false; track.classList.remove("dragging"); video.play().catch(function () {}); });
+  ["pointerup", "pointercancel"].forEach(function (tp) {
+    track.addEventListener(tp, function () { if (!dragging) return; dragging = false; track.classList.remove("dragging"); userPaused = false; setPlaying(); });
   });
-  select(0);
-  whenVisible(box, function () { inView = true; if (!reduce) video.play().catch(function () {}); }, function () { inView = false; video.pause(); });
+  select(0); draw();
+  whenVisible(box, function () {
+    inView = true; root.style.setProperty("--brand", COLORS[cur]); root.style.setProperty("--on-brand", "#120d1a"); setPlaying();
+  }, function () {
+    inView = false; root.style.removeProperty("--brand"); root.style.removeProperty("--on-brand"); setPlaying();
+  });
+  requestAnimationFrame(frame);
 })();

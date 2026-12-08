@@ -31,10 +31,13 @@
  "description": "Free Rekordbox USB export for Pioneer CDJs, without Rekordbox."}
 </script>
 <!--
-  Site de DJSync (C157 ; C259, C260, C261 en 1.4.5) : accueil (cette page) + guide (guide.html), EN/FR,
+  Site de DJSync (C157 ; C259 à C263 en 1.4.5) : accueil (cette page) + guide (guide.html), EN/FR,
   sans pistage ni service extérieur. Styles : style.css ; comportements : site.js.
   - Langue : #fr / #en dans l'adresse, sinon celle du navigateur ; chaque texte existe en .en et .fr.
-  - Platine : 8 hot cues A–H = 8 fonctions, une boucle par fonction (clips/, tirées de la visite par ffmpeg).
+  - Platine : piste originale de 88 mesures (clips/deck.m4a, tools/site/deck_track.py), 8 parties = 8 hot cues = 8 fonctions,
+    chacune avec sa boucle vidéo (clips/, tirées de la visite par ffmpeg, durée = celle de la partie). Son coupé par défaut.
+  - En-tête (ordinateur) : au défilement, la fenêtre de la visite se redresse et vient au centre (site.js).
+  - og.png : tools/site/make_og.py.
   - Vidéos longues et captures : copiées depuis docs/videos et docs/captures par .github/workflows/pages.yml.
   - « Nouveautés » : à mettre à jour à chaque version (rc et stable).
 -->
@@ -86,9 +89,9 @@
 <main>
 <!-- ============================================================== EN-TÊTE&nbsp;: titre + la visite -->
 <div class="hero">
-  <div class="wrap">
-    <div class="hero-grid">
-      <div>
+  <div class="hero-stage" id="hero-stage">
+    <div class="wrap hero-grid" id="hero-grid">
+      <div id="hero-text">
         <a class="pill" href="#news"><span class="led"></span>
           <span class="en">Free and open source, for Windows, macOS and Linux</span><span class="fr" lang="fr">Libre et gratuit, pour Windows, macOS et Linux</span></a>
         <h1><span class="en">Fill your CDJ drive<span class="line2">without Rekordbox.</span></span><span class="fr" lang="fr">Remplissez votre clé CDJ<span class="line2">sans Rekordbox.</span></span></h1>
@@ -126,7 +129,8 @@
         </div>
       </div>
     </div>
-
+  </div>
+  <div class="wrap">
     <div class="facts">
       <div class="fact rise" style="--c: var(--brand)">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="7" rx="1"/><path d="M5 9h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/></svg></span>
@@ -153,8 +157,8 @@
   <div class="wrap">
     <p class="kicker"><span class="en">Eight hot cues, eight features</span><span class="fr" lang="fr">Huit hot cues, huit fonctions</span></p>
     <h2><span class="en">Press a pad.</span><span class="fr" lang="fr">Appuyez sur un pad.</span></h2>
-    <p class="intro"><span class="en">Each pad plays what DJSync does, filmed in the app with the demo library. Drag the playhead along the track, or let it play.</span>
-      <span class="fr" lang="fr">Chaque pad montre ce que fait DJSync, filmé dans l'app avec la bibliothèque de démo. Faites glisser la tête de lecture sur la piste, ou laissez jouer.</span></p>
+    <p class="intro"><span class="en">Each pad plays what DJSync does, filmed in the app with the demo library. Drag the playhead along the track, or turn the sound on: the track was made for this page.</span>
+      <span class="fr" lang="fr">Chaque pad montre ce que fait DJSync, filmé dans l'app avec la bibliothèque de démo. Faites glisser la tête de lecture sur la piste, ou mettez le son&nbsp;: le morceau a été composé pour cette page.</span></p>
 
     <div class="deckbox" id="deckbox" style="--c: var(--A)">
       <div class="stage" id="stage">
@@ -235,10 +239,16 @@
       <div class="deck" aria-hidden="true">
         <div class="readout">
           <span class="title">Tidal Room (Live)<small>Sauvé</small></span>
-          <span class="chip time"><b id="deck-time">-05:12</b></span>
+          <span class="chip time"><b id="deck-time">-2:49</b></span>
           <span class="chip">BPM <b>125.00</b></span>
           <span class="chip key"><b>8A</b></span>
+          <button class="snd" id="deck-sound" type="button" aria-pressed="false" aria-label="Sound on or off / Son activé ou coupé">
+            <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6m0-6 6 6"/></svg>
+            <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+            <span class="off"><span class="en">Sound off</span><span class="fr" lang="fr">Son coupé</span></span><span class="on"><span class="en">Sound on</span><span class="fr" lang="fr">Son activé</span></span>
+          </button>
         </div>
+        <audio id="deck-audio" preload="none" data-src="clips/deck.m4a"></audio>
         <div class="track" id="deck-track">
           <div class="flags" id="deck-flags"></div>
           <svg viewBox="0 0 1000 100" preserveAspectRatio="none" id="deck-svg"></svg>
