@@ -29,19 +29,6 @@
 
 ---
 
-## Pourquoi DJSync ?
-
-- **Comment mettre de la musique sur une clé USB sans Rekordbox ?** DJSync écrit lui-même la bibliothèque
-  Rekordbox de la clé (`exportLibrary.db` pour les platines récentes, `export.pdb` pour les anciennes, formes
-  d'onde ANLZ), depuis une application portable qui se lance directement depuis la clé.
-- **Existe-t-il une alternative gratuite à Rekordbox pour CDJ / XDJ ?** Pour préparer une clé : oui. DJSync est
-  gratuit et libre (GPL-3.0), sans compte, sans abonnement et sans serveur.
-- **Comment mettre des sons YouTube ou SoundCloud dans Rekordbox ?** Cherchez ou collez un lien (YouTube,
-  SoundCloud, playlists Spotify ou Deezer) : DJSync télécharge, renseigne les tags, analyse (BPM, tonalité,
-  grille, cues) et ajoute les sons à la clé ou à la collection Rekordbox de l'ordinateur.
-- **Peut-on analyser BPM, tonalité et grille sans Rekordbox ?** Oui, sur l'ordinateur, et on peut corriger la
-  grille et poser hot cues, boucles et mémoires dans DJSync.
-
 ## Ce que fait DJSync
 
 - **Chercher et télécharger** depuis YouTube Music, ou **importer un lien** Spotify, YouTube, SoundCloud ou
@@ -95,3 +82,16 @@ nécessaire à YouTube sont inclus. Pas à pas : **[guide d'installation](docs/I
 **Signal d'usage (depuis la 1.4.5, aucune donnée personnelle).** Une fois par jour, DJSync télécharge un tout petit fichier joint à sa release GitHub ; GitHub compte les téléchargements. Le nom du fichier dit seulement le système, si c'est la première fois et si la dernière session s'est fermée normalement. Aucun identifiant, rien de votre bibliothèque. Les compteurs des fonctions utilisées restent sur votre ordinateur et ne sont joints qu'à « Envoyer mes logs ».
 
 Historique des versions, notes techniques et contribution : voir le [README anglais](README.md).
+
+## FAQ
+
+- **Comment mettre de la musique sur une clé USB sans Rekordbox ?** DJSync écrit lui-même la bibliothèque
+  Rekordbox de la clé (`exportLibrary.db` pour les platines récentes, `export.pdb` pour les anciennes, formes
+  d'onde ANLZ), depuis une application portable qui se lance directement depuis la clé.
+- **Existe-t-il une alternative gratuite à Rekordbox pour CDJ / XDJ ?** Pour préparer une clé : oui. DJSync est
+  gratuit et libre (GPL-3.0), sans compte, sans abonnement et sans serveur.
+- **Comment mettre des sons YouTube ou SoundCloud dans Rekordbox ?** Cherchez ou collez un lien (YouTube,
+  SoundCloud, playlists Spotify ou Deezer) : DJSync télécharge, renseigne les tags, analyse (BPM, tonalité,
+  grille, cues) et ajoute les sons à la clé ou à la collection Rekordbox de l'ordinateur.
+- **Peut-on analyser BPM, tonalité et grille sans Rekordbox ?** Oui, sur l'ordinateur, et on peut corriger la
+  grille et poser hot cues, boucles et mémoires dans DJSync.

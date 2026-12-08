@@ -30,19 +30,6 @@
 
 ---
 
-## Why DJSync?
-
-- **How do I export music to a USB drive without Rekordbox?** DJSync writes the drive's Rekordbox library
-  itself (`exportLibrary.db` for recent players, `export.pdb` for older ones, ANLZ waveforms), from a
-  portable app that runs straight from the drive.
-- **Is there a free Rekordbox alternative for CDJ / XDJ?** For preparing a USB drive: yes. DJSync is free
-  and open source (GPL-3.0), with no account, no subscription and no server.
-- **How do I get YouTube or SoundCloud tracks into Rekordbox?** Search or paste a link (YouTube, SoundCloud,
-  Spotify or Deezer playlists): DJSync downloads, tags, analyses (BPM, key, beat grid, cues) and adds the
-  tracks to the drive or to the Rekordbox collection of your computer.
-- **Can I analyse BPM, key and beat grid without Rekordbox?** Yes, locally, and you can fix the grid and
-  set hot cues, loops and memories in DJSync.
-
 ## What DJSync does
 
 DJSync is a **portable** desktop app — it runs straight from the USB drive, on any Windows, macOS or
@@ -321,6 +308,19 @@ and attaches them to the release.
 - [ ] Signed executables (no Windows SmartScreen / macOS Gatekeeper warning)
 - [ ] macOS on Intel Macs; Linux as a single AppImage file
 - [ ] Public release
+
+## FAQ
+
+- **How do I export music to a USB drive without Rekordbox?** DJSync writes the drive's Rekordbox library
+  itself (`exportLibrary.db` for recent players, `export.pdb` for older ones, ANLZ waveforms), from a
+  portable app that runs straight from the drive.
+- **Is there a free Rekordbox alternative for CDJ / XDJ?** For preparing a USB drive: yes. DJSync is free
+  and open source (GPL-3.0), with no account, no subscription and no server.
+- **How do I get YouTube or SoundCloud tracks into Rekordbox?** Search or paste a link (YouTube, SoundCloud,
+  Spotify or Deezer playlists): DJSync downloads, tags, analyses (BPM, key, beat grid, cues) and adds the
+  tracks to the drive or to the Rekordbox collection of your computer.
+- **Can I analyse BPM, key and beat grid without Rekordbox?** Yes, locally, and you can fix the grid and
+  set hot cues, loops and memories in DJSync.
 
 ## Contributing
 
