@@ -81,3 +81,9 @@ Tests automatiques : `tests/test_v145.py`, `tests/test_v145_ui.py`.
 |---|---|---|---|---|
 | RDM-1 | Auteur | Navigateur | Lire le README anglais puis le français sur GitHub, de haut en bas ; cliquer sur les liens (installation, testeur, Discussions, vidéos). | Ordre : présentation, vidéos, captures, téléchargement, premiers pas, raccourcis, confidentialité, retours ; en anglais ensuite historique, feuille de route, partie développeurs ; FAQ à la fin (avant Contributing, Credits, License en anglais). Rien de faux ni de périmé ; aucun lien cassé (Discussions : une fois ouvertes). |
 | RDM-2 | Auteur | Navigateur | Captures du README (anglais puis français) et du site. | Captures de la 1.4.5 (Accueil, Bibliothèque, Grille et cues), dans la langue du README ; bibliothèque de démonstration aux artistes inventés. |
+
+### Paternité et nom (C258)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| COP-1 | Auteur | Windows + navigateur | Paramètres ▸ DJSync (anglais puis français) ; README (Licence), NOTICE.md, pied de page du site. | « Copyright © 2026 Pikkol0 » et la phrase sur le nom DJSync partout ; NOTICE.md présent à côté de LICENSE dans le dossier de l'app. |

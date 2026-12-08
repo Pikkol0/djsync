@@ -158,6 +158,14 @@ recherchés, surtout **avec de vraies platines** (CDJ / XDJ) : **[guide du teste
 
 Historique des versions, notes techniques et contribution : voir le [README anglais](README.md).
 
+## Licence
+
+Copyright (C) 2026 Pikkol0. DJSync est un logiciel libre sous [licence GPL version 3](LICENSE) : vous pouvez
+l'utiliser, l'étudier, le partager et le modifier ; une version modifiée distribuée doit rester sous GPL, avec
+son code source et cette mention de droits d'auteur. **Le nom DJSync et son logo ne sont pas couverts par la
+GPL** : une version modifiée doit porter un autre nom et dire qu'elle est tirée de DJSync (voir
+[NOTICE.md](NOTICE.md)).
+
 ## FAQ
 
 - **Comment mettre de la musique sur une clé USB sans Rekordbox ?** DJSync écrit lui-même la bibliothèque

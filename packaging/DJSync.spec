@@ -45,7 +45,7 @@ if sys.platform == "darwin":
     hidden += ["MediaPlayer"]             # 1.2.3 : touches multimédia / « À l'écoute » (pyobjc)
 hidden += ["_cffi_backend"]               # native part of cffi, used by miniaudio (player): not auto-detected
 datas += copy_metadata("yt-dlp")           # version of the built-in engine (djsync/core/engine.py)
-datas += [("../LICENSE", "."), ("../THIRD_PARTY_NOTICES.md", ".")]     # GPL-3.0 + bundled components
+datas += [("../LICENSE", "."), ("../NOTICE.md", "."), ("../THIRD_PARTY_NOTICES.md", ".")]   # GPL-3.0, C258, components
 
 # Big packages that must never end up in the exe (pulled in by optional imports of dependencies).
 EXCLUDES = [

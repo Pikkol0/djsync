@@ -1,3 +1,4 @@
+# Copyright (C) 2026 Pikkol0 - DJSync, GPL-3.0 (see LICENSE and NOTICE.md: the DJSync name is not covered by the GPL)
 """DJSync entry point:  python app.py   (or DJSync.exe once built)."""
 from djsync.ui.launcher import main
 

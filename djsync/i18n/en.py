@@ -1426,6 +1426,7 @@ STRINGS = {
     "about.install": "This installation",
     "about.card": "About",
     "settings.reports_card": "Reports and log",
+    "about.copyright": "Copyright © 2026 Pikkol0. The DJSync name and logo are not covered by the GPL: a modified version must use another name.",
     "about.credits": "DJSync is free software (GPL-3.0), made by Pikkol0. Thanks to the beta testers for their reports, and to the projects it is built on: FFmpeg, yt-dlp, Qt (PySide6), pyrekordbox, mutagen, NumPy and others listed in the third-party notices.",
     "about.github": "DJSync on GitHub",
     "about.license": "License",
