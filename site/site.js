@@ -48,16 +48,22 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
     v.addEventListener("play", function () { pl.classList.add("playing"); v.controls = true; });
   });
 
-  // ---- Onglets (captures, vidéos) : un seul panneau visible ; une vidéo cachée s'arrête
+  // ---- Onglets (captures, vidéos) : une pastille glisse sous l'onglet choisi, le panneau entre du bon côté ;
+  //      une vidéo cachée s'arrête
   document.querySelectorAll("[role=tablist]").forEach(function (list) {
-    var tabs = [].slice.call(list.querySelectorAll("[role=tab]"));
+    var tabs = [].slice.call(list.querySelectorAll("[role=tab]")), ind = document.createElement("span"), curTab = 0;
+    ind.className = "ind"; list.appendChild(ind);
+    function place() { var t = tabs[curTab]; ind.style.width = t.offsetWidth + "px"; ind.style.height = t.offsetHeight + "px"; ind.style.transform = "translate(" + t.offsetLeft + "px," + t.offsetTop + "px)"; }
     function show(t) {
-      tabs.forEach(function (x) {
-        var on = x === t, panel = $(x.getAttribute("aria-controls"));
+      var i = tabs.indexOf(t), dir = i > curTab ? "from-right" : "from-left";
+      tabs.forEach(function (x, j) {
+        var on = j === i, panel = $(x.getAttribute("aria-controls"));
         x.setAttribute("aria-selected", on ? "true" : "false"); x.tabIndex = on ? 0 : -1;
         panel.hidden = !on;
+        if (on && i !== curTab && !reduce) { panel.classList.remove("from-left", "from-right"); void panel.offsetWidth; panel.classList.add(dir); }
         if (!on) panel.querySelectorAll("video").forEach(function (v) { v.pause(); });
       });
+      curTab = i; place();
     }
     tabs.forEach(function (t, i) {
       t.addEventListener("click", function () { show(t); });
@@ -66,6 +72,9 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
         if (k) { var n = tabs[(i + k + tabs.length) % tabs.length]; show(n); n.focus(); }
       });
     });
+    if ("ResizeObserver" in window) { var ro = new ResizeObserver(place); tabs.forEach(function (t) { ro.observe(t); }); }
+    window.addEventListener("resize", place); place();
+    list.classList.add("has-ind");
   });
 
   // ---- Sommaire du guide : la rubrique lue est marquée
@@ -81,33 +90,40 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
     links.forEach(function (a) { var s = document.querySelector(a.getAttribute("href")); if (s) io.observe(s); });
   }
 
-  // ---- En-tête (ordinateur) : au défilement, la fenêtre de la visite se redresse et vient au centre en grand ;
-  //      sur téléphone, elle se redresse en entrant dans l'écran. Rien si « réduire les animations ».
-  var stageEl = $("hero-stage"), grid = $("hero-grid"), shot = document.querySelector(".hero-shot"), heroText = $("hero-text");
-  if (stageEl && shot && !reduce) {
-    var win = shot.querySelector(".window"), wide = window.matchMedia("(min-width: 1040px)");
-    var ease = function (x) { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
-    var onScroll = function () {
-      if (wide.matches) {
-        stageEl.classList.add("pin");
-        var travel = stageEl.offsetHeight - window.innerHeight, e = ease(-stageEl.getBoundingClientRect().top / Math.max(1, travel));
-        var g = grid.getBoundingClientRect(), r = shot.getBoundingClientRect();
-        var tw = Math.min(g.width, (window.innerHeight - 150) * r.width / r.height), s = tw / r.width;
-        var dx = g.left + g.width / 2 - (r.left + r.width / 2), dy = g.top + (window.innerHeight - 96) / 2 - (r.top + r.height / 2);
-        win.style.transform = "translate(" + dx * e + "px," + dy * e + "px) scale(" + (1 + (s - 1) * e) + ") rotateY(" + (-14 * (1 - e)) + "deg) rotateX(" + (5 * (1 - e)) + "deg)";
-        heroText.style.opacity = Math.max(0, 1 - e * 1.6);
-        heroText.style.transform = "translateY(" + (-50 * e) + "px)";
-        shot.classList.toggle("front", e > .02);
-      } else {
-        stageEl.classList.remove("pin");
-        var rr = shot.getBoundingClientRect(), k = ease((window.innerHeight - rr.top) / (window.innerHeight * .8));
-        win.style.transform = "rotateX(" + (14 * (1 - k)) + "deg) scale(" + (.9 + .1 * k) + ")";
-        heroText.style.opacity = ""; heroText.style.transform = "";
-      }
+  // ---- En-tête : la fenêtre de la visite bouge un peu avec le défilement (se redresse, monte légèrement),
+  //      sans jamais passer devant le reste. Rien si « réduire les animations ».
+  var shot = document.querySelector(".hero-shot");
+  if (shot && !reduce) {
+    var win = shot.querySelector(".window"), wide = window.matchMedia("(min-width: 1040px)"), ticking = false;
+    var move = function () {
+      ticking = false;
+      var r = shot.getBoundingClientRect(), vh = window.innerHeight;
+      var k = Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height)));   // 0 en bas de l'écran, 1 en haut
+      var e = Math.min(1, Math.max(0, (k - .35) / .45));
+      win.style.transform = wide.matches
+        ? "rotateY(" + (-12 * (1 - e)) + "deg) rotateX(" + (4 * (1 - e)) + "deg) translateY(" + (-24 * e) + "px)"
+        : "rotateX(" + (10 * (1 - Math.min(1, k * 2))) + "deg) scale(" + (.94 + .06 * Math.min(1, k * 2)) + ")";
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    onScroll();
+    window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(move); } }, { passive: true });
+    window.addEventListener("resize", move);
+    move();
+  }
+
+  // ---- Apparition au défilement : les blocs marqués .rise montent et apparaissent, l'un après l'autre
+  //      dans une même rangée. Sans IntersectionObserver ou avec « réduire les animations » : tout est visible.
+  if (!reduce && "IntersectionObserver" in window) {
+    document.querySelectorAll("section .kicker, section h2, section .intro").forEach(function (x) { x.classList.add("rise"); });
+    var items = [].slice.call(document.querySelectorAll(".rise"));
+    document.documentElement.classList.add("anim");
+    var ob = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var sib = [].slice.call(e.target.parentNode.children).filter(function (x) { return x.classList.contains("rise"); });
+        e.target.style.transitionDelay = Math.min(4, sib.indexOf(e.target)) * 90 + "ms";
+        e.target.classList.add("in"); ob.unobserve(e.target);
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: .12 });
+    items.forEach(function (x) { ob.observe(x); });
   }
 
   // ---- La platine : une piste de 88 mesures (125 BPM, 8A), 8 parties = 8 hot cues = 8 fonctions.
