@@ -1,4 +1,4 @@
-"""OUTIL DE DÉVELOPPEMENT : visite complète de DJSync 1.4.5 en paysage (1920 x 1080), avec voix off, pour
+"""OUTIL DE DÉVELOPPEMENT : visite complète de DJSync en paysage (1920 x 1080), avec voix off, pour
 YouTube (V01, version 3). Script et storyboard : doc « DJSync V01 — scripts et storyboards des vidéos (1.4.5) ».
 
     python tools/tour_video.py out/ [--only 0,3,7] [--fps 30] [--dry] [--assemble]
@@ -32,18 +32,26 @@ BAND = (0, 950, 1920, 130)             # ~12 % de la hauteur
 BASE = Path("/tmp/djsync_tour")
 THEME = "default"                      # violet de base
 CTA = "github.com/Pikkol0/djsync"
+SPEED = 1.0                            # v4 : débit de la voix (Kokoro af_heart), plus posé
 
 
 # ============================================================================ outils de scène
+BREATH = 1.0                           # v4 : un temps entre deux répliques, pour suivre ce qui se passe
+
+
 def say(s: vk.Studio, text: str) -> None:
-    """Réplique de la voix off : attend la fin de la précédente (0,3 s après), puis la note à cet instant. Le
-    projecteur de la réplique précédente reste allumé jusque-là."""
+    """Réplique de la voix off : attend la fin de la précédente, plus un temps (BREATH), puis la note à cet
+    instant. Le projecteur de la réplique précédente reste allumé jusque-là."""
     s.pace()
+    if s.voice_len is not None and s._voice_until > 0:
+        extra = s._voice_until - 0.3 + BREATH - s.t
+        if extra > 0:
+            s.hold(extra)
     s.unspot()
     s.say(text)
 
 
-def finish(s: vk.Studio, tail: float = 0.0) -> None:
+def finish(s: vk.Studio, tail: float = 1.0) -> None:
     s.pace()
     s.unspot()
     if tail:
@@ -290,44 +298,52 @@ def install_scenes(s: vk.Studio) -> None:
         k.pointer(p, c.x() + (1 - e) * 500, c.y() + (1 - e) * 300, 1, t - W.at("Linux", end=True) - 0.1)
 
     def a2(p: Any, t: float, W: Any) -> None:
-        t_usb = W.at("USB")
-        t_pc = W.at("computer")
-        drag = ease((t - (t_usb - 0.9)) / 0.9)
-        rs = cards(p, t, W, lambda i: 0.0, 1.0, gone=1.0)
-        key_x, key_cy = 640, 820
-        k.usb(p, key_x, key_cy, 1.0, "DEMO")
-        start = rs[0]
-        # la carte devient un fichier qui glisse sur la clé
-        f = Q(start.x() + (key_x + 40 - start.x()) * drag, start.y() + (key_cy - 200 - start.y()) * drag,
-              360 - 160 * drag, 300 - 200 * drag)
-        if t < t_usb + 0.3:
+        """Le fichier choisi glisse sur la clé (les autres cartes s'effacent d'abord)."""
+        fade = 1 - ease(t / 0.4)
+        if fade > 0:
+            p.setOpacity(fade)
+            cards(p, t, W, lambda i: 0.0, 1.0, gone=1.0)
+            p.setOpacity(1)
+        key_x, key_cy = 820, 640
+        k.usb(p, key_x, key_cy, 1.3, "DEMO")
+        drag = ease((t - (W.at("USB") - 0.9)) / 0.9)
+        start = Q(110, 300, 360, 300)
+        f = Q(start.x() + (key_x + 60 - start.x()) * drag, start.y() + (key_cy - 220 - start.y()) * drag,
+              360 - 120 * drag, 300 - 210 * drag)
+        if t < W.at("USB") + 0.2:
             k.box(p, f, ELEV, 18, border=s.accent, bw=3)
             k.logo(p, f.x() + 50, f.center().y(), 56)
-            k.text(p, f.adjusted(90, 0, 0, 0), "DJSync.exe", 26, TEXT, True)
-            k.pointer(p, f.center().x(), f.center().y(), 1, t - (t_usb - 0.9))
+            k.text(p, f.adjusted(90, 0, -8, 0), "DJSync.exe", 26, TEXT, True)
+            k.pointer(p, f.center().x(), f.center().y(), 1, t - (W.at("USB") - 0.9))
         else:
-            k.check(p, key_x + 170, key_cy - 90, 28)
-            k.text(p, Q(key_x - 60, key_cy + 60, 420, 50), "DJSync.exe on the drive", 28, TEXT, True, _center())
-        if t > t_pc - 0.6:
-            lap = Q(980, 620, 380, 280)
-            inner = k.laptop(p, lap, 1)
-            port_x = lap.x() + 14
-            ins = ease((t - (t_pc - 0.2)) / 0.7)
-            if t > t_pc + 0.6:
-                k.box(p, inner, ELEV, 4)
-                k.logo(p, inner.center().x(), inner.center().y() - 20, 80)
-                k.text(p, Q(inner.x(), inner.bottom() - 54, inner.width(), 40), "DJSync", 26, TEXT, True, _center())
-            tip = 760 + (port_x + 50 - 760) * ins
-            k.usb(p, tip, lap.y() + 220, 0.55, "", clip_x=port_x, right=True)
-        if t > W.at("Nothing") - 0.1:
-            r = Q(420, 120, 600, 80)
-            k.box(p, r, s.accent, 40)
-            k.text(p, r, "Nothing to install", 38, INK, True, _center())
+            k.check(p, key_x + 300, key_cy - 70, 32)
+            k.text(p, Q(key_x - 120, key_cy + 90, 600, 60), "DJSync.exe is on the drive", 34, TEXT, True, _center())
+
+    def a3(p: Any, t: float, W: Any) -> None:
+        """La clé se branche sur un ordinateur (seule à l'image) : la partie métal disparaît dans le port."""
+        lap = Q(320, 230, 640, 470)
+        inner = k.laptop(p, lap, 1)
+        port_x = lap.right() - 10
+        ins = ease((t - W.at("Plug")) / 0.8)
+        tip = 1400 + (port_x - 50 - 1400) * ins
+        k.usb(p, tip, lap.y() + 380, 0.9, "DEMO", clip_x=port_x)
+        if t > W.at("open") - 0.1:
+            a = ease((t - W.at("open") + 0.1) / 0.4)
+            p.setOpacity(a)
+            k.box(p, inner, ELEV, 4)
+            k.logo(p, inner.center().x(), inner.center().y() - 30, 110)
+            k.text(p, Q(inner.x(), inner.bottom() - 80, inner.width(), 60), "DJSync", 38, TEXT, True, _center())
+            p.setOpacity(1)
+        if t > W.at("nothing") - 0.1:
+            r = Q(420, 820, 600, 90)
+            k.box(p, r, s.accent, 45)
+            k.text(p, r, "Nothing to install", 40, INK, True, _center())
 
     film.plan("Download one single file from the releases page on GitHub: DJSync for Windows, macOS or Linux.", a1,
-              "", [("Windows", "pop"), ("macOS", "pop"), ("Linux", "pop")])
-    film.plan("Put it on your USB drive, or on your computer. Nothing to install.", a2, "",
-              [("USB", "pop"), ("computer", "click"), ("Nothing", "ding")])
+              "", [("Windows", "pop"), ("macOS", "pop"), ("Linux", "pop")], tail=0.8)
+    film.plan("Copy this one file onto your USB drive.", a2, "", [("USB", "pop")], tail=1.0)
+    film.plan("Plug the drive into any computer and open DJSync: there's nothing to install.", a3, "",
+              [("Plug", "click"), ("nothing", "ding")], tail=1.0)
 
 
 def ch1_install(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
@@ -458,7 +474,8 @@ def ch3_search(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     s.wait_quiet(lambda: bool(app.ctrl.jobs) and all(j.is_finished for j in app.ctrl.jobs), timeout=12)
     s.sfx("ding")
     s.hold(0.8)
-    say(s, "The High quality tab looks for better sources: lossless archives and artists' free downloads.")
+    say(s, "The High quality tab looks for better sources: MP3 320, WAV and FLAC files, from lossless archives "
+           "and artists' free downloads.")
     nav(s, app, "search", after=0.2)
     s.click(search.search_tabs.buttons["hq"], after=0.3)
     hq = app.views["hq"]
@@ -468,9 +485,27 @@ def ch3_search(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     press_enter(hq.entry)
     s.wait_quiet(lambda: len(hq.table.displayed_iids()) >= 3, timeout=8)
     s.show(hq.table, margin=20, min_w=1300, dy=0.3)
+    s.spot(hq.table)
     s.hold(1.2)
-    say(s, "Paste a YouTube, SoundCloud, Deezer, Apple Music or Spotify link, tick what you want, and download.")
+    # Soulseek, au moment où l'on parle des sources de meilleure qualité
+    sv = app.views["settings"]
+    say(s, "And if you turn it on in Settings, DJSync can also search Soulseek, a legal peer-to-peer sharing "
+           "network.")
     s.full()
+    nav(s, app, "settings", after=0.2)
+    sv.show_section("soulseek")
+    s.pump(1.0)
+    card = attempt("soulseek card", lambda: sv._card_of(sv.slsk_var)) or sv.slsk_var
+    s.until("Soulseek", offset=-0.3)
+    attempt("show", lambda: (s.show(card, margin=40, min_w=1200, dy=0.4), s.spot(card)))
+    s.hold(0.6)
+    say(s, "Not every file shared there is free to use: only download what you have the right to download.")
+    s.spot(card)
+    s.pace()
+    s.hold(0.8)
+    say(s, "Paste a link from Spotify, Apple Music, Deezer, YouTube or SoundCloud, tick what you want, and download.")
+    s.full()
+    nav(s, app, "search", after=0.2)
     s.click(app.stack.currentWidget().search_tabs.buttons["import"], after=0.3)
     imp = app.views["import"]
     s.click(imp.url, after=0.1)
@@ -533,49 +568,6 @@ def ch4_downloads(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     s.spot(app.task_strip)
     s.wait_quiet(lambda: all(j.is_finished for j in app.ctrl.jobs), timeout=30)
     tour_service.DL_STEP = 0.05
-    finish(s)
-
-
-def ch5_spotify(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
-    import tour_service
-    from PySide6.QtWidgets import QApplication
-
-    imp = app.views["import"]
-    start_on(s, app, "search")
-    app.stack.currentWidget().search_tabs.buttons["import"].click()
-    s.pump(0.4)
-    say(s, "New in 1.4.5: a public Spotify link only gives the first hundred tracks of a playlist. "
-           "DJSync tells you, and shows you the way around it.")
-    s.click(imp.url, after=0.1)
-    s.type(imp.url, tour_service.SPOTIFY_PLAYLIST, cps=45)
-    s.click(imp.go, after=0.2)
-    s.wait_quiet(lambda: len(imp.sp_table.displayed_iids()) >= 50, timeout=14)
-    s.full(now=True)
-    from PySide6.QtWidgets import QLabel
-
-    note = attempt("note", lambda: next(lb for lb in imp.findChildren(QLabel)
-                                        if lb.isVisible() and "first 100" in lb.text()))
-    s.until("tells", offset=-0.3)
-    if note is not None:
-        s.show(note, margin=60, min_w=1300, dy=0.3)
-        s.spot(note, pad=6)
-    say(s, "In the Spotify app, open the playlist, select every track with Control A, and copy them with "
-           "Control C. On a Mac, it's Command A and Command C.")
-    keys_card(s, 3.0, "In the Spotify app", "select all, then copy", [("Ctrl", "A"), ("Ctrl", "C")],
-              at=[(s.word_time("Control", 0) or s.t + 2) - s.t + 0.3, (s.word_time("Control", 1) or s.t + 4) - s.t + 0.3])
-    s.cut()
-    say(s, "Paste them into DJSync. Every track is read, with no limit.")
-    imp.url.clear()
-    QApplication.clipboard().setText(tour_service.spotify_clipboard())
-    s.click(imp.url, after=0.2, action=lambda: (imp.url.setFocus(), imp.url.paste()))
-    s.click(imp.go, after=0.2)
-    s.wait_quiet(lambda: len(imp.sp_table.displayed_iids()) >= 110, timeout=40)
-    s.sfx("ding")
-    s.hold(1.0)
-    say(s, "Then DJSync finds a match for each track, as usual, and you download what you want.")
-    s.show(imp.sp_table, margin=20, min_w=1400, dy=0.35)
-    s.spot(imp.sp_table)
-    s.hold(1.0)
     finish(s)
 
 
@@ -837,7 +829,7 @@ def ch9_diagnostic(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
         s.show(tabs, margin=30, min_w=1300, dy=0.2)
         s.spot(tabs)
     # Un son
-    say(s, "A track acting strange? One track looks at everything about it: its info, duplicates, quality, "
+    say(s, "When a track acts strange, One track looks at everything about it: its info, duplicates, quality, "
            "and the file itself.")
     s.full()
     s.click(find_button(page, "One track"), after=0.3)
@@ -848,7 +840,8 @@ def ch9_diagnostic(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     attempt("pick", lambda: s.click(page.list.viewport(), page.list.visualItemRect(page.list.item(0)), after=0.6))
     s.hold(0.4)
     # Fichiers introuvables
-    say(s, "A file moved or renamed? Missing files finds it again, and relinks it: playlists, grid and cues are kept.")
+    say(s, "If a file was moved or renamed, Missing files finds it again and relinks it: playlists, grid and cues "
+           "are kept.")
     s.click(find_button(page, "Missing files"), after=0.3)
     page = app.stack.currentWidget()
     attempt("analyse now", lambda: s.click(find_button(page, "Analyse now"), after=0.1))
@@ -860,7 +853,7 @@ def ch9_diagnostic(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     attempt("apply", lambda: s.click(page.apply_btn, after=0.4))
     close_dialogs(s)
     # Doublons
-    say(s, "The same track twice? Duplicates compares the audio, not just the title, and merges them, "
+    say(s, "When the same track is there twice, Duplicates compares the audio, not just the title, and merges them, "
            "keeping the hot cues of the version you choose.")
     s.click(find_button(page, "Duplicates"), after=0.3)
     page = app.stack.currentWidget()
@@ -869,7 +862,7 @@ def ch9_diagnostic(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     s.full(now=True)
     s.hold(2.0)
     # Qualité
-    say(s, "A low-quality file? Quality measures every file and finds a better version, with the gain shown "
+    say(s, "For low-quality files, Quality measures every file and finds a better version, with the gain shown "
            "before anything is replaced.")
     s.click(find_button(page, "Quality"), after=0.3)
     page = app.stack.currentWidget()
@@ -878,7 +871,7 @@ def ch9_diagnostic(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     s.full(now=True)
     s.hold(2.0)
     # Uniformiser
-    say(s, "Messy titles? Uniformise suggests clean titles, artists, year, genre and artwork, track by track.")
+    say(s, "For messy titles, Uniformise suggests clean titles, artists, year, genre and artwork, track by track.")
     s.click(find_button(page, "Uniformise"), after=0.4)
     page = app.stack.currentWidget()
     sb = page.scope_bar
@@ -931,9 +924,14 @@ def ch10_transfer(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     s.until("Rekordbox", offset=-0.3)
     s.show(card, margin=50)
     s.spot(card)
-    say(s, "Transfer and sync keeps the same playlists on your drive and your computer, one way or both. "
-           "You review everything first, and nothing is ever removed.")
-    s.full()
+    s.pace()
+    s.hold(0.6)
+    s.unspot()
+    s.cut()
+    sync_schema(s)
+    s.cut()
+    s.full(now=True)
+    say(s, "Pick the playlists and compare: you review everything first, and nothing is ever removed.")
     s.click(find_button(home.actions_row, "Transfer"), after=0.5)
     page = app.stack.currentWidget()
     d = page.direction
@@ -956,7 +954,7 @@ def ch10_transfer(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     s.wait_quiet(lambda: page.pages.currentWidget() is page.review_page, timeout=10)
     s.show(page.review_page, margin=20, min_w=1400, dy=0.4)
     s.hold(1.4)
-    say(s, "New in 1.4.5: a track with no analysis is analysed on arrival, so it never reaches the drive "
+    say(s, "A track with no analysis is analysed on arrival, so it never reaches the drive "
            "without a BPM. Your rating, colour, label and comment come along too.")
     s.full()
     s.click(page.apply_btn, after=0.2)
@@ -967,9 +965,54 @@ def ch10_transfer(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     finish(s)
 
 
+def sync_schema(s: vk.Studio) -> None:
+    """Le principe de Transfert et synchro, dessiné : deux bibliothèques, les playlists qui passent d'un côté
+    à l'autre, dans un sens ou dans les deux."""
+    import drawn as dw
+    from ad_video import Film, P, Q, _center
+    from drawn import BG, BORDER, ELEV, FAINT, SURFACE, TEXT
+
+    film = Film(s, ((s.W - 1440) / 2, 0, 1440, 1080), heads=False)
+    k = film.k
+    names = ("Warm-up", "Peak time", "Saturday", "Records to USB")
+
+    def draw(p: Any, t: float, W: Any) -> None:
+        both = t > W.at("both") - 0.1
+        sync = (t - W.at("same")) / 1.4
+        for side in (0, 1):
+            r = Q(70 + side * 790, 130, 510, 760)
+            k.box(p, r, SURFACE, 22, border=BORDER, bw=3)
+            if side == 0:
+                k.usb(p, r.x() + 40, r.y() + 80, 0.6, "")
+                k.text(p, Q(r.x() + 230, r.y() + 40, 270, 80), "USB drive", 34, TEXT, True)
+            else:
+                k.laptop(p, Q(r.x() + 30, r.y() + 34, 150, 100), 0.5)
+                k.text(p, Q(r.x() + 200, r.y() + 40, 300, 80), "This computer", 34, TEXT, True)
+            for i, n in enumerate(names):
+                have = (side == 0 and i < 3) or (side == 1 and i == 3) or (side == 1 and sync > 0.3 + i * 0.15) \
+                    or (side == 0 and both and i == 3)
+                rr = Q(r.x() + 30, r.y() + 190 + i * 120, r.width() - 60, 96)
+                k.box(p, rr, ELEV if have else BG, 14, border=BORDER if have else FAINT, bw=2)
+                k.text(p, rr.adjusted(26, 0, -10, 0), n, 30, TEXT if have else FAINT, have)
+        if sync > 0:
+            dirs = (0, 1) if both else (0,)
+            for d in dirs:
+                y = 470 + d * 140
+                a0, b0 = (P(600, y), P(840, y)) if d == 0 else (P(840, y), P(600, y))
+                k.arrow(p, a0, b0, s.accent, 8, 22)
+                for j in range(3):
+                    f = (max(0.0, sync) * 1.2 + j / 3) % 1.0
+                    x = a0.x() + (b0.x() - a0.x()) * f
+                    k.box(p, Q(x - 14, y - 42, 28, 22), dw.CAMELOT[(j * 4 + d) % 12], 6)
+            k.text(p, Q(560, 690, 320, 60), "one way or both" if both else "one way", 28, s.accent, True, _center())
+
+    film.plan("Transfer and sync keeps the same playlists on your drive and your computer, one way, or both ways.",
+              draw, "", [("same", "whoosh"), ("both", "pop")], tail=1.0)
+
+
 def ch11_live(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     from ad_video import Film, Q, _center
-    from drawn import GOOD, INK, TEXT, ease
+    from drawn import ELEV, GOOD, TEXT, ease
 
     home = app.views["home"]
     app.show_view("home")
@@ -995,54 +1038,53 @@ def ch11_live(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     s.spot(page.tracks)
     s.wait_quiet(lambda: page.tracks.topLevelItemCount() > 0 and "ready" in page.tracks.topLevelItem(0).text(
         page.tracks.columnCount() - 1).lower(), timeout=40)
-    say(s, "Ready in under a minute: the status says ready,")
+    say(s, "Ready in under a minute: the status says ready.")
     s.spot(page.tracks)
     s.sfx("ding")
-    s.hold(0.4)
+    s.pace()
+    s.hold(1.0)
     s.unspot()
     s.cut()
-    say(s, "and in Rekordbox, it's under rekordbox xml, DJSync Live. Refresh, and play it.")
+    say(s, "It works with Rekordbox: the track shows up there, in a DJSync Live playlist. The setup is explained "
+           "step by step in the app, and it takes two seconds.")
     film = Film(s, ((s.W - 1440) / 2, 0, 1440, 1080), heads=False)
     k = film.k
-
-    t_xml = (s.word_time("xml") or s.t + 1.5) - s.t
-    t_live = (s.word_time("Live") or s.t + 2.5) - s.t
-    t_ref = (s.word_time("Refresh") or s.t + 3.5) - s.t
+    t_pl = (s.word_time("DJSync") or s.t + 2.0) - s.t
+    t_set = (s.word_time("setup") or s.t + 4.0) - s.t
 
     def rb(p: Any, t: float) -> None:
         p.translate((s.W - 1440) / 2, 0)
         k.text(p, Q(0, 60, 1440, 90), "In Rekordbox", 64, TEXT, True, _center())
-        R = Q(170, 220, 1100, 560)
+        R = Q(170, 200, 1100, 470)
         k.box(p, R, "#1B1D22", 16, border="#3A3E48", bw=3)
         k.box(p, Q(R.x(), R.y(), R.width(), 60), "#262932", 16)
         k.text(p, Q(R.x() + 24, R.y(), 600, 60), "Rekordbox", 28, TEXT, True)
-        steps = [("▾ rekordbox xml", t_xml - 0.2), ("DJSync Live", t_live - 0.2), ("Refresh", t_ref - 0.2)]
-        for i, (name, at) in enumerate(steps[:2]):
-            a = ease((t - at) / 0.3)
-            p.setOpacity(a)
-            r = Q(R.x() + 30 + i * 30, R.y() + 90 + i * 60, 340, 52)
-            if i == 1:
-                k.box(p, r, s.accent, 8, alpha=90)
-            k.text(p, r.adjusted(14, 0, 0, 0), name, 26, TEXT, i == 1)
-            p.setOpacity(1)
-        a = ease((t - t_ref + 0.2) / 0.3)
+        a = ease((t - t_pl + 0.2) / 0.4)
         p.setOpacity(a)
-        b = Q(R.right() - 210, R.y() + 76, 180, 50)
-        k.box(p, b, s.accent, 10)
-        k.text(p, b, "Refresh", 24, INK, True, _center())
-        row = Q(R.x() + 420, R.y() + 160, R.width() - 450, 64)
+        r = Q(R.x() + 30, R.y() + 100, 330, 56)
+        k.box(p, r, s.accent, 8, alpha=90)
+        k.text(p, r.adjusted(16, 0, 0, 0), "DJSync Live", 28, TEXT, True)
+        row = Q(R.x() + 400, R.y() + 100, R.width() - 430, 64)
         k.box(p, row, "#22252C", 10, border=GOOD, bw=3)
         k.text(p, row.adjusted(20, 0, 0, 0), "Moonwalk Disco  ·  Disco Pilots  ·  124 BPM", 26, TEXT, True)
         p.setOpacity(1)
+        b = ease((t - t_set + 0.2) / 0.4)
+        if b > 0:
+            p.setOpacity(b)
+            r2 = Q(370, 730, 700, 96)
+            k.box(p, r2, ELEV, 48, border=GOOD, bw=3)
+            k.text(p, r2, "Set up once  ·  2 seconds", 40, GOOD, True, _center())
+            p.setOpacity(1)
 
-    s.scene(max(0.5, s._voice_until - s.t - 0.3), rb)
+    s.scene(max(0.5, s._voice_until - s.t + 0.8), rb)
     s.cut()
     s.full(now=True)
     say(s, "Nothing is written to Rekordbox's library during the live. After the set, close Rekordbox and press "
            "End the live: DJSync files the tracks in your collection, without duplicates.")
-    s.show(page.finish_btn, margin=80, min_w=1000, dy=0.6)
+    s.full()
+    s.until("close", offset=-0.2)
     s.spot(page.finish_btn, pad=6)
-    s.hold(2.6)
+    s.until("End", offset=-0.2)
     s.unspot()
     s.click(page.finish_btn, after=0.4)
     for d in s.visible_dialogs():
@@ -1111,59 +1153,29 @@ def _center_of(s: vk.Studio, w: Any) -> Tuple[float, float]:
 
 
 def ch13_settings(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
-    """Nouveau (v3) : les réglages qu'on personnalise."""
+    """Un simple tour des menus des réglages : chaque rubrique est cliquée quand elle est nommée."""
     sv = app.views["settings"]
     start_on(s, app, "settings")
-
-    def section(i: int) -> None:
-        it = sv.sections.item(i)
-        s.click(sv.sections.viewport(), sv.sections.visualItemRect(it), after=0.4)
-
-    def card(w: Any) -> Any:
-        return attempt("card", lambda: sv._card_of(w)) or w
-
-    say(s, "Settings is where you make DJSync yours. In General: the language, a ready-made theme, the zoom, "
-           "and light mode for older laptops.")
-    section(0)
-    tiles = sv.theme_tiles
-    if isinstance(tiles, dict):
-        tiles = list(tiles.values())[0].parentWidget()
-    for word, w in (("language", sv.lang_menu), ("theme", tiles), ("zoom", sv.zoom_val),
-                    ("light", sv.light_menu)):
-        s.until(word, offset=-0.3)
-        attempt("spot", lambda w=w: (s.show(w, margin=60, min_w=1200, dy=0.4), s.spot(w, pad=8)))
-    s.full()
-    say(s, "In Download: the audio format and quality, and the sources DJSync searches.")
-    section(2)
-    c = card(sv.format_menu)
-    attempt("format", lambda: (s.show(c, margin=30, min_w=1200, dy=0.4), s.spot(c)))
-    say(s, "In Analysis: what is computed after a download, the beat grid of tracks whose tempo changes, "
-           "and the same volume for every track.")
-    s.full()
-    section(3)
-    say(s, "And in Storage, your backups: how many are kept, and where.")
-    section(5)
-    c = card(sv.points_btn)
-    attempt("backups", lambda: (s.show(c, margin=30, min_w=1200, dy=0.4), s.spot(c)))
-    finish(s)
-    s.full()
-
-
-def ch14_soulseek(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
-    """Nouveau (v3), prudent."""
-    sv = app.views["settings"]
-    start_on(s, app, "settings")
-    sv.show_section("soulseek")                    # section Download, défilée jusqu'à la carte Soulseek
-    s.pump(1.0)
-    c = attempt("card", lambda: sv._card_of(sv.slsk_var)) or sv.slsk_var
-    say(s, "Soulseek is a legal peer-to-peer sharing network. If you turn it on here, DJSync can also look "
-           "there for better quality versions.")
-    attempt("show", lambda: (s.show(c, margin=40, min_w=1200, dy=0.4), s.spot(c)))
-    s.hold(2.0)
-    say(s, "Not every file shared there is free to use: only download what you have the right to download.")
+    names = [sv.sections.item(i).text().strip() for i in range(sv.sections.count())]
+    say(s, "Settings groups everything you can change, topic by topic, in the list on the left.")
+    s.show(sv.sections, margin=30, min_w=1100, dy=0.4)
+    s.spot(sv.sections, pad=6)
+    s.pace()
     s.hold(0.6)
-    s.unspot()
+    say(s, "General for the look and the language, Libraries, Download, Analysis, Accessibility, and Backups "
+           "and space.")
     s.full()
+    for word in ("General", "Libraries", "Download", "Analysis", "Accessibility", "Backups"):
+        idx = next((k for k, n in enumerate(names) if n.lower().startswith(word.lower()[:6])), None)
+        if idx is None:
+            print(f"  [tour] skipped: section {word}", flush=True)
+            continue
+        s.until(word, offset=-0.25)
+        r = sv.sections.visualItemRect(sv.sections.item(idx))
+        s.click(sv.sections.viewport(), r, after=0.1)
+        s.spot(sv.sections.viewport(), r, pad=4)
+    s.pace()
+    s.hold(1.2)
     finish(s)
 
 
@@ -1185,7 +1197,6 @@ CHAPTERS: List[Tuple[str, Callable[..., None], bool]] = [
     ("Home and navigation", ch2_home, False),
     ("Search and download", ch3_search, False),
     ("Downloads", ch4_downloads, False),
-    ("Spotify playlists over 100 tracks", ch5_spotify, False),
     ("Analysis", ch6_analysis, False),
     ("Library", ch7_library, False),
     ("Grid & cues", ch8_grid, False),
@@ -1194,7 +1205,6 @@ CHAPTERS: List[Tuple[str, Callable[..., None], bool]] = [
     ("Live mode", ch11_live, False),
     ("Backups and Ready for the set", ch12_backups, False),
     ("Settings", ch13_settings, False),
-    ("Soulseek", ch14_soulseek, False),
     ("Outro", ch15_outro, False),
 ]
 
@@ -1219,12 +1229,13 @@ def shoot(i: int, out: Path, fps: int, dry: bool) -> Path:
     import tour_demo
     import tour_voice
 
+    tour_voice.SPEED = SPEED
     title, fn, fresh = CHAPTERS[i]
     vk.install_menu_patch()
     app, ctx = tour_demo.build_app(BASE, APP, zoom=120, theme=THEME, fresh=fresh)
     path = out / f"ch{i:02d}.mp4"
     s = vk.Studio(app, str(path), fps, ctx["accent"], CANVAS, DISPLAY, APP, portrait=False, dry=dry,
-                  voice_len=tour_voice.voice_len, band=BAND, band_font=40, band_rows=2,
+                  voice_len=tour_voice.voice_len, band=BAND, band_font=52, band_rows=1,
                   scene_box=(0, 0, DISPLAY[2], DISPLAY[3]), words=tour_voice.word_times)
     s.pump(4 if not fresh else 1.5)
     attempt("prepare", lambda: prepare_chapter(i, ctx, app))
@@ -1245,6 +1256,7 @@ def assemble(out: Path, fps: int) -> Path:
     """Chapitres bout à bout (copie sans réencodage), répliques recalées, puis voix + musique + bruitages."""
     import tour_voice
 
+    tour_voice.SPEED = SPEED
     parts = sorted(out.glob("ch[0-9][0-9].mp4"))
     listing = out / "list.txt"
     listing.write_text("".join(f"file '{p.name}'\n" for p in parts))

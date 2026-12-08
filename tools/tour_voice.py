@@ -23,6 +23,9 @@ import numpy as np
 SR = 24000
 CACHE = Path.home() / ".cache" / "djsync_voice"
 VOICE, SPEED = "af_heart", 1.08
+# 1.4.5 (V01 v4) : moteur de la voix. « kokoro » (hors ligne) ou « edge » (voix neuronales Microsoft Edge, en
+# ligne, horodatage exact de chaque mot ; VOICE = « en-US-AndrewNeural »…, SPEED = débit, 1.0 = normal)
+ENGINE = "kokoro"
 RELEASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 _kokoro: Any = None
 
@@ -44,9 +47,12 @@ def line(text: str) -> Tuple[Path, float]:
     """Réplique synthétisée (wav mono 24 kHz, silences coupés) et sa durée."""
     import soundfile as sf
 
-    h = hashlib.md5(f"{VOICE}|{SPEED}|{text}".encode()).hexdigest()[:16]
+    h = hashlib.md5(f"{ENGINE}|{VOICE}|{SPEED}|{text}".encode()).hexdigest()[:16] if ENGINE != "kokoro" else \
+        hashlib.md5(f"{VOICE}|{SPEED}|{text}".encode()).hexdigest()[:16]
     path = CACHE / "lines" / f"{h}.wav"
-    if not path.is_file():
+    if not path.is_file() and ENGINE == "edge":
+        _edge_line(text, path)
+    elif not path.is_file():
         path.parent.mkdir(parents=True, exist_ok=True)
         a, _sr = _model().create(text, voice=VOICE, speed=SPEED, lang="en-us")
         nz = np.where(np.abs(a) > 0.01)[0]
@@ -59,6 +65,63 @@ def line(text: str) -> Tuple[Path, float]:
 
 def voice_len(key: str, text: str) -> float:
     return line(text)[1]
+
+
+def _edge_line(text: str, path: Path) -> None:
+    """Voix Edge : audio et instants des mots (WordBoundary), silences de début et de fin coupés ; les mots
+    sont gardés dans <réplique>.words.json, recalés sur les mots du texte."""
+    import asyncio
+
+    import os
+
+    import certifi
+    import soundfile as sf
+
+    bundle = os.environ.get("DJSYNC_CA_BUNDLE") or os.environ.get("SSL_CERT_FILE")
+    if bundle and Path(bundle).is_file():             # proxy d'entreprise : son certificat (lu à l'import d'edge_tts)
+        certifi.where = lambda: bundle
+    import edge_tts
+    rate = f"{int(round((SPEED - 1) * 100)):+d}%"
+    mp3, marks = bytearray(), []
+
+    async def run() -> None:
+        com = edge_tts.Communicate(text, VOICE, rate=rate, boundary="WordBoundary")
+        async for ch in com.stream():
+            if ch["type"] == "audio":
+                mp3.extend(ch["data"])
+            elif ch["type"] == "WordBoundary":
+                marks.append((ch["text"], ch["offset"] / 1e7, (ch["offset"] + ch["duration"]) / 1e7))
+
+    asyncio.run(run())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    raw = path.with_suffix(".mp3")
+    raw.write_bytes(bytes(mp3))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-ac", "1", "-ar", str(SR), str(path)], check=True)
+    raw.unlink()
+    a, _sr = sf.read(str(path), dtype="float32")
+    nz = np.where(np.abs(a) > 0.01)[0]
+    lead = max(nz[0] - 200, 0) if nz.size else 0
+    if nz.size:
+        a = a[lead:nz[-1] + 500]
+    sf.write(str(path), a, SR)
+    shift = lead / SR
+    words = text.split()
+    out: List[Tuple[str, float, float]] = []
+    j = 0
+    for w in words:                                   # un mot du texte = un ou plusieurs repères Edge
+        clean = "".join(c for c in w if c.isalnum()).lower()
+        if j >= len(marks):
+            break
+        s0, e0 = marks[j][1], marks[j][2]
+        got = "".join(c for c in marks[j][0] if c.isalnum()).lower()
+        j += 1
+        while j < len(marks) and len(got) < len(clean) and clean.startswith(got):
+            got += "".join(c for c in marks[j][0] if c.isalnum()).lower()
+            e0 = marks[j][2]
+            j += 1
+        out.append((w, round(max(0.0, s0 - shift), 3), round(max(0.0, e0 - shift), 3)))
+    if len(out) == len(words):
+        path.with_suffix(".words.json").write_text(json.dumps(out), encoding="utf-8")
 
 
 # ============================================================================ horodatage des mots (V01 v3)

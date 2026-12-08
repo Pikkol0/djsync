@@ -67,7 +67,7 @@ Interface en anglais par défaut, traduction française complète (Paramètres �
 
 ## Vidéos
 
-| Visite complète, page par page (7 min 11, 1080p, sous-titres) | Courte : DJSync en une minute (1 min 08, verticale) |
+| Visite complète, page par page (7 min 41, 1080p, sous-titres) | Courte : DJSync en moins de deux minutes (1 min 44, verticale) |
 |---|---|
 | [![Visite de DJSync en vidéo](docs/videos/djsync-tour.jpg)](docs/videos/djsync-tour.mp4) | [![Vidéo courte de DJSync](docs/videos/djsync-short.jpg)](docs/videos/djsync-short.mp4) |
 

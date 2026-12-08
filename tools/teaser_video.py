@@ -39,7 +39,7 @@ def main() -> int:
     silent = args.out / "djsync-ad-video.mp4"
     canvas = (1080, 1920)
     s = vk.Studio(holder, str(silent), args.fps, ACCENT, canvas, (0, 0, *canvas), canvas, portrait=True,
-                  voice_len=tour_voice.voice_len, band=ad_video.PORTRAIT_BAND, band_font=56, band_rows=3,
+                  voice_len=tour_voice.voice_len, band=ad_video.PORTRAIT_BAND, band_font=68, band_rows=1,
                   words=tour_voice.word_times)
     try:
         ad_video.run_ad(s)
