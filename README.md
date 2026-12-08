@@ -91,9 +91,13 @@ Regenerate them with `python tools/tour_video.py out/` and `python tools/teaser_
 
 ## Screenshots
 
-| Library | Beat grid editor |
+| Home | Library |
 |---|---|
-| ![DJSync library: playlists on the left, tracks with key, BPM and source, built-in player with waveform](docs/captures/library.png) | ![DJSync beat grid editor: Rekordbox-style waveform, downbeats, hot cue pads A–H and loops](docs/captures/grid.png) |
+| ![DJSync Home: the USB drive and the computer's Rekordbox collection, shortcuts to download, analyse, prepare a drive, uniformise, transfer and live mode](docs/captures/home.png) | ![DJSync library: playlists on the left, tracks with BPM and key, built-in player with waveform](docs/captures/library.png) |
+
+| Grid & cues |
+|---|
+| ![DJSync Grid & cues: waveform with the beat grid, tempo passages of a live track, grid and passage tools](docs/captures/grid.png) |
 
 ## Download
 
@@ -297,6 +301,7 @@ python -m pytest -q                 # everything, UI included (Qt "offscreen": n
 Tests use neither the network nor a real drive: generated Rekordbox database, synthetic tracks.
 A test also checks that no French text is hard-coded outside the translation file.
 Screenshot tool (no display needed): `python tools/ui_screenshots.py shots --sizes 860x560,1280x800 --lang en --dialogs`.
+README and website screenshots (demo library, English and French): `python tools/readme_screenshots.py`.
 
 ## Technical notes (French)
 - [Audio analysis, artwork, date added](docs/analyse_audio.md) — calibration on a real drive
