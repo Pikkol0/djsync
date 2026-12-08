@@ -25,10 +25,6 @@
   <img alt="Systèmes" src="https://img.shields.io/badge/syst%C3%A8mes-Windows%20%7C%20macOS%20%7C%20Linux-555">
 </p>
 
-<p align="center"><sub>
-  Un grand merci à Tazyh pour son aide aux tests.
-</sub></p>
-
 ---
 
 ## Pourquoi DJSync ?
@@ -97,3 +93,5 @@ nécessaire à YouTube sont inclus. Pas à pas : **[guide d'installation](docs/I
 **Signal d'usage (depuis la 1.4.5, aucune donnée personnelle).** Une fois par jour, DJSync télécharge un tout petit fichier joint à sa release GitHub ; GitHub compte les téléchargements. Le nom du fichier dit seulement le système, si c'est la première fois et si la dernière session s'est fermée normalement. Aucun identifiant, rien de votre bibliothèque. Les compteurs des fonctions utilisées restent sur votre ordinateur et ne sont joints qu'à « Envoyer mes logs ».
 
 Historique des versions, notes techniques et contribution : voir le [README anglais](README.md).
+
+<sub>Merci à Tazyh pour son aide aux tests.</sub>

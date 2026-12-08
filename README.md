@@ -26,11 +26,6 @@
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-555">
 </p>
 
-<p align="center"><sub>
-  A huge thank you to Tazyh for helping with testing.<br>
-  <i>Un grand merci à Tazyh pour son aide aux tests.</i>
-</sub></p>
-
 ---
 
 ## Why DJSync?
@@ -336,6 +331,7 @@ Bug reports, deck tests, ideas and pull requests are welcome: see [CONTRIBUTING.
   [Deep Symmetry / crate-digger](https://djl-analysis.deepsymmetry.org/) for the Rekordbox formats.
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp), [ytmusicapi](https://github.com/sigma67/ytmusicapi),
   [Qt for Python (PySide6)](https://doc.qt.io/qtforpython-6/), [SQLCipher](https://www.zetetic.net/sqlcipher/).
+- Thanks to Tazyh for help with testing.
 
 ## License
 DJSync is free software under the [GNU General Public License v3.0](LICENSE): you can use, study,
