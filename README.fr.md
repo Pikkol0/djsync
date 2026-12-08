@@ -91,9 +91,13 @@ artistes inventés.
 
 ## Captures
 
-| Bibliothèque | Grille et cues |
+| Accueil | Bibliothèque |
 |---|---|
-| ![Bibliothèque de DJSync : playlists à gauche, sons avec tonalité, BPM et source, lecteur intégré avec forme d'onde](docs/captures/library.png) | ![Éditeur de grille de DJSync : forme d'onde façon Rekordbox, premiers temps, pads de hot cues A à H et boucles](docs/captures/grid.png) |
+| ![Accueil de DJSync : la clé USB et la collection Rekordbox de l'ordinateur, raccourcis pour télécharger, analyser, préparer une clé, uniformiser, transférer et mode live](docs/captures/home-fr.png) | ![Bibliothèque de DJSync : playlists à gauche, sons avec BPM et tonalité, lecteur intégré avec forme d'onde](docs/captures/library-fr.png) |
+
+| Grille et cues |
+|---|
+| ![Grille et cues de DJSync : forme d'onde avec la grille, passages de tempo d'un son live, outils de grille et de passages](docs/captures/grid-fr.png) |
 
 ## Télécharger
 
