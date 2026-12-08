@@ -79,7 +79,7 @@ def main(tag: str) -> int:
         sys.path.insert(0, str(ROOT))
         from djsync.credits import thanks_text
 
-        thanks = f"\n\n🙏 {thanks_text('en')}"
+        thanks = f"\n\n<sub>{thanks_text('en')}</sub>"             # 1.4.5 : discret, sans emoji
     except Exception:  # noqa: BLE001 - les notes partent quand même
         pass
     print(f"**{title} {wanted}**\n\n## What's new\n{changes}{thanks}\n\n{INSTALL}")

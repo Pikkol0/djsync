@@ -74,3 +74,9 @@ Tests automatiques : `tests/test_v145.py`, `tests/test_v145_ui.py`.
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
 | MER-1 | Auteur | Windows + navigateur | README anglais et français sur GitHub ; dans l'app : écran d'accueil du premier lancement, page Retours, Paramètres ▸ DJSync. | README : toujours en haut, sous les badges, une seule ligne en petit, sans emoji. App : rien à l'accueil ni dans Retours ; dans Paramètres ▸ DJSync, une ligne en gris clair, sans emoji. |
+
+### README remanié
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| RDM-1 | Auteur | Navigateur | Lire le README anglais puis le français sur GitHub, de haut en bas ; cliquer sur les liens (installation, testeur, Discussions, vidéos). | Ordre : présentation, vidéos, captures, téléchargement, premiers pas, raccourcis, confidentialité, retours ; en anglais ensuite historique, feuille de route, partie développeurs ; FAQ à la fin (avant Contributing, Credits, License en anglais). Rien de faux ni de périmé ; aucun lien cassé (Discussions : une fois ouvertes). |

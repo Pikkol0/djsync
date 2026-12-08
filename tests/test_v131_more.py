@@ -57,6 +57,25 @@ def test_thanks_in_one_place():
     assert "🙏" not in readme and "🙏" not in readme_fr
 
 
+def test_readme_order_user_first_faq_last():
+    """1.4.5 : README : infos utiles d'abord, FAQ à la fin (avant Contributing / Credits / License)."""
+    from pathlib import Path
+
+    root = Path(__file__).parent.parent
+    for name, first, before in (("README.md", ["## What DJSync does", "## Download", "## First steps", "## Privacy",
+                                               "## Version history", "## For developers", "## FAQ"], "## Contributing"),
+                                ("README.fr.md", ["## Ce que fait DJSync", "## Télécharger", "## Premiers pas",
+                                                  "## Confidentialité", "## FAQ"], None)):
+        text = (root / name).read_text(encoding="utf-8")
+        pos = [text.index(h) for h in first]
+        assert pos == sorted(pos), name
+        if before:
+            assert text.index("## FAQ") < text.index(before)
+        else:
+            assert text.rstrip().rfind("\n## ") == text.index("## FAQ") - 1
+    assert "### Français" not in (root / "README.md").read_text(encoding="utf-8")   # les étapes FR vont au README FR
+
+
 def test_thanks_only_in_settings():
     """1.4.5 : remerciements discrets : seulement dans Paramètres ▸ DJSync, en petit, sans emoji."""
     from pathlib import Path
