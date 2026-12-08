@@ -272,9 +272,9 @@ def test_c165_no_card_repeats_its_section_title(demo):  # noqa: F811
 def test_c157_readme_site_and_pages_workflow():
     readme = (ROOT / "README.md").read_text("utf-8")
     assert "free Rekordbox USB export for Pioneer CDJs, without Rekordbox" in readme
-    assert "## Why DJSync?" in readme and "README.fr.md" in readme and "1.4.0-rc.5" in readme
+    assert "## FAQ" in readme and readme.index("## FAQ") > readme.index("## Roadmap") and "README.fr.md" in readme and "1.4.0-rc.5" in readme
     fr_readme = (ROOT / "README.fr.md").read_text("utf-8")
-    assert "Pourquoi DJSync" in fr_readme and "README.md" in fr_readme
+    assert fr_readme.rstrip().rfind("## FAQ") > fr_readme.index("## Télécharger") and "README.md" in fr_readme
     page = (ROOT / "site" / "index.html").read_text("utf-8")
     assert "<title>DJSync" in page and 'property="og:image"' in page
     for name in ("logo.png", "og.png", "library.png"):

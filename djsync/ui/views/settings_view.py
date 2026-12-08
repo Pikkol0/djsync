@@ -849,6 +849,9 @@ class SettingsView(View):
         card.addLayout(row)
         card = self._card(t("about.card"), "info", key="about")
         card.addWidget(label(t("about.credits"), "dim", wrap=True))
+        copyright_lbl = label(t("about.copyright"), "faint", wrap=True)           # 1.4.5 (C258)
+        copyright_lbl.setObjectName("about_copyright")
+        card.addWidget(copyright_lbl)
         # 1.3.1 (C55) : remerciements
         from ...credits import thanks_text
         from ...i18n import get_language
