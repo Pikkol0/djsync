@@ -203,7 +203,7 @@ h3 { font-weight: 750; font-stretch: 110%; font-size: 1.16rem; line-height: 1.2;
 .pad[aria-pressed="true"]::after { background: #120d1a; opacity: .35; }
 
 /* ---------------------------------------------------------------- onglets (captures, vidéos) */
-.tabs { display: flex; gap: 6px; margin: 0 0 18px; overflow-x: auto; scrollbar-width: none; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
 .tabs::-webkit-scrollbar { display: none; }
 .tabs button { flex: none; cursor: pointer; color: var(--dim); padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--tile); font-size: .95rem; }
 .tabs button[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 700; }
