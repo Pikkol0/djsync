@@ -115,14 +115,19 @@
       </div>
       <div class="hero-shot">
         <div class="window">
-          <div class="chrome"><i></i><i></i><i></i><span><span class="en">DJSync, the full tour</span><span class="fr" lang="fr">DJSync, la visite complète</span></span></div>
-          <div class="player">
-            <video playsinline preload="none" poster="clips/tour-poster.jpg" width="1280" height="720">
-              <source src="videos/djsync-tour.mp4" type="video/mp4">
-            </video>
-            <button class="cover" type="button" aria-label="Play the tour / Lire la visite">
+          <div class="chrome"><i></i><i></i><i></i>
+            <div class="seg" id="hero-seg" role="group" aria-label="Video / Vidéo">
+              <button type="button" aria-pressed="true" data-src="videos/djsync-short.mp4" data-poster="clips/short-poster.jpg" data-v="short"><span class="en">Short, 1:44</span><span class="fr" lang="fr">Courte, 1:44</span></button>
+              <button type="button" aria-pressed="false" data-src="videos/djsync-tour.mp4" data-poster="clips/tour-poster.jpg" data-v="tour"><span class="en">Full tour, 7:41</span><span class="fr" lang="fr">Visite, 7:41</span></button>
+            </div>
+          </div>
+          <div class="player" id="hero-player" data-v="short">
+            <video playsinline preload="none" poster="clips/short-poster.jpg" width="1280" height="720" src="videos/djsync-short.mp4"></video>
+            <button class="cover" type="button" aria-label="Play / Lire">
               <span class="round"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>
-              <span class="label"><span class="en">Watch the full tour</span><span class="fr" lang="fr">Regarder la visite complète</span>
+              <span class="label v-short"><span class="en">DJSync in under two minutes</span><span class="fr" lang="fr">DJSync en moins de deux minutes</span>
+                <small><span class="en">1 min 44, English voice with subtitles</span><span class="fr" lang="fr">1 min 44, voix anglaise sous-titrée</span></small></span>
+              <span class="label v-tour"><span class="en">Watch the full tour</span><span class="fr" lang="fr">Regarder la visite complète</span>
                 <small><span class="en">7 min 41, every page, English voice with subtitles</span><span class="fr" lang="fr">7 min 41, toutes les pages, voix anglaise sous-titrée</span></small></span>
             </button>
           </div>
