@@ -277,7 +277,12 @@ def test_c157_readme_site_and_pages_workflow():
     assert fr_readme.rstrip().rfind("## FAQ") > fr_readme.index("## Télécharger") and "README.md" in fr_readme
     page = (ROOT / "site" / "index.html").read_text("utf-8")
     assert "<title>DJSync" in page and 'property="og:image"' in page
-    for name in ("logo.png", "og.png", "library.png"):
+    for name in ("logo.png", "og.png", "fonts/archivo.woff2", "fonts/OFL.txt"):
         assert (ROOT / "site" / name).is_file()
     wf = (ROOT / ".github" / "workflows" / "pages.yml").read_text("utf-8")
-    assert "actions/deploy-pages@" in wf and "path: site" in wf
+    assert "actions/deploy-pages@" in wf and "path: _site" in wf
+    # Refonte 1.4.5 : captures et vidéos prises dans docs/ au build ; chaque fichier cité par la page existe.
+    assert "cp -r docs/captures docs/videos _site/" in wf
+    import re
+    for ref in set(re.findall(r'(?:src|poster)="((?:captures|videos)/[^"]+)"', page)):
+        assert (ROOT / "docs" / ref).is_file(), ref
