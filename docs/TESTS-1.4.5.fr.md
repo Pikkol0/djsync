@@ -54,3 +54,23 @@ Tests automatiques : `tests/test_v145.py`, `tests/test_v145_ui.py`.
 |---|---|---|---|---|
 | RET-1 | Tous | Windows | Retours ▸ Écrire un message : « Mon expérience », un texte, Envoyer. | « Message envoyé. Merci ! » ; mail « [DJSync …] Message (experience): … » sans journal joint. |
 | RET-2 | Tous | Windows | Envoyer sans texte. | « Écrivez d'abord un message. », rien n'est envoyé. |
+
+## rc.2
+
+### Libellé « Ready for the set? » (C256)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| SET-1 | Tous | Windows | Interface en anglais : Accueil (sous-titre de « Prepare a drive »), carte de la clé, panneau des tâches, rapport. | « Ready for the set? » partout, plus aucun « gig » ; en français, « Prêt pour le set ? » inchangé. |
+
+### Boutons de téléchargement du README (C257)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| DLB-1 | Auteur | Navigateur | Page du dépôt sur GitHub (README anglais), puis README français : regarder les trois boutons sous le titre et cliquer sur chacun. | Trois boutons violets « Download for / Télécharger pour » avec le logo du système (Windows compris) ; chaque clic télécharge directement le fichier de la dernière stable (DJSync.exe, DJSync-macOS.dmg, DJSync-Linux-x86_64.tar.gz), sans passer par la page des versions. |
+
+### Remerciements plus discrets
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| MER-1 | Auteur | Windows + navigateur | README anglais et français sur GitHub ; dans l'app : écran d'accueil du premier lancement, page Retours, Paramètres ▸ DJSync. | README : toujours en haut, sous les badges, une seule ligne en petit, sans emoji. App : rien à l'accueil ni dans Retours ; dans Paramètres ▸ DJSync, une ligne en gris clair, sans emoji. |

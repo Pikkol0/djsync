@@ -58,7 +58,7 @@ Then: DJSync recognises the drive it runs from and opens it automatically.
 - DJSync **backs up the drive's library** (`DJSync_Backups` folder): the original state (before DJSync)
   is kept forever, plus your manual backups, those from the start of the year, month and week, and the
   last 5. *Settings* ▸ *Drive backups* ▸ **Backups and restore**: go back to one in one click, or create
-  one ("Before the gig"). Still keep a copy of your drive.
+  one ("Before the set"). Still keep a copy of your drive.
 - **Quit DJSync before unplugging the drive** it runs from.
 - Running from a drive, DJSync **asks first** before opening a computer's Rekordbox library.
 - **Without internet**, DJSync still works: playlists, player, analysis, beat grid, duplicates, copying

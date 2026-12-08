@@ -1,4 +1,4 @@
-"""1.4.5 : B137 (transfert : infos et analyse), C252–C255, C243–C246, C249, C250, C251."""
+"""1.4.5 : B137 (transfert : infos et analyse), C252–C255, C243–C246, C249, C250, C251, C256."""
 from __future__ import annotations
 
 import pytest
@@ -123,3 +123,14 @@ def test_b137_existing_values_at_arrival_are_kept(usb_lib, local):  # noqa: F811
     local.set_track_extras(b.content_id, rating=5, color=6)
     out = _copy_info(usb_lib, local, usb_lib.get_track(a.content_id), local.get_track(b.content_id))
     assert (out.rating, out.color) == (5, 6)
+
+
+# ------------------------------------------------------------------ C256 : « Ready for the set? »
+def test_c256_ready_for_the_set_wording():
+    from djsync.i18n import en, fr
+    for key in ("set.button", "set.title", "home.act_prepare_sub", "task.set_check"):
+        assert en.STRINGS[key] == "Ready for the set?"
+        assert fr.STRINGS[key] == "Prêt pour le set ?"
+    assert "ready for the set?" in en.STRINGS["set.report_title"]
+    assert "Ready for the set?" in en.STRINGS["tour.drive"]
+    assert not [k for k, v in en.STRINGS.items() if " gig" in v.lower()]

@@ -46,11 +46,27 @@ def test_thanks_in_one_place():
     from djsync.credits import THANKS, thanks_text
 
     assert THANKS == ["Tazyh"]                                  # 1.3.2-rc.2 (C119)
-    assert thanks_text("en") == "A huge thank you to Tazyh for helping with testing."
-    assert thanks_text("fr") == "Un grand merci à Tazyh pour son aide aux tests."
-    readme = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
-    head = readme[:readme.index("---")]                       # tout en haut, avant la présentation
-    assert thanks_text("en") in head and thanks_text("fr") in head
+    assert thanks_text("en") == "Thanks to Tazyh for help with testing."      # 1.4.5 : plus discret
+    assert thanks_text("fr") == "Merci à Tazyh pour son aide aux tests."
+    root = Path(__file__).parent.parent
+    readme, readme_fr = ((root / f).read_text(encoding="utf-8") for f in ("README.md", "README.fr.md"))
+    head, head_fr = readme[:readme.index("---")], readme_fr[:readme_fr.index("---")]
+    assert "<sub>Thanks to Tazyh for help with testing" in head          # en haut, en petit
+    assert "<sub>Merci à Tazyh pour son aide aux tests" in head_fr
+    assert readme.count("Tazyh") == 2 and readme_fr.count("Tazyh") == 1
+    assert "🙏" not in readme and "🙏" not in readme_fr
+
+
+def test_thanks_only_in_settings():
+    """1.4.5 : remerciements discrets : seulement dans Paramètres ▸ DJSync, en petit, sans emoji."""
+    from pathlib import Path
+
+    ui = Path(__file__).parent.parent / "djsync" / "ui"
+    assert "thanks_text" not in (ui / "welcome.py").read_text(encoding="utf-8")
+    assert "thanks_text" not in (ui / "views" / "feedback_view.py").read_text(encoding="utf-8")
+    settings = (ui / "views" / "settings_view.py").read_text(encoding="utf-8")
+    assert 'label(thanks_text(get_language()), "faint"' in settings
+    assert not any("🙏" in (p.read_text(encoding="utf-8")) for p in ui.rglob("*.py"))
 
 
 # ------------------------------------------------------------------ C61
