@@ -130,6 +130,9 @@ h1 .line2 { display: block; color: transparent; -webkit-text-stroke: 1.5px var(-
 .player .cover .label small { display: block; font-weight: 400; color: #cfc8dc; font-size: .86rem; }
 .player.playing .cover { display: none; }
 .player video { object-fit: contain; }
+.window.portrait { width: fit-content; max-width: 100%; margin: 0 auto; }
+.window.portrait .player video { aspect-ratio: 9 / 16; width: auto; height: min(72vh, 640px); max-width: 100%; }
+.window.portrait .cover .label { font-size: .9rem; }
 .player[data-v="short"] .v-tour, .player[data-v="tour"] .v-short { display: none; }
 .seg { margin-left: auto; display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: #0e0b15; border: 1px solid var(--screen-line); }
 .seg button { border: 0; background: none; color: var(--screen-dim); font-size: .78rem; padding: 3px 10px; border-radius: 7px; cursor: pointer; transition: background .25s, color .25s; }
