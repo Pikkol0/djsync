@@ -12,6 +12,16 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
   var $ = function (id) { return document.getElementById(id); };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // ---- Logo en haut à gauche : renvoie en haut de l'accueil (sur l'accueil, défilement jusqu'en haut)
+  var brand = document.querySelector(".brand");
+  if (brand && document.getElementById("features")) brand.addEventListener("click", function (e) {
+    e.preventDefault(); window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    history.replaceState(null, "", location.pathname + (document.documentElement.classList.contains("is-fr") ? "#fr" : ""));
+  });
+  else if (brand) brand.addEventListener("click", function () {      // depuis le guide : garder la langue choisie
+    brand.href = "index.html" + (document.documentElement.classList.contains("is-fr") ? "#fr" : "#en");
+  });
+
   // ---- Menu téléphone : se ferme après un choix
   var menu = document.querySelector(".menu");
   if (menu) menu.querySelectorAll("nav a").forEach(function (a) { a.addEventListener("click", function () { menu.open = false; }); });
