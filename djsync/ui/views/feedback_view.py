@@ -157,10 +157,7 @@ class FeedbackView(View):
         self._sending = False
         self.root.addLayout(self.header(t("tab.feedback")))
         self.root.addWidget(label(t("fb.intro"), "dim", wrap=True))
-        from ...credits import thanks_text            # 1.3.1 (C55)
-        from ...i18n import get_language
-
-        self.root.addWidget(label("🙏 " + thanks_text(get_language()), "faint", wrap=True))
+        # 1.4.5 : remerciements seulement dans Paramètres ▸ DJSync (plus discrets)
 
         area = QScrollArea()
         area.setWidgetResizable(True)

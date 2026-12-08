@@ -853,7 +853,7 @@ class SettingsView(View):
         from ...credits import thanks_text
         from ...i18n import get_language
 
-        thanks = label("🙏 " + thanks_text(get_language()), wrap=True)
+        thanks = label(thanks_text(get_language()), "faint", wrap=True)   # 1.4.5 : discret, sans emoji
         thanks.setObjectName("about_thanks")
         card.addWidget(thanks)
         links = []                                       # 1.4.2 (A2-1) : passent à la ligne si besoin

@@ -108,8 +108,6 @@ class WelcomeDialog(BaseDialog):
         QTimer.singleShot(0, go)
 
     def _build_welcome(self) -> None:
-        from ..credits import thanks_text
-
         # 1.3.2-rc.3 (C128) : hiérarchie de tailles (titre, accroche, trois points avec une icône chacun,
         # remerciements en petit et centrés) ; 1.4.2 (A2-11) : la langue sur le même écran
         self._logo_row(t("welcome.lang_title"), role="title")
@@ -175,10 +173,7 @@ class WelcomeDialog(BaseDialog):
         star = button("⭐  " + t("welcome.star"), lambda: self.ctrl._emit("open_url", REPO), kind="flat",
                       tooltip=t("welcome.star_why"))
         self.star_btn = star
-        thanks = label("🙏 " + thanks_text(get_language()), "faint", wrap=True)
-        thanks.setAlignment(Qt.AlignCenter)                   # 1.3.2-rc.3 (C128, DEM-12) : centré
-        self.thanks_lbl = thanks
-        self.body.addWidget(thanks)
+        # 1.4.5 : plus de remerciements à l'accueil (seulement dans Paramètres ▸ DJSync)
         self.body.addWidget(star, 0, Qt.AlignHCenter)
         foot = hbox(spacing=theme.px(8))
         # 1.4.4 (C227) : « Passer » bien visible : bordé, de la taille de « Commencer », en bas à gauche

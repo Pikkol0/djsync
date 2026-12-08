@@ -1414,7 +1414,7 @@ STRINGS = {
     "update.err_checksum": "Le fichier téléchargé n'a pas passé la vérification d'intégrité : il n'a pas été installé. Réessayez plus tard.",
     "update.err_prepare": "Impossible de préparer la mise à jour à côté de DJSync (clé pleine ou protégée en écriture ?). Rien n'a été modifié.",
     "update.err_asset": "Cette version n'a pas encore de fichier pour cet ordinateur. Réessayez plus tard.",
-    "about.thanks": "Un grand merci à {names} pour son aide aux tests.",
+    "about.thanks": "Merci à {names} pour son aide aux tests.",
     "about.thanks_and": "et",
     "about.hint": "Version, mises à jour, licence et remerciements.",
     "about.version": "Version {version}",
