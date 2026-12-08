@@ -62,3 +62,9 @@ Tests automatiques : `tests/test_v145.py`, `tests/test_v145_ui.py`.
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
 | SET-1 | Tous | Windows | Interface en anglais : Accueil (sous-titre de « Prepare a drive »), carte de la clé, panneau des tâches, rapport. | « Ready for the set? » partout, plus aucun « gig » ; en français, « Prêt pour le set ? » inchangé. |
+
+### Boutons de téléchargement du README (C257)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| DLB-1 | Auteur | Navigateur | Page du dépôt sur GitHub (README anglais), puis README français : regarder les trois boutons sous le titre et cliquer sur chacun. | Trois boutons violets « Download for / Télécharger pour » avec le logo du système (Windows compris) ; chaque clic télécharge directement le fichier de la dernière stable (DJSync.exe, DJSync-macOS.dmg, DJSync-Linux-x86_64.tar.gz), sans passer par la page des versions. |

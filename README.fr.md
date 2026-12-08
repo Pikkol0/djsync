@@ -11,6 +11,14 @@
   <a href="https://github.com/Pikkol0/djsync/releases/latest">Télécharger</a>
 </p>
 
+<!-- C257 : boutons de téléchargement direct (dernière stable, noms de fichiers sans version) -->
+<p align="center">
+  <a href="https://github.com/Pikkol0/djsync/releases/latest/download/DJSync.exe"><img alt="Télécharger pour Windows" height="36" src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger_pour-Windows-7C5CE0?style=for-the-badge&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTIgMmg5LjV2OS41SDJ6TTEyLjUgMkgyMnY5LjVoLTkuNXpNMiAxMi41aDkuNVYyMkgyek0xMi41IDEyLjVIMjJWMjJoLTkuNXoiLz48L3N2Zz4%3D&logoColor=white"></a>
+  <a href="https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-macOS.dmg"><img alt="Télécharger pour macOS" height="36" src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger_pour-macOS-7C5CE0?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-Linux-x86_64.tar.gz"><img alt="Télécharger pour Linux" height="36" src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger_pour-Linux-7C5CE0?style=for-the-badge&logo=linux&logoColor=white"></a>
+  <br><sub>Dernière version stable, téléchargement direct · Windows 10 / 11 · macOS 11+ Apple silicon (bêta) · Linux x86-64 (bêta) · <a href="https://github.com/Pikkol0/djsync/releases">toutes les versions</a></sub>
+</p>
+
 <p align="center">
   <img alt="Version" src="https://img.shields.io/badge/version-1.4.5-B79CFF">
   <img alt="Licence" src="https://img.shields.io/badge/licence-GPL--3.0-informational">
