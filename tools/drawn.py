@@ -66,9 +66,15 @@ class Kit:
         from PySide6.QtCore import Qt
         from PySide6.QtGui import QColor
 
-        p.setFont(self.font(px, bold))
+        f = self.font(px, bold)
+        p.setFont(f)
         p.setPen(QColor(color))
-        p.drawText(rect, align if align is not None else (Qt.AlignLeft | Qt.AlignVCenter), s)
+        flags = align if align is not None else (Qt.AlignLeft | Qt.AlignVCenter)
+        if "\n" not in s and not (int(flags) & int(Qt.TextWordWrap)):  # une ligne : jamais hors de son cadre
+            from PySide6.QtGui import QFontMetricsF
+
+            s = QFontMetricsF(f).elidedText(s, Qt.ElideRight, rect.width())
+        p.drawText(rect, flags, s)
 
     def width(self, s: str, px: float, bold: bool = False) -> float:
         from PySide6.QtGui import QFontMetricsF
@@ -158,8 +164,10 @@ class Kit:
                 keep.addRect(QRectF(clip_x, cy - 400 * u, 2000 * u, 800 * u))
             p.setClipPath(keep)
         self.box(p, metal, "#C9CBD6", 6 * u)
+        # les deux trous de l'embout : côte à côte en travers, près du bord extérieur (le bout de la clé)
+        hx = metal.right() - 42 * u if right else metal.x() + 29 * u      # vers le milieu de l'embout, pas au bout
         for k in (0, 1):
-            self.box(p, QRectF(metal.x() + (14 + k * 26) * u, cy - 12 * u, 16 * u, 12 * u), "#6E7080", 2 * u)
+            self.box(p, QRectF(hx, cy + (-19 + k * 25) * u, 13 * u, 13 * u), "#6E7080", 2 * u)
         self.box(p, body, self.accent, 22 * u)
         dot = body.x() + 16 * u if right else body.right() - 34 * u
         self.box(p, QRectF(dot, cy - 9 * u, 18 * u, 18 * u), "#FFFFFF", 9 * u, alpha=90)

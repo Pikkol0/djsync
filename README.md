@@ -86,7 +86,7 @@ English interface (French available in Settings; other languages can be added �
 
 ## Videos
 
-| Full tour — every page (7 min 11, 1080p, subtitles) | Short — DJSync in one minute (1 min 08, vertical) |
+| Full tour — every page (7 min 41, 1080p, subtitles) | Short — DJSync in under two minutes (1 min 44, vertical) |
 |---|---|
 | [![DJSync video tour](docs/videos/djsync-tour.jpg)](docs/videos/djsync-tour.mp4) | [![DJSync short video](docs/videos/djsync-short.jpg)](docs/videos/djsync-short.mp4) |
 

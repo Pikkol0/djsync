@@ -41,12 +41,14 @@ class Film:
         self.stage = stage
         self.heads = heads
         self.first = True
+        self.tail = 0.7 if heads else 0.3            # pub : un temps après chaque réplique pour comprendre
 
     # ------------------------------------------------------------------ plan
     def plan(self, text: str, draw: Callable[[Any, float, Words], None], head: str = "",
-             sfx: Sequence[Tuple[Any, str]] = (), tail: float = 0.3, lead: float = 0.0) -> None:
+             sfx: Sequence[Tuple[Any, str]] = (), tail: float = 0.0, lead: float = 0.0) -> None:
         s = self.s
         W = Words(text)
+        tail = tail or self.tail
         if not self.first:
             s.cut(0.2)
         self.first = False
@@ -82,10 +84,36 @@ class Film:
         s.say(text)
         s.scene(W.dur + tail, lambda p, t: frame(p, t))
 
+    def title(self, seconds: float, big: str, sub: str = "") -> None:
+        """Carton muet (musique seule) : le sujet, le temps de le lire."""
+        s = self.s
+        sx, sy, sw, sh = self.stage
+        u = sw / 1440
+
+        def draw(p: Any, t: float) -> None:
+            from PySide6.QtCore import QRectF
+
+            p.save()
+            p.translate(sx, sy)
+            p.scale(u, u)
+            a = ease((t - 0.2) / 0.6)
+            p.setOpacity(a)
+            self.k.text(p, QRectF(0, 330 + (1 - a) * 30, 1440, 200), big, 120, "#FFFFFF", True, _center())
+            if sub:
+                b = ease((t - 0.8) / 0.6)
+                p.setOpacity(b)
+                self.k.text(p, QRectF(0, 540, 1440, 100), sub, 60, s.accent, True, _center())
+            p.restore()
+
+        s.events.append({"t": round(s.t + 0.2, 3), "kind": "sfx", "text": "whoosh", "key": "whoosh"})
+        s.scene(seconds, draw)
+        self.first = False
+
     # ================================================================== pub
     def ad(self) -> None:
         k = self.k
         acc = self.s.accent
+        self.title(2.4, "From playlist to decks", "without Rekordbox")
 
         # 1 — playlist, clé, platine
         def p1(p: Any, t: float, W: Words) -> None:
@@ -127,7 +155,7 @@ class Film:
                 p.setOpacity(1)
 
         self.plan("You've got a playlist, a USB drive, and a DJ set on Saturday.", p1, "Saturday's set",
-                  [("playlist", "pop"), ("USB", "pop"), ("DJ", "pop"), ("Saturday", "ding")], lead=0.4)
+                  [("playlist", "pop"), ("USB", "pop"), ("DJ", "pop"), ("Saturday", "ding")], lead=0.5, tail=1.2)
 
         # 2 — le parcours habituel
         steps = [("finding", "Find each link"), ("downloading", "Download one by one"), ("filing", "File in a folder"),
@@ -160,7 +188,7 @@ class Film:
 
         self.plan("Usually, that means finding every track, downloading them one by one, filing them in a folder, "
                   "importing them into Rekordbox, then exporting to your drive. That takes ages.", p2, "The usual way",
-                  [(w, "pop") for w, _l in steps] + [("ages", "click")])
+                  [(w, "pop") for w, _l in steps] + [("ages", "click")], tail=1.2)
 
         # 3 — logo, clé, explorateur
         def p3(p: Any, t: float, W: Words) -> None:
@@ -269,7 +297,8 @@ class Film:
             k.text(p, go, "Read", 26, INK, True, _center())
             if pasted and t < W.at("paste") + 0.5:
                 k.box(p, Q(C.x() + 18, y + 14, k.width(link, 24) + 10, 36), acc, 6, alpha=70)
-            srcs = [("Spotify", "Spotify"), ("Deezer", "Deezer"), ("SoundCloud", "SoundCloud"), ("YouTube", "")]
+            srcs = [("Spotify", "Spotify"), ("Apple Music", "Apple"), ("Deezer", "Deezer"), ("YouTube", "YouTube"),
+                    ("SoundCloud", "SoundCloud"), ("+3", "more")]
             x = C.x()
             for name, word in srcs:
                 on = bool(word) and t > W.at(word) - 0.05
@@ -278,8 +307,8 @@ class Film:
                 k.box(p, r, acc if on else SURFACE, 23, border=acc if on else BORDER, bw=2)
                 k.text(p, r, name, 22, INK if on else DIM, True, _center())
                 x += w + 14
-            if t > W.at("whole"):
-                n = min(len(PLAYLIST), int((t - W.at("whole")) / 0.16) + 1)
+            if t > W.at("link"):
+                n = min(len(PLAYLIST), int((t - W.at("link")) / 0.16) + 1)
                 k.text(p, Q(C.x(), y + 146, C.width(), 44), f"Saturday set  ·  {n * 6} tracks found", 24, TEXT, True)
                 for i in range(n):
                     title, artist = PLAYLIST[i]
@@ -290,8 +319,38 @@ class Film:
                     k.text(p, Q(r.right() - 150, r.y(), 150, r.height()), f"{98 - i * 3} %", 22, GOOD, True,
                            _right())
 
-        self.plan("Or paste a whole playlist from Spotify, Deezer or SoundCloud.", p5, "Or paste a playlist",
-                  [("paste", "click"), ("Spotify", "pop"), ("Deezer", "pop"), ("SoundCloud", "pop")])
+        self.plan("Or paste a playlist link from Spotify, Apple Music, Deezer, YouTube or SoundCloud, and more.", p5,
+                  "Or paste a playlist", [("paste", "click"), ("Spotify", "pop"), ("Apple", "pop"), ("Deezer", "pop"),
+                                          ("YouTube", "pop"), ("SoundCloud", "pop")])
+
+        # 5 b — recherche haute qualité
+        hq = [("Low Sun", "Mira Vale", "FLAC", "Internet Archive", "FLAC"), ("Open Window", "Mira Vale", "WAV",
+              "Internet Archive", "WAV"), ("Weightless", "Mira Vale", "MP3 320", "Audius", "MP3"),
+              ("Glasshouse", "Mira Vale & Teo Marlow", "FLAC", "Internet Archive", "FLAC")]
+
+        def p5b(p: Any, t: float, W: Words) -> None:
+            C = k.app(p, Q(30, 30, 1380, 1020), 1, "Search")
+            y = k.page_title(p, C, 1, "Search", ("Search", "High quality", "Link or playlist"), 1)
+            k.field(p, Q(C.x(), y, C.width(), 64), 1, "mira vale", "", False)
+            cols = k.header(p, Q(C.x(), y + 86, C.width(), 44), 1,
+                            [("Title", .34), ("Artist", .28), ("Quality", .16), ("Source", .22)])
+            for i, (title, artist, q, src, word) in enumerate(hq):
+                a = ease((t - W.at("further") - i * 0.12) / 0.3)
+                if a <= 0:
+                    continue
+                p.setOpacity(a)
+                r = Q(C.x(), y + 140 + i * 66, C.width(), 60)
+                for (x, w), v in zip(cols, (title, artist, "", src)):
+                    k.text(p, Q(x, r.y(), w, r.height()), v, 23, TEXT, (x, w) == cols[0])
+                on = t > W.at(word) - 0.05
+                x, w = cols[2]
+                chip = Q(x, r.y() + 10, k.width(q, 22, True) + 30, 40)
+                k.box(p, chip, GOOD if on else ELEV, 20, border=GOOD, bw=2)
+                k.text(p, chip, q, 22, INK if on else GOOD, True, _center())
+                p.setOpacity(1)
+
+        self.plan("The High quality search goes further: MP3 320, WAV and FLAC files, from free sources.", p5b,
+                  "High quality", [("MP3", "pop"), ("WAV", "pop"), ("FLAC", "pop")])
 
         # 6 — analyse
         def p6(p: Any, t: float, W: Words) -> None:
@@ -299,7 +358,7 @@ class Film:
             k.text(p, Q(C.x(), C.y(), C.width(), 50), "Saturday", 36, TEXT, True)
             cols = k.header(p, Q(C.x(), C.y() + 60, C.width(), 44), 1,
                             [("Title", .36), ("Artist", .30), ("BPM", .12), ("Key", .12), ("Time", .10)])
-            scan = (t - W.at("analysed")) / 0.9
+            scan = (t - W.at("analyses")) / 0.9
             for i, (title, artist, bpm, key, tm) in enumerate(TRACKS):
                 r = Q(C.x(), C.y() + 110 + i * 58, C.width(), 54)
                 if 0 < scan < 1.2 and abs(scan * 4 - i) < 0.7:
@@ -325,12 +384,11 @@ class Film:
                        cues=max(0.0, (t - W.at("cues")) / 0.7), head=(t - W.at("cues")) * 0.08 if t > W.at("cues") else -1)
                 k.text(p, Q(wr.x(), wr.bottom() + 12, wr.width(), 36), "Low Sun  ·  118 BPM  ·  8A", 22, DIM, True)
 
-        self.plan("Each track is analysed like in Rekordbox: BPM, key, beat grid, waveforms and cues.", p6,
+        self.plan("DJSync analyses each track like Rekordbox: BPM, key, beat grid, waveforms and cues.", p6,
                   "Analysed like in Rekordbox", [("BPM", "pop"), ("key", "pop"), ("beat", "pop"), ("cues", "ding")])
 
-        # 7 — bibliothèque et Grid & cues
-        def p7(p: Any, t: float, W: Words) -> None:
-            C = k.app(p, Q(30, 30, 1380, 1020), 1, "Library")
+        # 7 — la bibliothèque : playlists, ordre, infos
+        def library(p: Any, C: Any, t: float, order: float) -> Any:
             tree = Q(C.x(), C.y(), 270, C.height())
             k.box(p, tree, SURFACE, 12, border=BORDER, bw=2)
             for i, name in enumerate(("All tracks", "Warm-up", "Peak time", "Saturday", "Closing")):
@@ -340,39 +398,78 @@ class Film:
                     k.box(p, rr, acc, 8, alpha=55)
                 k.text(p, rr.adjusted(14, 0, 0, 0), name, 22, TEXT if on else DIM, on)
             T = Q(tree.right() + 20, C.y(), C.right() - tree.right() - 20, C.height())
-            cols = k.header(p, Q(T.x(), T.y(), T.width(), 44), 1, [("Title", .42), ("Artist", .30), ("BPM", .13), ("Key", .15)])
-            for i, (title, artist, bpm, key, _tm) in enumerate(TRACKS):
-                r = Q(T.x(), T.y() + 52 + i * 56, T.width(), 52)
-                if i == 0:
-                    k.box(p, r, acc, 8, alpha=40)
-                for j, v in ((0, title), (1, artist), (2, bpm)):
+            cols = k.header(p, Q(T.x(), T.y(), T.width(), 44), 1, [("#", .06), ("Title", .38), ("Artist", .30),
+                                                                     ("BPM", .12), ("Key", .14)])
+            rows = list(TRACKS)
+            pos = [0, 1, 2, 3]
+            if order > 0:                                  # « Weightless » monte en 2e position
+                e = ease(order)
+                pos = [0, 1 + e, 2 + e, 3 - 2 * e]
+            for i, (title, artist, bpm, key, _tm) in enumerate(rows):
+                r = Q(T.x(), T.y() + 52 + pos[i] * 56, T.width(), 52)
+                if i == 3 and 0 < order < 1.4:
+                    k.box(p, r, acc, 8, alpha=55)
+                k.text(p, Q(cols[0][0], r.y(), cols[0][1], r.height()), str(int(round(pos[i])) + 1), 20, DIM)
+                for j, v in ((1, title), (2, artist), (3, bpm)):
                     x, w = cols[j]
-                    k.text(p, Q(x, r.y(), w, r.height()), v, 22, TEXT, j == 0)
-                k.chip(p, Q(cols[3][0], r.y() + 11, 64, 30), key, 1)
-            a = ease((t - W.at("fine-tune") + 0.2) / 0.45)
-            if a > 0:
-                G = Q(C.x() - 10, C.bottom() - 470 * a, C.width() + 20, 480)
-                k.box(p, G, ELEV, 16, border=acc, bw=3)
-                k.text(p, Q(G.x() + 24, G.y() + 12, 700, 48), "Grid & cues  ·  Low Sun", 28, TEXT, True)
-                for j, name in enumerate(("Tempo", "Cues")):
-                    k.text(p, Q(G.right() - 300 + j * 140, G.y() + 12, 130, 48), name, 22,
-                           TEXT if (j == 1) == (t > W.at("cues")) else DIM, True)
-                wr = Q(G.x() + 24, G.y() + 110, G.width() - 48, 200)
-                k.wave(p, wr, 1, 1.0, grid=1.0, cues=max(0.0, (t - W.at("cues")) / 0.6), seed=3)
-                if W.at("grid") <= t < W.at("cues"):
-                    for j, s_ in enumerate(("‹", "½", "›")):
-                        rr = Q(G.x() + 24 + j * 80, G.y() + 330, 66, 54)
-                        k.box(p, rr, acc if j == 2 else SURFACE, 10, border=acc, bw=2)
-                        k.text(p, rr, s_, 28, INK if j == 2 else TEXT, True, _center())
-                if t > W.at("tags") - 0.05:
-                    for j, (lab, val) in enumerate((("Genre", "Deep House"), ("Year", "2024"))):
-                        rr = Q(G.x() + 330 + j * 420, G.y() + 330, 390, 54)
-                        k.box(p, rr, SURFACE, 10, border=acc if j == 0 else BORDER, bw=2)
-                        k.text(p, rr.adjusted(16, 0, 0, 0), lab, 20, DIM, True)
-                        k.text(p, rr.adjusted(120, 0, 0, 0), val, 22, TEXT, True)
+                    k.text(p, Q(x, r.y(), w, r.height()), v, 22, TEXT, j == 1)
+                k.chip(p, Q(cols[4][0], r.y() + 11, 64, 30), key, 1)
+            return T
 
-        self.plan("Your library is right there, to fine-tune the grid, the cues and the tags.", p7, "Your library",
-                  [("library", "pop"), ("fine-tune", "whoosh"), ("cues", "pop"), ("tags", "pop")])
+        def p7(p: Any, t: float, W: Words) -> None:
+            C = k.app(p, Q(30, 30, 1380, 1020), 1, "Library")
+            T = library(p, C, t, (t - W.at("order")) / 0.6 if t > W.at("order") else 0)
+            if t > W.at("playlists") - 0.1 and t < W.at("order"):
+                k.box(p, Q(C.x() - 6, C.y() - 6, 282, 270), acc, 14, alpha=0, border=acc, bw=4)
+            if t > W.at("every") - 0.2:                     # panneau Info : toutes les infos, modifiables
+                a = ease((t - W.at("every") + 0.2) / 0.4)
+                G = Q(T.right() - 470 * a, T.y() + 300, 470, 420)
+                k.box(p, G, ELEV, 16, border=acc, bw=3)
+                k.text(p, Q(G.x() + 24, G.y() + 12, 400, 48), "Info  ·  Weightless", 26, TEXT, True)
+                for j, (lab, val) in enumerate((("Title", "Weightless"), ("Artist", "Mira Vale"),
+                                                 ("Genre", "Deep House"), ("Year", "2024"), ("Rating", "★★★★"))):
+                    rr = Q(G.x() + 24, G.y() + 74 + j * 66, G.width() - 48, 54)
+                    edit = j == 2 and t > W.at("editable") - 0.1
+                    k.box(p, rr, SURFACE, 10, border=acc if edit else BORDER, bw=2)
+                    k.text(p, Q(rr.x() + 16, rr.y(), 110, rr.height()), lab, 20, DIM, True)
+                    k.text(p, Q(rr.x() + 130, rr.y(), rr.width() - 146, rr.height()), val, 22, TEXT, True)
+
+        self.plan("Your library is right there in DJSync: your playlists, the order of your tracks, and every "
+                  "tag, editable.", p7, "Your library", [("playlists", "pop"), ("order", "whoosh"),
+                                                         ("every", "pop"), ("editable", "click")])
+
+        # 7 b — une grille décalée, corrigée en quelques clics
+        def p7b(p: Any, t: float, W: Words) -> None:
+            C = k.app(p, Q(30, 30, 1380, 1020), 1, "Library")
+            G = Q(C.x(), C.y(), C.width(), C.height())
+            k.box(p, G, ELEV, 16, border=BORDER, bw=2)
+            k.text(p, Q(G.x() + 24, G.y() + 12, 700, 48), "Grid & cues  ·  Low Sun", 28, TEXT, True)
+            wr = Q(G.x() + 24, G.y() + 110, G.width() - 48, 300)
+            k.wave(p, wr, 1, 1.0, grid=0.0, seed=3)
+            fix = ease((t - W.at("few") + 0.1) / 0.6)
+            off = (1 - fix) * 46                            # grille décalée, puis sur les temps
+            from PySide6.QtGui import QColor, QPen
+            bw = wr.width() / 150
+            for i in range(3, 150, 6):
+                x = wr.x() + i * bw + off
+                if x > wr.right():
+                    continue
+                strong = (i // 6) % 4 == 0
+                p.setPen(QPen(QColor(ERR if fix < 1 else GOOD), 4 if strong else 2))
+                p.drawLine(P(x, wr.y() + 4), P(x, wr.bottom() - 4))
+            lab = "Grid off the beat" if fix < 1 else "Grid on the beat"
+            k.text(p, Q(wr.x(), wr.bottom() + 20, 600, 50), lab, 30, ERR if fix < 1 else GOOD, True)
+            for j, s_ in enumerate(("‹", "½", "›")):
+                rr = Q(G.x() + 24 + j * 90, wr.bottom() + 100, 76, 60)
+                hot = j == 0 and W.at("few") - 0.2 < t < W.at("few") + 0.6
+                k.box(p, rr, acc if hot else SURFACE, 10, border=acc, bw=2)
+                k.text(p, rr, s_, 30, INK if hot else TEXT, True, _center())
+            if t > W.at("few") - 0.6:
+                e = ease((t - W.at("few") + 0.6) / 0.4)
+                k.pointer(p, G.x() + 62 + (1 - e) * 300, wr.bottom() + 130 + (1 - e) * 100, 1, t - W.at("few") + 0.1)
+
+        self.plan("And if a beat grid is off, you fix it in a few clicks.", p7b, "Fix a beat grid",
+                  [("off", "pop"), ("few", "click")])
 
         # 8 — écrit sur la clé, éjecter
         def p8(p: Any, t: float, W: Words) -> None:
@@ -407,18 +504,27 @@ class Film:
                     k.check(p, r.x() + 30, r.center().y(), 15)
                     k.text(p, r.adjusted(58, 0, 0, 0), name, 24, TEXT, True)
                     p.setOpacity(1)
-            ej = W.at("Eject")
-            if t > ej - 0.5:
-                b = Q(170, 965, 440, 84)
-                done = t > ej + 0.35
-                k.box(p, b, GOOD if done else acc, 20)
-                k.text(p, b, "✓  Safe to unplug" if done else "⏏  Eject", 32, "#FFFFFF" if done else INK, True,
-                       _center())
-                e = ease((t - ej + 0.5) / 0.4)
-                k.pointer(p, b.center().x() + (1 - e) * 200, b.center().y() - (1 - e) * 200, 1, t - ej - 0.05)
 
-        self.plan("Everything is written to the drive, in the format the decks read. Eject.", p8, "On your drive",
-                  [("written", "whoosh"), ("format", "pop"), ("Eject", "ding")])
+        self.plan("Everything is written to the USB drive, in the format the decks read.", p8, "On your drive",
+                  [("written", "whoosh"), ("format", "pop")])
+
+        # 8 b — éjecter depuis DJSync
+        def p8b(p: Any, t: float, W: Words) -> None:
+            k.usb(p, 420, 300, 1.6, "DEMO")
+            ej = W.at("eject")
+            b = Q(470, 560, 500, 100)
+            done = t > W.at("saved") - 0.1
+            k.box(p, b, GOOD if done else acc, 24)
+            k.text(p, b, "✓  Saved" if done else "⏏  Eject", 40, "#FFFFFF" if done else INK, True, _center())
+            if t > W.at("safe") - 0.1:
+                r = Q(370, 720, 700, 90)
+                k.box(p, r, SURFACE, 45, border=GOOD, bw=3)
+                k.text(p, r, "Safe to unplug", 40, GOOD, True, _center())
+            e = ease((t - ej + 0.6) / 0.5)
+            k.pointer(p, b.center().x() + (1 - e) * 300, b.center().y() + (1 - e) * 220, 1, t - ej)
+
+        self.plan("When you're done, eject it from DJSync: everything is saved, and it's safe to unplug.", p8b,
+                  "Eject safely", [("eject", "click"), ("saved", "pop"), ("safe", "ding")])
 
         # 9 — la clé dans la platine
         def p9(p: Any, t: float, W: Words) -> None:
@@ -586,18 +692,18 @@ class Film:
                         k.text(p, r2.adjusted(130, 0, 0, 0), val, 24, TEXT, True)
                 p.setOpacity(1)
 
-        self.plan("It finds duplicates and missing files, and cleans up messy tags.", p12, "Clean-up",
+        self.plan("DJSync also finds duplicates and missing files, and cleans up messy tags.", p12, "Clean-up",
                   [("duplicates", "pop"), ("missing", "pop"), ("cleans", "pop")])
 
         # 13 — sauvegardes
         def p13(p: Any, t: float, W: Words) -> None:
-            k.usb(p, 590, 200, 1.0, "DEMO", shield=ease((t - W.at("backed")) / 0.35))
+            k.usb(p, 590, 200, 1.0, "DEMO", shield=ease((t - W.at("backs")) / 0.35))
             stops = ("Original", "Monthly", "Weekly", "Yesterday", "Today")
             p.setPen(_pen(BORDER, 8))
-            a0 = ease((t - W.at("backed") - 0.2) / 0.6)
+            a0 = ease((t - W.at("backs") - 0.2) / 0.6)
             p.drawLine(P(180, 560), P(180 + 1080 * a0, 560))
             for i, name in enumerate(stops):
-                a = ease((t - W.at("backed") - 0.25 - i * 0.15) / 0.25)
+                a = ease((t - W.at("backs") - 0.25 - i * 0.15) / 0.25)
                 if a <= 0:
                     continue
                 x = 180 + i * 270
@@ -621,26 +727,38 @@ class Film:
                 p.setPen(_pen(self.s.accent, 4))
                 p.drawLine(P(990, 590), P(800, 760))
 
-        self.plan("And your library is backed up, with one-click restore.", p13, "Backups",
-                  [("backed", "pop"), ("restore", "ding")])
+        self.plan("And DJSync backs up your library, with one-click restore.", p13, "Backups",
+                  [("backs", "pop"), ("restore", "ding")])
 
-        # 14 — fin
+        # 14 — mot de la fin (gardé à l'écran), puis le logo et le carton dessous
         def p14(p: Any, t: float, W: Words) -> None:
-            a = ease(t / 0.4)
-            p.setOpacity(a)
-            k.logo(p, 720, 250, 260 * (1 + 0.03 * math.sin(t * 6)))
+            for i, (text, at) in enumerate((("Less time preparing,", W.at("Less")),
+                                            ("more time playing.", W.at("more")))):
+                b = ease((t - at) / 0.35)
+                p.setOpacity(b)
+                k.text(p, Q(0, 60 + i * 130 + (1 - b) * 20, 1440, 130), text, 92, TEXT if i == 0 else acc, True,
+                       _center())
             p.setOpacity(1)
-            rows = [("DJSync", 110, TEXT, 0.0), ("Free · Open source · No account", 52, self.s.accent, W.at("Free")),
-                    ("Windows · macOS · Linux", 42, DIM, W.at("open")), ("github.com/Pikkol0/djsync", 42, TEXT, W.at("source"))]
-            y = 440
+            dj = W.at("DJSync")
+            a = ease((t - dj + 0.1) / 0.4)
+            if a <= 0:
+                return
+            p.setOpacity(a)
+            k.logo(p, 720, 450, 170 * (1 + 0.03 * math.sin(t * 6)))
+            p.setOpacity(1)
+            rows = [("DJSync", 90, TEXT, dj), ("Free · Open source · No account", 46, acc, W.at("free")),
+                    ("Windows · macOS · Linux", 40, DIM, W.at("open")),
+                    ("github.com/Pikkol0/djsync", 40, TEXT, W.at("source"))]
+            y = 560
             for text, px, col, at in rows:
                 b = ease((t - at) / 0.35)
                 p.setOpacity(b)
                 k.text(p, Q(0, y + (1 - b) * 20, 1440, px * 1.5), text, px, col, True, _center())
-                y += px * 1.5 + 20
+                y += px * 1.5 + 16
             p.setOpacity(1)
 
-        self.plan("DJSync. Free and open source.", p14, "", [("DJSync", "ding")], tail=2.0)
+        self.plan("Less time preparing, more time playing. DJSync: free and open source.", p14, "",
+                  [("Less", "pop"), ("DJSync", "ding")], tail=3.0)
 
     # ------------------------------------------------------------------ icônes du parcours habituel
     def _step_icon(self, p: Any, i: int, r: Any, t: float) -> None:
@@ -671,67 +789,83 @@ class Film:
 
     # ================================================================== intro de la visite (~18 s)
     def intro(self) -> None:
+        """Intro de la visite (~25 s), une idée par plan : le détour, le temps perdu, le chemin court, la clé dans
+        la platine."""
         k = self.k
         acc = self.s.accent
-        stops = [(120, 760, "Playlist"), (360, 360, "Browser"), (640, 760, "Downloads"), (900, 360, "Folder"),
-                 (1150, 760, "Rekordbox"), (1320, 380, "USB drive")]
+        stops = [(130, 560, "Playlist"), (430, 330, "Find links"), (720, 760, "Download"), (1010, 330, "Rekordbox"),
+                 (1310, 560, "USB drive")]
 
         def i1(p: Any, t: float, W: Words) -> None:
-            k.text(p, Q(0, 40, 1440, 90), "The long way", 64, TEXT, True, _center())
-            n = len(stops)
-            prog = max(0.0, t - 0.3) / (W.dur - 0.3) * (n - 1)
-            for j in range(n - 1):
-                x1, y1 = stops[j][:2]
-                x2, y2 = stops[j + 1][:2]
+            k.text(p, Q(0, 60, 1440, 90), "The long way", 64, TEXT, True, _center())
+            span = max(0.5, W.dur - 0.6)
+            prog = max(0.0, t - 0.3) / span * (len(stops) - 1)
+            for j in range(len(stops) - 1):
                 f = max(0.0, min(1.0, prog - j))
                 if f <= 0:
                     break
+                (x1, y1), (x2, y2) = stops[j][:2], stops[j + 1][:2]
                 p.setPen(_pen(FAINT, 8, dash=True))
                 p.drawLine(P(x1, y1), P(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f))
             for j, (x, y, name) in enumerate(stops):
-                a = ease((prog - j + 0.5) / 0.5)
+                a = ease((prog - j + 0.6) / 0.6)
                 if a <= 0:
                     continue
                 p.setOpacity(a)
-                r = Q(x - 110, y - 60, 220, 120)
-                k.box(p, r, SURFACE, 20, border=WARN if name == "Rekordbox" else BORDER, bw=3)
-                k.text(p, r, name, 30, TEXT, True, _center())
+                r = Q(x - 120, y - 60, 240, 120)
+                k.box(p, r, SURFACE, 20, border=acc if j in (0, 4) else BORDER, bw=3)
+                k.text(p, r, name, 32, TEXT, True, _center())
                 p.setOpacity(1)
-            k.clock(p, P(720, 560), 70, t * 6, 1, WARN)
 
         def i2(p: Any, t: float, W: Words) -> None:
-            k.text(p, Q(0, 40, 1440, 90), "The short way", 64, TEXT, True, _center())
+            a = ease(t / 0.4)
+            p.setOpacity(a)
+            k.clock(p, P(720, 470), 190, t * 7, 1, WARN)
+            k.text(p, Q(0, 720, 1440, 90), "Track after track, step after step", 48, WARN, True, _center())
+            p.setOpacity(1)
+
+        def i3(p: Any, t: float, W: Words) -> None:
+            k.text(p, Q(0, 60, 1440, 90), "The short way", 64, TEXT, True, _center())
+            k.box(p, Q(60, 460, 280, 120), SURFACE, 20, border=acc, bw=3)
+            k.text(p, Q(60, 460, 280, 120), "Playlist", 34, TEXT, True, _center())
             a = ease((t - W.at("DJSync")) / 0.4)
             p.setOpacity(a)
             k.logo(p, 720, 520, 200)
             p.setOpacity(1)
-            k.box(p, Q(60, 460, 260, 120), SURFACE, 20, border=BORDER, bw=3)
-            k.text(p, Q(60, 460, 260, 120), "Playlist", 32, TEXT, True, _center())
-            k.usb(p, 1120, 520, 1.0, "DEMO")
-            f = ease((t - W.at("search")) / 0.5)
-            k.arrow(p, P(340, 520), P(340 + 240 * f, 520), acc, 8, 22)
+            f = ease((t - W.at("search")) / 0.6)
+            if f > 0:
+                k.arrow(p, P(360, 520), P(360 + 220 * f, 520), acc, 8, 22)
+                k.text(p, Q(330, 600, 300, 50), "search or link", 28, DIM, True, _center())
+            b = ease((t - W.at("search") - 0.3) / 0.5)
+            p.setOpacity(b)
+            k.usb(p, 1100, 520, 1.0, "DEMO")
+            p.setOpacity(1)
+
+        def i4(p: Any, t: float, W: Words) -> None:
+            k.text(p, Q(0, 60, 1440, 90), "On the drive, ready", 64, TEXT, True, _center())
+            k.logo(p, 300, 520, 160)
+            k.usb(p, 1060, 520, 1.1, "DEMO")
             g = ease((t - W.at("land")) / 0.5)
             if g > 0:
-                k.arrow(p, P(840, 520), P(840 + 240 * g, 520), acc, 8, 22)
                 for j in range(4):
-                    ff = ((t - W.at("land")) * 0.7 + j / 4) % 1.0
-                    x = 360 + (1090 - 360) * ff
-                    k.box(p, Q(x - 20, 420, 40, 40), dw.CAMELOT[j * 3], 8)
+                    ff = ((t - W.at("land")) * 0.5 + j / 4) % 1.0
+                    x = 420 + (1020 - 420) * ff
+                    k.box(p, Q(x - 22, 498, 44, 44), dw.CAMELOT[j * 3], 9)
             if t > W.at("analysed") - 0.1:
                 for j, (txt, col) in enumerate((("118 BPM", TEXT), ("8A", dw.key_color("8A")), ("Grid ✓", GOOD))):
-                    b = ease((t - W.at("analysed") - j * 0.15) / 0.3)
+                    b = ease((t - W.at("analysed") - j * 0.2) / 0.3)
                     p.setOpacity(b)
-                    r = Q(470 + j * 180, 700, 160, 64)
-                    k.box(p, r, ELEV, 32, border=col, bw=3)
-                    k.text(p, r, txt, 28, col, True, _center())
+                    r = Q(430 + j * 200, 720, 180, 70)
+                    k.box(p, r, ELEV, 35, border=col, bw=3)
+                    k.text(p, r, txt, 30, col, True, _center())
                     p.setOpacity(1)
 
-        def i3(p: Any, t: float, W: Words) -> None:
+        def i5(p: Any, t: float, W: Words) -> None:
             R = Q(640, 30, 520, 732)
             kk = R.width() / 640
-            ins = ease((t - W.at("Plug")) / 0.7)
+            ins = ease((t - W.at("Plug")) / 0.8)
             tip = 280 + (R.x() + 46 - 280) * ins
-            on = t > W.at("Plug") + 0.8
+            on = t > W.at("Plug") + 0.9
 
             def screen(pp: Any, r: Any) -> None:
                 if on:
@@ -744,11 +878,16 @@ class Film:
             k.deck(p, R, 1, screen, spin=max(0.0, t - W.at("play")) * 3, port_glow=1.0 if on else 0.0)
             k.usb(p, tip, R.y() + 91 * kk, 0.75, "DEMO", clip_x=R.x() + 2, right=True)
 
-        self.plan("Getting tracks onto a Rekordbox USB drive usually means a long detour, with a stop at every step.",
-                  i1, "", [(0.3, "pop")], lead=0.3)
-        self.plan("DJSync takes the short way: search or paste a link, and your tracks land on the drive, analysed "
-                  "and ready.", i2, "", [("DJSync", "ding"), ("land", "whoosh")])
-        self.plan("Plug it into the decks and play. Here's the full tour.", i3, "", [(0.4, "click")])
+        self.plan("Getting your tracks onto a Rekordbox USB drive usually means a long detour.", i1, "",
+                  [(0.3, "pop")], lead=0.4, tail=1.0)
+        self.plan("Finding each link, downloading, importing, exporting: track after track, it takes hours.", i2,
+                  "", [(0.2, "click")], tail=0.8)
+        self.plan("DJSync takes the short way: search a track or paste a link,", i3, "",
+                  [("DJSync", "ding"), ("search", "whoosh")], tail=0.6)
+        self.plan("and your tracks land on the drive, analysed and ready to play.", i4, "",
+                  [("land", "whoosh"), ("analysed", "pop")], tail=0.8)
+        self.plan("Plug the drive into the decks, and play. Let's see how it all works.", i5, "",
+                  [(0.5, "click")], tail=0.8)
 
 
 # ---------------------------------------------------------------------- petites aides Qt
