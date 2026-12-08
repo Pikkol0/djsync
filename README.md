@@ -32,46 +32,49 @@
 
 ## What DJSync does
 
-DJSync is a **portable** desktop app — it runs straight from the USB drive, on any Windows, macOS or
-Linux computer, nothing to install — that works on a drive exported by Rekordbox:
+DJSync is a **portable** desktop app: it runs straight from your USB drive, on any Windows, macOS or Linux
+computer, with nothing to install. It works on a drive exported by Rekordbox, on a blank drive it prepares
+itself, and on the Rekordbox collection of your computer.
 
-- **Search and download** from YouTube Music (results as you type, preview before downloading), or
-  **import a link** from Spotify, Deezer, YouTube or SoundCloud (single track or playlist). Spotify playlists
-  over 100 tracks: select all in the Spotify app, copy and paste, every track is read.
-- **Write directly into the drive's library**: `exportLibrary.db` (OneLibrary, recent players) **and**
-  `export.pdb` (older players), with date added and artwork.
-- **Analyse tracks** without Rekordbox: BPM, beat grid, key (shown in Camelot notation), Pioneer waveforms
-  (ANLZ files), in the background (Library ▸ *Not analysed*). Tracks already analysed by Rekordbox are only
-  changed when you ask for it (*Analyse again*: you choose beat grid and BPM, key, waveforms; cues are never
-  touched and Rekordbox's analysis is kept, *Restore Rekordbox's analysis*).
-- **Manage the library** like a mini Rekordbox: playlists and folders, drag and drop, track order,
-  harmonic filter, built-in player with waveform.
-- **Fix** a shifted beat grid (also straight from the player) and **set hot cues, loops and memories**
-  (pads A–H in the Rekordbox colours, 1–16 beat loops, names), without Rekordbox.
-- **Find and merge duplicates**, decided by comparing the audio (not only the title), with the hot cues of
-  the version you choose carried over to the one you keep.
-- **Clean up track info** (*Uniformise*: title, artists, album, year, genre, artwork) with suggestions from
-  Deezer, then YouTube Music, each value coloured by how sure it is (sure, uncertain, from the title, edited by
-  you), reviewed track by track on a before / after view.
-- **Update the Rekordbox collection of this computer** too (Rekordbox 6/7, `master.db`): same features as
-  for a USB drive — download into the collection, playlists and folders, analysis, beat grid, title/artist,
-  duplicates. DJSync only writes while Rekordbox is closed.
-- **Transfer and sync playlists between libraries** (USB drive ↔ this computer, drive ↔ drive, or both ways)
-  with everything that goes with a track: analysis, cues, year, genre, rating, colour, label and comment; a
-  track not analysed yet is analysed on arrival. **Complete missing metadata** of existing tracks, add a
-  **memory cue on the first downbeat**.
-- **Backups and one-click restore**: the drive's original library (before DJSync) is kept forever, plus
-  manual backups and yearly / monthly / weekly / recent ones (`DJSync_Backups/` on the drive). DJSync can
-  also **remove itself from the drive** (Settings ▸ Drive backups).
-- **Eject** the drive safely from DJSync.
-- ***Ready for the set?***: the drive checked in a few seconds for the players at the venue, a button on
-  every problem.
-- **Live mode** (1.4.4): a track requested during a set, Rekordbox open, ready in Rekordbox in under a minute
-  through its *rekordbox xml* library (downloaded, analysed, beat grid and cues); filed in the computer's
-  library after the set, Rekordbox closed. Nothing is written to Rekordbox's library or to a drive during the live.
+**Get music**
+- **Search and download** from YouTube Music (results as you type, listen before downloading), or **paste a
+  link**: a track or a playlist from Spotify, Deezer, YouTube, SoundCloud, Apple Music, Tidal or Amazon Music.
+  Spotify playlists over 100 tracks: select all in the Spotify app, copy and paste.
+- **High quality** sources: SoundCloud original files, Internet Archive, Audius, Soulseek (off by default), and a
+  watched folder for the tracks you buy.
 
-English interface (French available in Settings; other languages can be added — see below), 48 colours,
-16 background tints in dark, OLED or light, zoom from 80 to 200 %. Fast Qt interface (PySide6), no animations.
+**Put it on the drive, without Rekordbox**
+- Writes the drive's library itself: `exportLibrary.db` (recent players) **and** `export.pdb` (older players),
+  with artwork and date added. Or the **Rekordbox collection of this computer** (`master.db`, Rekordbox 6 / 7,
+  while Rekordbox is closed).
+- **Prepare a blank drive** in one click (no Rekordbox needed).
+- **Transfer and sync playlists** between libraries (drive ↔ computer, drive ↔ drive) with analysis, cues and
+  track info.
+
+**Prepare your tracks**
+- **Analyse** without Rekordbox: BPM, beat grid, key (Camelot), Pioneer waveforms, in the background. Tracks
+  already analysed by Rekordbox are only changed when you ask.
+- **Grid & cues**: fix the beat grid (also tempo changes, passage by passage), set hot cues A–H, loops and
+  memories in the Rekordbox colours.
+- **Manage the library** like a mini Rekordbox: playlists and folders, drag and drop, harmonic filter, column
+  views, built-in player with waveform.
+
+**Keep it clean**
+- **Diagnostic**: duplicates (compared by the audio, cues carried over to the version you keep), missing files,
+  true quality of each file with a better version to download.
+- **Uniformise** track info (title, artists, album, year, genre, artwork) with suggestions from Deezer, then
+  YouTube Music, each value coloured by how sure it is.
+
+**Before and during the set**
+- ***Ready for the set?***: the drive checked in a few seconds for the players at the venue, a button on every
+  problem. **Eject** safely from DJSync.
+- **Live mode**: a track requested during a set ready in an open Rekordbox in under a minute (through its
+  *rekordbox xml* library), filed in the computer's library after the set.
+
+**Safe by design**: the drive's original library (before DJSync) is kept forever, with regular backups and a
+one-click restore (`DJSync_Backups/` on the drive).
+
+English interface with a full French translation, 48 colours, dark, OLED or light backgrounds, zoom 80–200 %.
 
 > ⚠️ Personal project, not affiliated with Pioneer DJ / AlphaTheta. The drive formats are reverse-engineered:
 > **keep a copy of your drive** and close Rekordbox while DJSync writes to it.
@@ -101,8 +104,7 @@ Regenerate them with `python tools/tour_video.py out/` and `python tools/teaser_
 | **Linux** x86-64 — *beta* | ⬇ [**DJSync-Linux-x86_64.tar.gz**](https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-Linux-x86_64.tar.gz) — DJSync folder |
 
 Put it on your USB drive and open it: nothing to install on the computer, FFmpeg and the JavaScript
-runtime needed for YouTube are included, settings stay on the drive. DJSync tells you when a new
-version is out.
+runtime needed for YouTube are included, settings stay on the drive.
 
 > **How light is it?** Rekordbox needs **2 GB** free on your computer to install. DJSync fits **on your
 > USB drive in ~250 MB** (~300 MB with its backups) — less than 25 tracks in MP3 320 — and runs on any
@@ -111,65 +113,12 @@ version is out.
 Step by step: **[quick installation guide](docs/INSTALL.md)** ([français](docs/INSTALL.fr.md)) ·
 pre-releases and older versions: [all releases](https://github.com/Pikkol0/djsync/releases).
 
-**Usage signal (since 1.4.5, no personal data).** Once a day, DJSync downloads a tiny file attached to its own GitHub release; GitHub counts the downloads. The file name only says the system, whether it is the first time and whether the last session closed normally. No identifier, nothing from your library. Feature counters stay on your computer and are attached only when you send your logs.
+**Updates**: DJSync tells you when a new version is out and updates itself from the app (on Windows, only what
+changed is downloaded). The download engine (yt-dlp) is never updated on its own: when YouTube changes and a download
+fails, DJSync offers once to install the new version (official package, SHA-256 checked); *Settings ▸
+Advanced ▸ Download engine* checks, installs or goes back by hand.
 
-## Help test DJSync (beta)
-
-Testers wanted — especially **with real players** (CDJ / XDJ, not a controller). Download the latest
-[pre-release](https://github.com/Pikkol0/djsync/releases), follow the **[tester guide](docs/TESTING.md)**
-([français](docs/TESTING.fr.md)) and send a
-[test report](https://github.com/Pikkol0/djsync/issues/new?template=deck_test.yml) or a
-[bug report](https://github.com/Pikkol0/djsync/issues/new?template=bug.yml) with the log file.
-
-## Run from source
-
-### Requirements
-- **Python 3.10+** (developed and tested with 3.12)
-- **FFmpeg** (`ffmpeg`): download, m4a playback, analysis. In the `PATH`, or the folder set in
-  *Settings ▸ FFmpeg*.
-- A **JavaScript runtime** for YouTube downloads (yt-dlp): Deno, Node.js or
-  [QuickJS-NG](https://github.com/quickjs-ng/quickjs) (`qjs`, 2.5 MB — the one shipped with the builds).
-
-### Steps
-```bash
-git clone https://github.com/Pikkol0/djsync.git
-cd djsync
-python -m venv .venv
-.venv\Scripts\activate          # Windows   (Linux/macOS: source .venv/bin/activate)
-pip install -r requirements.txt
-python app.py
-```
-### Building the executables
-The **Build** GitHub workflow (`.github/workflows/windows.yml`, run it from the *Actions* tab or by
-pushing a `v*` tag) builds Windows, macOS and Linux. **macOS**: `DJSync.app` (Apple silicon), ad-hoc
-signed, in a `.dmg` (dmgbuild: background telling to drag it onto the USB drive). Not signed by Apple: the
-first launch needs *Open Anyway* once; DJSync then lifts the quarantine of its copy on the drive and
-relaunches from it (`portable.leave_translocation`). **Linux**: the `DJSync` folder (built on Ubuntu 22.04 for an old glibc), tar.gz. Both
-ship an audio-only FFmpeg (`TARGET=native packaging/build_ffmpeg.sh`) and QuickJS, and are self-tested.
-**Windows**: a **single `DJSync.exe`**: a 150 KB launcher (`packaging/launcher`, C +
-miniz) with the application folder zipped behind it. On first launch (or after an update, or if the
-folder was deleted) it extracts the application into the hidden `.djsync/app` next to itself, keeps
-`.djsync/data` (settings), then starts it — later launches are instant. Unlike a PyInstaller one-file
-exe, nothing is unpacked to the computer at every launch. The workflow tests the result like a user would
-(DJSync.exe alone in an empty folder, self-test of the application). Optional code signing with the
-`SIGN_CERT_PFX` / `SIGN_CERT_PASSWORD` secrets. By hand:
-```bash
-pip install pyinstaller
-pyinstaller packaging/DJSync.spec              # -> dist/DJSync/ (DJSync.exe + _internal)
-packaging/build_ffmpeg.sh out/                  # (Linux, mingw-w64) -> ffmpeg.exe, ffprobe.exe -> dist/DJSync/tools/
-packaging/build_launcher.sh out/                # (Linux, mingw-w64) -> launcher.exe
-python packaging/pack_single_exe.py out/launcher.exe dist/DJSync 1.0.0 DJSync.exe
-```
-
-### Download engine updates
-yt-dlp is **never updated on its own**. When a download or a link import fails in a way that looks like
-"YouTube changed", DJSync offers once to install the new version (official wheel from PyPI, SHA-256
-checked, installed in the settings folder — the exe is not modified, no restart needed, failed downloads
-are retried). *Settings ▸ Download engine* checks / installs by hand and goes back to the previous version.
-
-## First steps / Premiers pas
-
-### English
+## First steps
 
 From an empty drive to the decks, in six steps.
 
@@ -180,82 +129,44 @@ From an empty drive to the decks, in six steps.
 5. **Check** — Home shows whether the drive is up to date for older players (export.pdb). The *Diagnostic* (sidebar) finds duplicates and missing files (*Analyse now*: nothing is computed when it opens, the last counts and their date are shown), and its *Quality* tab measures every track and finds a better version (one confirmation for all the safe replacements); its *One track* tab finds a track and does everything on it (edit info, duplicates, quality, show the file).
 6. **Eject** — Always press Eject in DJSync before unplugging the drive: everything is written and checked. Then plug it into the decks.
 
-### Français
-
-D'une clé vide aux platines, en six étapes.
-
-1. **Préparer la clé (une fois)** — Utilisez une clé formatée en FAT32 (ou exFAT pour les platines récentes). Branchez-la : une clé vierge apparaît sur l'Accueil avec **Préparer cette clé**, qui crée le dossier PIONEER que DJSync remplit ensuite (sans Rekordbox ; rien de ce qui est sur la clé n'est touché). Une clé déjà préparée par Rekordbox 6 ou 7 s'ouvre telle quelle.
-2. **Chercher et télécharger** — Tapez un titre ou un artiste dans Rechercher (ou collez un lien YouTube, SoundCloud ou Spotify sur l'Accueil), écoutez, puis bouton Télécharger en bout de ligne et choix des playlists.
-3. **Analyser** — Les sons téléchargés sont analysés en arrière-plan : BPM, grille, tonalité et formes d'onde, comme Rekordbox. Bibliothèque ▸ Non analysés liste ce qui reste.
-4. **Poser ses cues** — Bibliothèque ▸ bouton Grille et cues d'un son : hot cues A à H, boucles et mémoires, grille à ajuster. Rien n'est écrit avant Enregistrer.
-5. **Vérifier** — L'Accueil dit si la clé est à jour pour les anciennes platines (export.pdb). Le *Diagnostic* (volet de gauche) trouve les doublons et les fichiers introuvables (« Analyser maintenant » : rien n'est calculé à l'ouverture, les derniers chiffres et leur date sont affichés), et son onglet *Qualité* mesure chaque son et lui cherche une meilleure version (une seule confirmation pour tous les remplacements sûrs) ; son onglet *Un son* retrouve un son et fait tout dessus (infos, doublons, qualité, fichier).
-6. **Éjecter** — Appuyez toujours sur Éjecter dans DJSync avant de retirer la clé : tout est écrit et vérifié. Ensuite, branchez-la sur les platines.
-
-## Quick use
+## Shortcuts
 
 | Shortcut | Action |
 |---|---|
 | `Ctrl+K` | Search a track or paste a link, from anywhere |
-| `Ctrl+1` … `Ctrl+6` | Home, Search, Library, Downloads, Import URL, Settings |
+| `Ctrl+1` … `Ctrl+9` | Home, Search, Library, Downloads, Diagnostic, Settings, High quality, Link or playlist, Feedback |
 | `Ctrl+F` | Search / filter field of the page |
-| `Space` | Play / pause |
+| `Space` | Play / pause (media keys work too) |
 | `Ctrl+→` / `Ctrl+←` | Next / previous track |
+| `Ctrl` `+` / `−` / `0` | Zoom in / out / reset |
 | `F1` | Help |
 
-The in-app **Shortcuts & help** button has a short guide.
+On macOS, `Cmd` instead of `Ctrl`. The in-app **Shortcuts & help** button has a short guide.
 
-## Command-line tools (read-only)
-```bash
-python -m djsync.db.diagnose E:            # check a drive's database
-python -m djsync.db.pdb.check E:           # check export.pdb
-python -m djsync.analysis track.m4a        # analyse a file (BPM, key, grid) without writing anything
-python -m djsync.analysis --compare E:     # compare DJSync's analysis with Rekordbox's on a drive
-```
+## Privacy
 
-## Languages
-Everything (interface, error messages, logs, command-line output) is written in **English**. Other languages
-only translate the interface: `djsync/i18n/fr.py` is a dictionary `key -> text`; **a missing key simply falls
-back to English**, so a translation can be partial. To add a language, copy `fr.py`, translate what you want
-and register it in `djsync/i18n/__init__.py`.
+No account, no server, nothing sent about your music. **Usage signal (since 1.4.5)**: once a day, DJSync
+downloads a tiny file attached to its own GitHub release, and GitHub counts the downloads. The file name only
+says the system, whether it is the first time and whether the last session closed normally: no identifier,
+nothing from your library. Feature counters stay on your computer and are attached only when you send your
+logs (*Feedback*).
 
-## Code layout
+## Feedback and testing
 
-```
-app.py                  entry point (python app.py)
-djsync/
-  core/                 YouTube Music search, download (yt-dlp), Spotify import, duplicates, Camelot
-  db/                   USB drive: exportLibrary.db (SQLCipher) in library/, export.pdb in pdb/, artwork
-  analysis/             BPM, grid, key, waveforms, ANLZ files (numpy + FFmpeg only)
-  audio/                built-in player, artwork
-  ui/                   Qt interface (PySide6): app, controller (ctrl/), views (views/), table, dialogs
-  i18n/                 English (en.py, reference) and French (fr.py) texts
-tests/                  pytest tests (fake drive, synthetic tracks)
-tools/                  development tools: screenshots, logo export
-packaging/              PyInstaller spec + icon
-docs/                   technical notes (in French for now)
-```
+Testers wanted — especially **with real players** (CDJ / XDJ, not a controller). Download the latest
+[pre-release](https://github.com/Pikkol0/djsync/releases), follow the **[tester guide](docs/TESTING.md)**
+([français](docs/TESTING.fr.md)) and send a
+[test report](https://github.com/Pikkol0/djsync/issues/new?template=deck_test.yml) or a
+[bug report](https://github.com/Pikkol0/djsync/issues/new?template=bug.yml) with the log file.
 
-## Tests
-
-```bash
-pip install pytest
-python -m pytest -q                 # everything, UI included (Qt "offscreen": no display needed)
-```
-Tests use neither the network nor a real drive: generated Rekordbox database, synthetic tracks.
-A test also checks that no French text is hard-coded outside the translation file.
-Screenshot tool (no display needed): `python tools/ui_screenshots.py shots --sizes 860x560,1280x800 --lang en --dialogs`.
-
-## Technical notes (French)
-- [Audio analysis, artwork, date added](docs/analyse_audio.md) — calibration on a real drive
-- [Comparing DJSync's analysis with Rekordbox's](docs/comparaison_rekordbox.md) — procedure and sample size
-- [export.pdb (older players)](docs/export_pdb.md)
-- [V0.2.0 interface, beat grid, duplicates](docs/interface_v020.md)
+In the app, *Feedback* sends a problem report (with the log if you want) or just a message. Ideas: suggest and
+vote in [GitHub Discussions](https://github.com/Pikkol0/djsync/discussions).
 
 ## Version history
 
 | Version | Changes |
 |---|---|
-| **1.4.5** | **rc.1**: **Playlist transfer and *Copy to*** keep year, genre, rating, colour, label and your comment (when empty at arrival; rating and colour are not written to export.pdb), and a track with no analysis to carry over is analysed on arrival (when analysis after download is on for that library) instead of arriving without BPM. **Uniformise**: *Search all online* searches Deezer again, then YouTube Music when Deezer finds nothing (always marked uncertain, never ticked), for every track that is not sure; each suggested value shows its confidence colour (green sure, orange uncertain, grey from the title, accent when edited) with a legend. **Spotify playlists over 100 tracks**: in the Spotify app select all tracks (Ctrl+A / Cmd+A), copy (Ctrl+C / Cmd+C) and paste in *Link or playlist*: every track is read, with no limit. **Usage signal, no personal data**: once a day DJSync downloads a tiny file attached to its GitHub release (system, first time or not, last session closed normally or not); GitHub counts the downloads; nothing else is sent. Feature counters stay on the computer and are attached only to *Send my logs*. **Feedback**: *Write a message* (thanks, my experience, other) without the log; Help links to GitHub Discussions to suggest and vote for ideas. |
+| **1.4.5** | **rc.2**: *Ready for the gig?* is now *Ready for the set?*; README: direct download buttons for Windows, macOS and Linux, thanks in one small line, FAQ moved to the end, sections reordered and brought up to date; thanks shown only in *Settings ▸ DJSync*; video tour and short video. **rc.1**: **Playlist transfer and *Copy to*** keep year, genre, rating, colour, label and your comment (when empty at arrival; rating and colour are not written to export.pdb), and a track with no analysis to carry over is analysed on arrival (when analysis after download is on for that library) instead of arriving without BPM. **Uniformise**: *Search all online* searches Deezer again, then YouTube Music when Deezer finds nothing (always marked uncertain, never ticked), for every track that is not sure; each suggested value shows its confidence colour (green sure, orange uncertain, grey from the title, accent when edited) with a legend. **Spotify playlists over 100 tracks**: in the Spotify app select all tracks (Ctrl+A / Cmd+A), copy (Ctrl+C / Cmd+C) and paste in *Link or playlist*: every track is read, with no limit. **Usage signal, no personal data**: once a day DJSync downloads a tiny file attached to its GitHub release (system, first time or not, last session closed normally or not); GitHub counts the downloads; nothing else is sent. Feature counters stay on the computer and are attached only to *Send my logs*. **Feedback**: *Write a message* (thanks, my experience, other) without the log; Help links to GitHub Discussions to suggest and vote for ideas. |
 | **1.4.4** | **Stable**: Grid & cues in two tabs (Tempo, Cues) that stay in place, the grid, BPM and passage tools side by side on one screen; each passage gets its shape (steady, ramp, free) in the passage table and is analysed by that shape (or DJSync chooses), the track type is worked out from the passages; BPM written in the passage strip (start → end for a ramp); *First kick here* and *Second kick here* anywhere further on give the exact BPM; one row of arrows to shift the grid; × 2/3 and × 3/2 removed. In Grid & cues, *Analyse this passage*, *Analyse all passages* and *Type ▸ Speed-up or slow-down* now find the track on a USB drive and for tracks imported by Rekordbox (they said the file could not be found). **rc.2**: live mode (a requested track ready in an open Rekordbox through its rekordbox xml library, filed after the set without duplicates); Grid & cues in three tabs (Grid, Tempo, Cues) with one Back button; editable tempo passages (steady, ramp, free), grid tools applied to the passage under the cursor or to the whole track, analysis of one passage or all, thin passage strip only when the tempo changes; background tint and brightness (dark, OLED, light) chosen apart, 16 tints, 14 ready-made themes; *Transfer / sync* button in the Library bar; smoother Library scrolling; link field sized to its font; no highlight while searching Settings; backups labelled by place and one size unit everywhere; unplugged drives shown as a line in *Space used*; a drive open in Rekordbox: warning before writing, export.pdb written again by itself once released. **rc.1**: paste or type several tracks, one per line, in the link field (searched like a playlist); one welcome screen (language, ready-made themes, zoom, YouTube quality, a clear *Skip*); 48 colours in three families, tinted backgrounds (midnight blue, brown, fir green, prune) and ready-made themes; Home cards: only *Connect* for a library not open, no green export.pdb badge when it is up to date; Grid & cues: bigger cover, waveform height you can drag, waveform type switch on the waveform; bigger cover in the player; Duplicates: pause and resume on the page, *Check automatically* can be turned off, check the selected groups; *Deleted tracks* list with *Download again* (Library ☰); backups *Light / Normal / Complete* and *Delete old backups*; *Space used*: one bar per drive (other computer drives, other USB keys); the setting reached from a link or a search is highlighted; analysis processes limited by free memory; memory and CPU noted in the log every 5 minutes. Lot 2: Settings in nine pages (new Accessibility section) with switches and right-aligned controls, long explanations behind (i) marks, tooltips can be turned off; Grid & cues: tempo passages with their BPM, live BPM at the cursor, editable tempo-change and new-track markers, detected type correction, Analysis setting Dynamic / Classic; first beat of the bar follows where the bass comes in, unsure tracks marked *First beat: to check* and fixed in one click; energy level (1-10) in the Library and the player, editable, optionally written in the comment; Library *Info* panel on the right (right-click > Info or I) with in-place editing; almost instant switching between the computer library and a USB drive; lighter playback (half the memory for tracks up to 12 minutes). |
 | **1.4.3** | **Stable**: in *Duplicates*, the selected group no longer flickers while the sound check updates the list (rows are updated in place). **rc.4**: duplicate matching really runs with its fast compiled part in the Windows app (a library file it needs was only shipped in numpy's folder, so it fell back to slow pure Python, also in 1.4.2): no more lag for about twenty seconds when the computer library opens or after deleting tracks with the *Duplicate* column shown; the log says why if the compiled part ever fails to load. **rc.3**: the Windows app no longer freezes for about twenty seconds when the computer library opens or after deleting tracks (duplicate matching runs with its fast compiled part, and the *Duplicate* column is only computed when it is shown). **rc.2**: deleting tracks or removing them from a playlist no longer freezes the computer library (one master.db backup per burst of changes, files sent to the trash after the database in one go, the open playlist is not reloaded); four column views (Essential, Prepare a set, Quality and files, Show everything) with their columns in a useful order, the view button next to *Columns*; *Harmonic* moved to the ☰ menu, *Import*; no transfer button on the library cards (Home tile, Library ☰ and playlist menu); Blue and RGB waveforms smooth when zoomed; MP3 files shown at 32 kbps get their real mean bitrate; Spotify note on its own line; Downloads and analysis panels keep their content under their header; Grid & cues scrolls sideways in a narrow window; readable delete choices, duplicates list and merge preview; one continuous row highlight; downloaded tracks counted apart in *Space used*; key profiles half learned on Rekordbox. **rc.1**: **Speed**: searching while downloading answers at once (reads no longer wait for writes on the drive, one query to mark tracks already in the library); export.pdb read once per write and written once per burst of downloads or analyses (always before eject, closing and *Ready for the set?*); faster *Select all*, duplicates and Blue/RGB waveforms; HTTPS connections kept open; the computer library no longer slows down during a session; import duration and speed in the log. **Data safety**: a file lost when the drive is removed during a replacement is put back from the copy left next to it, or the last restore point is offered; a restore is now all or nothing; masterPlaylists6.xml written safely and repaired if empty; the first master.db backup of each session kept apart; settings kept if settings.json is damaged; 200 grid and cue copies instead of 30. **Also**: *Search* reopens the last tab; Spotify playlists over 100 tracks say how many are missing and what to do. The Library refreshes at most twice a second during downloads and analyses; the Diagnostic re-reads only new or changed files and waits while a track plays. **Settings** save at once (no *Save* button). **Keyboard**: Space activates the focused button or box, keyboard focus is visible, icon buttons have names for screen readers; Help lists the Grid & cues and Uniformise shortcuts. *Remove* from a playlist can be undone. **Transfer & sync playlists**: new name, a tile on Home and a button on each library card (opens on *Sync both*); the space needed is estimated in the drive's own blocks. *Copy to* and *Ready for the set?* show in the task panel with a stop button. **Space used** starts with DJSync's total on this computer. **Merge preview** (Duplicates, Missing files): playlists and cues kept, added or removed before you confirm. **USB drives**: safe writes on exFAT drives under macOS and Windows eject like *Safely Remove Hardware*, naming the program that holds the drive (both from Sleeve). **Waveforms computed like Rekordbox** (Blue, RGB and 3-band, ported from Sleeve); **analysis on several cores** (one per core minus one, 4 at most, 1 in light mode), the true quality measured without a second decode; long playlists (YouTube, SoundCloud, Deezer) load on their own up to **2,000 tracks**; **Apple Music, Tidal and Amazon Music** public playlists; High quality search: archive.org music only, Audius albums; **backgrounds** High contrast, Bright and OLED; **same volume for every track** (automatic gain, also written to Rekordbox on the computer); BPM and key written into the audio files (setting); in-app update of DJSync.exe downloads only what changed; smaller app. **Drive left by another computer** (unreadable -shm): reopened once on its own like Rekordbox, nothing deleted. **Every track treated the same**: on the computer, *Delete* sends any track's file to the system trash (setting to protect tracks that do not come from DJSync); a playlist can be deleted alone or with its tracks; tracks without an original link shown in red before deleting. *Ready for the set?* counts the beat grids not checked yet and opens them. **Column views** in the Library (Prepare a set, Mix, Check quality…), your own named views, a view per playlist. **Tempo changes** (lot 5): the analysis tells live versions, beat switches, speed-ups and sets apart (*detected*, never asserted), with a dot on the BPM and a *Tempo changes* list; the variable grid is kept for tempos that move gradually and stays on the beat. Same volume: reference set to Rekordbox's Auto Gain (−10.7 LUFS). **Beat switches** (lot 6): one grid per passage, joined where the tempo changes and written for the players; tracks whose tempo changes stay to validate (orange dot) until *Grid is right*; *Fixed grid* and *Grid per passage* buttons in Grid & cues; setting *Grid of tracks whose tempo changes: Automatic / Never*. **True quality**: the encoder read in the file header (LAME / Xing, AAC) with a confidence, *sure* or *probable*, and the clues in the tooltip; right-click ▸ *Spectrum* shows the spectrogram with the 16, 19 and 20 kHz lines. |
 | **1.4.2** | **Ready for the videos.** **Sidebar**: six destinations (Home, Search, Library, Downloads, Diagnostic, Settings), Feedback next to Help (?); *Search* groups Search, High quality and Link or playlist in tabs; Ctrl+1 to 9 tied to pages; the active library card opens Space used, Backups, *Ready for the set?* and Eject. **One track menu everywhere** (Library, player, Downloads, Diagnostic), with *Diagnostic of this track*. **Home**: library cards, four main actions (Download, Analyse, Prepare a drive, Uniformise), what is left to fix, and a **guided tour** (offered once, replayable from Help). **Ready for the set?**: the drive checked in a few seconds for the players at the venue (file system, export.pdb, files, analysis, formats, cues, playlists, space, backup), a button on every problem, a short report. **Library**: My Tags, Last played, Analysis (grid checked by hand) and Duplicate columns. **Also**: 24 accent colours in three families, checked playlists always visible when downloading, a help panel for the high-quality search, playlists over 200 tracks loaded page by page, light mode offered once per PC then a discreet notice, much faster test suite. **Fix**: DJSync no longer crashes at startup when a YouTube browser is set. **Blank drives**: *Prepare this drive* creates the empty Rekordbox library on a blank drive, without Rekordbox (never formats, never touches an existing PIONEER folder). **Transfer playlists**: a page to copy many playlists at once with their folders (drive → computer, computer → drive, drive → drive, or both ways), with a review before anything is written, *Merge / Keep both / Keep the destination* for playlists on both sides, and nothing ever removed. **Polish (UX audit)**: first launch on two screens (welcome and language together, guided tour as a check box); no cut text or sideways scrolling in Settings, Duplicates, the Library bar or Help at 1280 and 860 px; ticked boxes show a check mark; French wording made consistent (one word for a track, key vs. drive, formal address, dates and decimals); export.pdb named in the labels, its effect on older players in the tooltip; *Ready for the set?* says what to do on every red or orange line; confirmation before deleting old restore points; *Save before leaving?* in Settings; Home without a library says a blank drive works. **Diagnostic** computes nothing when it opens (last counts and their date, *Analyse now*, a setting to compute on open). **Uniformise** opens at once, the scope chosen at the top of the tab. **Watched folder**: choose the library it fills (the computer's by default, or the open USB drive); files wait until it is open. **Older players**: export.pdb is now written so Rekordbox's Device Library and older players (CDJ-2000NXS2, XDJ-1000…) see every playlist and every track; drives written by earlier versions are repaired when opened. **Full drive**: a clear message with a link to Space, deleting still possible without a new full copy when a restore point exists, *Free up space* when the drive cannot open. **Copy to**: much faster, never overwrites another track's file (it arrives as *name (2)*), hot cues come along. **Import**: tracks already in the library can be added to the playlists, downloaded again or skipped. **Also**: *Grid is right* marks a grid as checked without changing it; Downloads & analysis keeps the panel headers on top in a fixed order when one is folded; Grid & cues scrolls instead of squeezing in a short window; deletion confirmations say audio files are erased for good. |
@@ -295,19 +206,110 @@ Screenshot tool (no display needed): `python tools/ui_screenshots.py shots --siz
 | 0.1.6 | Local BPM / key / ANLZ waveform analysis, date added and artwork in both databases, calibration on a real drive (MP3 encoder delay). |
 | 0.1.x | YouTube Music search and download, Spotify/YouTube/SoundCloud import, writing to exportLibrary.db then export.pdb, library and playlists, player, portable mode. |
 
-## Releasing
-`djsync/__init__.py` holds the version. Add its row to the table above, then push a tag:
-`git tag v1.0.0-rc.1 && git push origin v1.0.0-rc.1` publishes a **pre-release** to test on real hardware;
-`git tag v1.0.0 && git push origin v1.0.0` publishes the release. The *Build* workflow refuses a tag
-that does not match the version, runs the tests on Windows, macOS and Linux, builds the three downloads
-and attaches them to the release.
-
 ## Roadmap
 - [ ] Beta with testers, on real players (recent CDJ/XDJ reading OneLibrary, older ones reading export.pdb)
 - [ ] Compare the analysis with Rekordbox on 300–500 varied tracks ([procedure](docs/comparaison_rekordbox.md))
 - [ ] Signed executables (no Windows SmartScreen / macOS Gatekeeper warning)
 - [ ] macOS on Intel Macs; Linux as a single AppImage file
 - [ ] Public release
+
+## For developers
+
+Everything below is for running DJSync from source, building it or contributing.
+
+## Run from source
+
+### Requirements
+- **Python 3.10+** (developed and tested with 3.12)
+- **FFmpeg** (`ffmpeg`): download, m4a playback, analysis. In the `PATH`, or the folder set in
+  *Settings ▸ Advanced ▸ FFmpeg*.
+- A **JavaScript runtime** for YouTube downloads (yt-dlp): Deno, Node.js or
+  [QuickJS-NG](https://github.com/quickjs-ng/quickjs) (`qjs`, 2.5 MB — the one shipped with the builds).
+
+### Steps
+```bash
+git clone https://github.com/Pikkol0/djsync.git
+cd djsync
+python -m venv .venv
+.venv\Scripts\activate          # Windows   (Linux/macOS: source .venv/bin/activate)
+pip install -r requirements.txt
+python app.py
+```
+### Building the executables
+The **Build** GitHub workflow (`.github/workflows/windows.yml`, run it from the *Actions* tab or by
+pushing a `v*` tag) builds Windows, macOS and Linux. **macOS**: `DJSync.app` (Apple silicon), ad-hoc
+signed, in a `.dmg` (dmgbuild: background telling to drag it onto the USB drive). Not signed by Apple: the
+first launch needs *Open Anyway* once; DJSync then lifts the quarantine of its copy on the drive and
+relaunches from it (`portable.leave_translocation`). **Linux**: the `DJSync` folder (built on Ubuntu 22.04 for an old glibc), tar.gz. Both
+ship an audio-only FFmpeg (`TARGET=native packaging/build_ffmpeg.sh`) and QuickJS, and are self-tested.
+**Windows**: a **single `DJSync.exe`**: a 150 KB launcher (`packaging/launcher`, C +
+miniz) with the application folder zipped behind it. On first launch (or after an update, or if the
+folder was deleted) it extracts the application into the hidden `.djsync/app` next to itself, keeps
+`.djsync/data` (settings), then starts it — later launches are instant. Unlike a PyInstaller one-file
+exe, nothing is unpacked to the computer at every launch. The workflow tests the result like a user would
+(DJSync.exe alone in an empty folder, self-test of the application). Optional code signing with the
+`SIGN_CERT_PFX` / `SIGN_CERT_PASSWORD` secrets. By hand:
+```bash
+pip install pyinstaller
+pyinstaller packaging/DJSync.spec              # -> dist/DJSync/ (DJSync.exe + _internal)
+packaging/build_ffmpeg.sh out/                  # (Linux, mingw-w64) -> ffmpeg.exe, ffprobe.exe -> dist/DJSync/tools/
+packaging/build_launcher.sh out/                # (Linux, mingw-w64) -> launcher.exe
+python packaging/pack_single_exe.py out/launcher.exe dist/DJSync 1.0.0 DJSync.exe
+```
+
+## Command-line tools (read-only)
+```bash
+python -m djsync.db.diagnose E:            # check a drive's database
+python -m djsync.db.pdb.check E:           # check export.pdb
+python -m djsync.analysis track.m4a        # analyse a file (BPM, key, grid) without writing anything
+python -m djsync.analysis --compare E:     # compare DJSync's analysis with Rekordbox's on a drive
+```
+
+## Languages
+Everything (interface, error messages, logs, command-line output) is written in **English**. Other languages
+only translate the interface: `djsync/i18n/fr.py` is a dictionary `key -> text`; **a missing key simply falls
+back to English**, so a translation can be partial. To add a language, copy `fr.py`, translate what you want
+and register it in `djsync/i18n/__init__.py`.
+
+## Code layout
+
+```
+app.py                  entry point (python app.py)
+djsync/
+  core/                 YouTube Music search, download (yt-dlp), Spotify import, duplicates, Camelot
+  db/                   USB drive: exportLibrary.db (SQLCipher) in library/, export.pdb in pdb/, artwork
+  analysis/             BPM, grid, key, waveforms, ANLZ files (numpy + FFmpeg only)
+  audio/                built-in player, artwork
+  ui/                   Qt interface (PySide6): app, controller (ctrl/), views (views/), table, dialogs
+  i18n/                 English (en.py, reference) and French (fr.py) texts
+tests/                  pytest tests (fake drive, synthetic tracks)
+tools/                  development tools: screenshots, videos, logo export
+packaging/              PyInstaller spec, Windows launcher, build scripts, release notes
+docs/                   technical notes (in French for now)
+```
+
+## Tests
+
+```bash
+pip install pytest
+python -m pytest -q                 # everything, UI included (Qt "offscreen": no display needed)
+```
+Tests use neither the network nor a real drive: generated Rekordbox database, synthetic tracks.
+A test also checks that no French text is hard-coded outside the translation file.
+Screenshot tool (no display needed): `python tools/ui_screenshots.py shots --sizes 860x560,1280x800 --lang en --dialogs`.
+
+## Technical notes (French)
+- [Audio analysis, artwork, date added](docs/analyse_audio.md) — calibration on a real drive
+- [Comparing DJSync's analysis with Rekordbox's](docs/comparaison_rekordbox.md) — procedure and sample size
+- [export.pdb (older players)](docs/export_pdb.md)
+- [V0.2.0 interface, beat grid, duplicates](docs/interface_v020.md)
+
+## Releasing
+`djsync/__init__.py` holds the version. Add its row to the table above, then push a tag:
+`git tag v1.0.0-rc.1 && git push origin v1.0.0-rc.1` publishes a **pre-release** to test on real hardware;
+`git tag v1.0.0 && git push origin v1.0.0` publishes the release. The *Build* workflow refuses a tag
+that does not match the version, runs the tests on Windows, macOS and Linux, builds the three downloads
+and attaches them to the release.
 
 ## FAQ
 
