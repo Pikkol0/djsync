@@ -154,3 +154,27 @@ def test_c250_help_has_ideas_link_and_usage_text(demo):  # noqa: F811
         assert dlg.ideas_btn.text() and IDEAS_URL.startswith("https://github.com/Pikkol0/djsync/discussions")
     finally:
         dlg.close()
+
+
+# ------------------------------------------------------------------ C258 : paternité et nom
+def test_c258_copyright_and_name_everywhere(demo):  # noqa: F811
+    from pathlib import Path
+
+    from PySide6.QtWidgets import QLabel
+
+    from djsync.i18n import en, fr
+
+    root = Path(__file__).resolve().parent.parent
+    notice = (root / "NOTICE.md").read_text(encoding="utf-8")
+    assert "Copyright (C) 2026 Pikkol0" in notice and "section 7" in notice
+    for name in ("README.md", "README.fr.md"):
+        text = (root / name).read_text(encoding="utf-8")
+        assert "Copyright (C) 2026 Pikkol0" in text and "NOTICE.md" in text
+    for name in ("app.py", "djsync/__init__.py"):
+        assert (root / name).read_text(encoding="utf-8").startswith("# Copyright (C) 2026 Pikkol0")
+    assert '"../NOTICE.md"' in (root / "packaging" / "DJSync.spec").read_text(encoding="utf-8")
+    assert "Pikkol0" in en.STRINGS["about.copyright"] and "Pikkol0" in fr.STRINGS["about.copyright"]
+    demo.show_view("settings")
+    pump(demo, 1.0)
+    lbl = demo.findChild(QLabel, "about_copyright")
+    assert lbl is not None and "Pikkol0" in lbl.text()

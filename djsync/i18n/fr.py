@@ -1426,6 +1426,7 @@ STRINGS = {
     "about.install": "Cette installation",
     "about.card": "À propos",
     "settings.reports_card": "Rapports et journal",
+    "about.copyright": "Copyright © 2026 Pikkol0. Le nom DJSync et son logo ne sont pas couverts par la GPL : une version modifiée doit porter un autre nom.",
     "about.credits": "DJSync est un logiciel libre (GPL-3.0), créé par Pikkol0. Merci aux testeurs de la bêta pour leurs retours, et aux projets sur lesquels il repose : FFmpeg, yt-dlp, Qt (PySide6), pyrekordbox, mutagen, NumPy et les autres listés dans les composants tiers.",
     "about.github": "DJSync sur GitHub",
     "about.license": "Licence",

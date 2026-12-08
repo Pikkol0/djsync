@@ -29,44 +29,53 @@
 
 ---
 
-## Pourquoi DJSync ?
-
-- **Comment mettre de la musique sur une clé USB sans Rekordbox ?** DJSync écrit lui-même la bibliothèque
-  Rekordbox de la clé (`exportLibrary.db` pour les platines récentes, `export.pdb` pour les anciennes, formes
-  d'onde ANLZ), depuis une application portable qui se lance directement depuis la clé.
-- **Existe-t-il une alternative gratuite à Rekordbox pour CDJ / XDJ ?** Pour préparer une clé : oui. DJSync est
-  gratuit et libre (GPL-3.0), sans compte, sans abonnement et sans serveur.
-- **Comment mettre des sons YouTube ou SoundCloud dans Rekordbox ?** Cherchez ou collez un lien (YouTube,
-  SoundCloud, playlists Spotify ou Deezer) : DJSync télécharge, renseigne les tags, analyse (BPM, tonalité,
-  grille, cues) et ajoute les sons à la clé ou à la collection Rekordbox de l'ordinateur.
-- **Peut-on analyser BPM, tonalité et grille sans Rekordbox ?** Oui, sur l'ordinateur, et on peut corriger la
-  grille et poser hot cues, boucles et mémoires dans DJSync.
-
 ## Ce que fait DJSync
 
-- **Chercher et télécharger** depuis YouTube Music, ou **importer un lien** Spotify, YouTube, SoundCloud ou
-  Deezer (un son ou une playlist) ; sources de meilleure qualité (fichiers d'origine SoundCloud, Internet
-  Archive, Audius, Soulseek en option). Playlists Spotify de plus de 100 sons : tout sélectionner dans
-  l'application Spotify, copier, coller : tous les sons sont lus.
-- **Écrire directement dans la bibliothèque de la clé** (OneLibrary et `export.pdb`), ou dans la collection
-  Rekordbox de l'ordinateur (`master.db`, Rekordbox 6 / 7, pendant que Rekordbox est fermé).
-- **Analyser** les sons sans Rekordbox : BPM, grille, tonalité (Camelot), formes d'onde Pioneer.
-- **Gérer la bibliothèque** : playlists et dossiers, glisser-déposer, ordre des sons, filtre harmonique,
-  lecteur intégré, doublons, qualité supposée des fichiers, dossier surveillé pour vos achats.
-- **Uniformiser** les infos des sons (titre, artistes, album, année, genre, pochette) avec des propositions de
-  Deezer puis de YouTube Music, chaque valeur colorée selon sa fiabilité (sûre, incertaine, tirée du titre,
-  modifiée par vous), validées son par son.
-- **Transférer et synchroniser des playlists** (clé ↔ ordinateur, clé ↔ clé, ou dans les deux sens) avec tout ce
-  qui accompagne un son : analyse, cues, année, genre, note, couleur, label et commentaire ; un son pas encore
-  analysé l'est à l'arrivée.
-- **« Prêt pour le set ? »** : la clé vérifiée en quelques secondes pour les platines du lieu, un bouton sur
-  chaque problème.
-- **Sauvegarder et restaurer** en un clic : l'état d'origine de la clé (avant DJSync) est gardé pour toujours.
-- **Mode live** (1.4.4) : un son demandé pendant un set, Rekordbox ouvert, prêt dans Rekordbox en moins d'une
-  minute par sa bibliothèque *rekordbox xml* (téléchargé, analysé, grille et cues) ; rangé dans la bibliothèque de
-  l'ordinateur après le set, Rekordbox fermé.
+DJSync est une application **portable** : elle se lance directement depuis la clé USB, sur n'importe quel
+ordinateur Windows, macOS ou Linux, sans rien installer. Elle travaille sur une clé exportée par Rekordbox, sur
+une clé vierge qu'elle prépare elle-même, et sur la collection Rekordbox de l'ordinateur.
 
-Interface en anglais par défaut, traduction française complète (Paramètres ▸ Général).
+**Trouver la musique**
+- **Chercher et télécharger** depuis YouTube Music (résultats pendant la frappe, écoute avant de télécharger),
+  ou **coller un lien** : un son ou une playlist Spotify, Deezer, YouTube, SoundCloud, Apple Music, Tidal ou
+  Amazon Music. Playlists Spotify de plus de 100 sons : tout sélectionner dans l'application Spotify, copier,
+  coller.
+- Sources **haute qualité** : fichiers d'origine SoundCloud, Internet Archive, Audius, Soulseek (désactivé par
+  défaut), et un dossier surveillé pour vos achats.
+
+**La mettre sur la clé, sans Rekordbox**
+- Écrit lui-même la bibliothèque de la clé : `exportLibrary.db` (platines récentes) **et** `export.pdb`
+  (anciennes platines), avec pochette et date d'ajout. Ou la **collection Rekordbox de l'ordinateur**
+  (`master.db`, Rekordbox 6 / 7, pendant que Rekordbox est fermé).
+- **Préparer une clé vierge** en un clic (sans Rekordbox).
+- **Transférer et synchroniser des playlists** entre bibliothèques (clé ↔ ordinateur, clé ↔ clé) avec analyse,
+  cues et infos des sons.
+
+**Préparer les sons**
+- **Analyser** sans Rekordbox : BPM, grille, tonalité (Camelot), formes d'onde Pioneer, en arrière-plan. Les
+  sons déjà analysés par Rekordbox ne changent que si vous le demandez.
+- **Grille et cues** : corriger la grille (y compris les changements de tempo, passage par passage), poser hot
+  cues A à H, boucles et mémoires aux couleurs de Rekordbox.
+- **Gérer la bibliothèque** comme un mini Rekordbox : playlists et dossiers, glisser-déposer, filtre harmonique,
+  vues de colonnes, lecteur intégré avec forme d'onde.
+
+**Garder une bibliothèque propre**
+- **Diagnostic** : doublons (comparés à l'écoute, cues reportés sur la version gardée), fichiers introuvables,
+  vraie qualité de chaque fichier avec une meilleure version à télécharger.
+- **Uniformiser** les infos (titre, artistes, album, année, genre, pochette) avec des propositions de Deezer puis
+  de YouTube Music, chaque valeur colorée selon sa fiabilité.
+
+**Avant et pendant le set**
+- **« Prêt pour le set ? »** : la clé vérifiée en quelques secondes pour les platines du lieu, un bouton sur
+  chaque problème. **Éjecter** la clé proprement depuis DJSync.
+- **Mode live** : un son demandé pendant un set prêt dans Rekordbox ouvert en moins d'une minute (par sa
+  bibliothèque *rekordbox xml*), rangé dans la bibliothèque de l'ordinateur après le set.
+
+**Sans risque** : la bibliothèque d'origine de la clé (avant DJSync) est gardée pour toujours, avec des
+sauvegardes régulières et une restauration en un clic (`DJSync_Backups/` sur la clé).
+
+Interface en anglais par défaut, traduction française complète (Paramètres ▸ Général), 48 couleurs, fonds
+sombre, OLED ou clair, zoom de 80 à 200 %.
 
 > ⚠️ Projet personnel, sans lien avec Pioneer DJ / AlphaTheta. Les formats de la clé sont rétro-conçus :
 > **gardez une copie de votre clé** et fermez Rekordbox pendant que DJSync écrit dessus.
@@ -80,6 +89,16 @@ Interface en anglais par défaut, traduction française complète (Paramètres �
 Cliquez sur une image pour lancer la vidéo. Voix off en anglais avec sous-titres, bibliothèque de démonstration aux
 artistes inventés.
 
+## Captures
+
+| Accueil | Bibliothèque |
+|---|---|
+| ![Accueil de DJSync : la clé USB et la collection Rekordbox de l'ordinateur, raccourcis pour télécharger, analyser, préparer une clé, uniformiser, transférer et mode live](docs/captures/home-fr.png) | ![Bibliothèque de DJSync : playlists à gauche, sons avec BPM et tonalité, lecteur intégré avec forme d'onde](docs/captures/library-fr.png) |
+
+| Grille et cues |
+|---|
+| ![Grille et cues de DJSync : forme d'onde avec la grille, passages de tempo d'un son live, outils de grille et de passages](docs/captures/grid-fr.png) |
+
 ## Télécharger
 
 | Votre ordinateur | Téléchargement |
@@ -90,8 +109,72 @@ artistes inventés.
 
 Mettez-le sur la clé et ouvrez-le : rien à installer sur l'ordinateur, FFmpeg et le moteur JavaScript
 nécessaire à YouTube sont inclus. Pas à pas : **[guide d'installation](docs/INSTALL.fr.md)** ·
-**[guide du testeur](docs/TESTING.fr.md)** · [toutes les versions](https://github.com/Pikkol0/djsync/releases).
+[toutes les versions](https://github.com/Pikkol0/djsync/releases).
 
-**Signal d'usage (depuis la 1.4.5, aucune donnée personnelle).** Une fois par jour, DJSync télécharge un tout petit fichier joint à sa release GitHub ; GitHub compte les téléchargements. Le nom du fichier dit seulement le système, si c'est la première fois et si la dernière session s'est fermée normalement. Aucun identifiant, rien de votre bibliothèque. Les compteurs des fonctions utilisées restent sur votre ordinateur et ne sont joints qu'à « Envoyer mes logs ».
+**Mises à jour** : DJSync prévient quand une nouvelle version sort et se met à jour depuis l'application (sous
+Windows, seul ce qui a changé est téléchargé). Le moteur de téléchargement (yt-dlp) ne se met jamais à jour
+tout seul : quand YouTube change et qu'un téléchargement échoue, DJSync propose une fois d'installer la nouvelle
+version (paquet officiel, empreinte SHA-256 vérifiée) ; *Paramètres ▸ Avancé ▸ Moteur de téléchargement* le
+fait à la main.
+
+## Premiers pas
+
+D'une clé vide aux platines, en six étapes.
+
+1. **Préparer la clé (une fois)** — Utilisez une clé formatée en FAT32 (ou exFAT pour les platines récentes). Branchez-la : une clé vierge apparaît sur l'Accueil avec **Préparer cette clé**, qui crée le dossier PIONEER que DJSync remplit ensuite (sans Rekordbox ; rien de ce qui est sur la clé n'est touché). Une clé déjà préparée par Rekordbox 6 ou 7 s'ouvre telle quelle.
+2. **Chercher et télécharger** — Tapez un titre ou un artiste dans Rechercher (ou collez un lien YouTube, SoundCloud ou Spotify sur l'Accueil), écoutez, puis bouton Télécharger en bout de ligne et choix des playlists.
+3. **Analyser** — Les sons téléchargés sont analysés en arrière-plan : BPM, grille, tonalité et formes d'onde, comme Rekordbox. Bibliothèque ▸ Non analysés liste ce qui reste.
+4. **Poser ses cues** — Bibliothèque ▸ bouton Grille et cues d'un son : hot cues A à H, boucles et mémoires, grille à ajuster. Rien n'est écrit avant Enregistrer.
+5. **Vérifier** — L'Accueil dit si la clé est à jour pour les anciennes platines (export.pdb). Le *Diagnostic* (volet de gauche) trouve les doublons et les fichiers introuvables (« Analyser maintenant » : rien n'est calculé à l'ouverture, les derniers chiffres et leur date sont affichés), et son onglet *Qualité* mesure chaque son et lui cherche une meilleure version (une seule confirmation pour tous les remplacements sûrs) ; son onglet *Un son* retrouve un son et fait tout dessus (infos, doublons, qualité, fichier).
+6. **Éjecter** — Appuyez toujours sur Éjecter dans DJSync avant de retirer la clé : tout est écrit et vérifié. Ensuite, branchez-la sur les platines.
+
+## Raccourcis
+
+| Raccourci | Action |
+|---|---|
+| `Ctrl+K` | Chercher un son ou coller un lien, depuis n'importe où |
+| `Ctrl+1` … `Ctrl+9` | Accueil, Rechercher, Bibliothèque, Téléchargements, Diagnostic, Paramètres, Haute qualité, Lien ou playlist, Retours |
+| `Ctrl+F` | Champ de recherche / filtre de la page |
+| `Espace` | Lecture / pause (touches multimédia aussi) |
+| `Ctrl+→` / `Ctrl+←` | Son suivant / précédent |
+| `Ctrl` `+` / `−` / `0` | Zoom avant / arrière / normal |
+| `F1` | Aide |
+
+Sur macOS, `Cmd` au lieu de `Ctrl`. Le bouton **Raccourcis et aide** de l'application contient un petit guide.
+
+## Confidentialité
+
+Pas de compte, pas de serveur, rien n'est envoyé sur votre musique. **Signal d'usage (depuis la 1.4.5)** : une
+fois par jour, DJSync télécharge un tout petit fichier joint à sa release GitHub, et GitHub compte les
+téléchargements. Le nom du fichier dit seulement le système, si c'est la première fois et si la dernière session
+s'est fermée normalement : aucun identifiant, rien de votre bibliothèque. Les compteurs des fonctions utilisées
+restent sur votre ordinateur et ne sont joints qu'à « Envoyer mes logs » (*Retours*).
+
+## Retours et tests
+
+Dans l'application, *Retours* envoie un signalement (avec le journal si vous voulez) ou un simple message. Idées :
+proposez et votez dans les [Discussions GitHub](https://github.com/Pikkol0/djsync/discussions). Testeurs
+recherchés, surtout **avec de vraies platines** (CDJ / XDJ) : **[guide du testeur](docs/TESTING.fr.md)**.
 
 Historique des versions, notes techniques et contribution : voir le [README anglais](README.md).
+
+## Licence
+
+Copyright (C) 2026 Pikkol0. DJSync est un logiciel libre sous [licence GPL version 3](LICENSE) : vous pouvez
+l'utiliser, l'étudier, le partager et le modifier ; une version modifiée distribuée doit rester sous GPL, avec
+son code source et cette mention de droits d'auteur. **Le nom DJSync et son logo ne sont pas couverts par la
+GPL** : une version modifiée doit porter un autre nom et dire qu'elle est tirée de DJSync (voir
+[NOTICE.md](NOTICE.md)).
+
+## FAQ
+
+- **Comment mettre de la musique sur une clé USB sans Rekordbox ?** DJSync écrit lui-même la bibliothèque
+  Rekordbox de la clé (`exportLibrary.db` pour les platines récentes, `export.pdb` pour les anciennes, formes
+  d'onde ANLZ), depuis une application portable qui se lance directement depuis la clé.
+- **Existe-t-il une alternative gratuite à Rekordbox pour CDJ / XDJ ?** Pour préparer une clé : oui. DJSync est
+  gratuit et libre (GPL-3.0), sans compte, sans abonnement et sans serveur.
+- **Comment mettre des sons YouTube ou SoundCloud dans Rekordbox ?** Cherchez ou collez un lien (YouTube,
+  SoundCloud, playlists Spotify ou Deezer) : DJSync télécharge, renseigne les tags, analyse (BPM, tonalité,
+  grille, cues) et ajoute les sons à la clé ou à la collection Rekordbox de l'ordinateur.
+- **Peut-on analyser BPM, tonalité et grille sans Rekordbox ?** Oui, sur l'ordinateur, et on peut corriger la
+  grille et poser hot cues, boucles et mémoires dans DJSync.
