@@ -73,4 +73,4 @@ Tests automatiques : `tests/test_v145.py`, `tests/test_v145_ui.py`.
 
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
-| MER-1 | Auteur | Windows + navigateur | README anglais et français sur GitHub ; dans l'app : écran d'accueil du premier lancement, page Retours, Paramètres ▸ DJSync. | README : plus rien en haut ; une ligne en bas (« Thanks to Tazyh for help with testing. » dans Credits, « Merci à Tazyh pour son aide aux tests. » en petit à la fin du README français). App : rien à l'accueil ni dans Retours ; dans Paramètres ▸ DJSync, une ligne en gris clair, sans emoji. |
+| MER-1 | Auteur | Windows + navigateur | README anglais et français sur GitHub ; dans l'app : écran d'accueil du premier lancement, page Retours, Paramètres ▸ DJSync. | README : toujours en haut, sous les badges, une seule ligne en petit, sans emoji. App : rien à l'accueil ni dans Retours ; dans Paramètres ▸ DJSync, une ligne en gris clair, sans emoji. |
