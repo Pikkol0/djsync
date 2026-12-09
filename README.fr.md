@@ -63,7 +63,7 @@ une clé vierge qu'elle prépare elle-même, et sur la collection Rekordbox de l
 - **Diagnostic** : doublons (comparés à l'écoute, cues reportés sur la version gardée), fichiers introuvables,
   vraie qualité de chaque fichier avec une meilleure version à télécharger.
 - **Uniformiser** les infos (titre, artistes, album, année, genre, pochette) avec des propositions de Deezer puis
-  de YouTube Music, chaque valeur colorée selon sa fiabilité.
+  de YouTube Music, chaque valeur colorée selon sa fiabilité ; les sûrs (ou tout) validés en un clic.
 
 **Avant et pendant le set**
 - **« Prêt pour le set ? »** : la clé vérifiée en quelques secondes pour les platines du lieu, un bouton sur

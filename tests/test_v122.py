@@ -268,7 +268,8 @@ def test_uniformize_page_validate_then_save(demo):
     assert pump(demo, 4, lambda: page.scan_finished) and page.blocks
     umbrella = next(cid for cid, x in page.tracks.items() if x.title == "Umbrella")
     clip = next(cid for cid, x in page.tracks.items() if x.title == "One More Time (Clip Officiel)")
-    assert list(page.blocks)[0] == umbrella                                   # sûrs (Deezer) d'abord
+    order = [page.props[c].confidence for c in page.blocks]                    # 1.4.5-rc.2 (C284) : douteux d'abord
+    assert order == sorted(order, key=lambda c: {"doubtful": 0, "rules": 1, "sure": 2}[c]) and order[-1] == "sure"
     # sons pas téléchargés par DJSync (démo) : proposition remplie mais incertaine (orange, S06)
     b = page.blocks[clip]
     assert page.state(clip) == "todo" and b.edits["title"].text() == "One More Time" and "title" in b.uncertain

@@ -1,5 +1,8 @@
 """Vue « Retours » (1.2.1, C18) : signaler un bug, proposer une idée, laisser un commentaire.
 
+1.4.5-rc.2 (C271) : un seul formulaire. « Message » (merci, mon expérience…) est un type de remarque (infos
+techniques décochées pour ce type) ; « Envoyer mon journal » est dans une section repliée « Test sur platines ».
+
 Un envoi = plusieurs remarques, chacune avec son type, son titre, sa description et jusqu'à 3
 captures (capture de la fenêtre DJSync, image choisie ou glissée). Les infos techniques (version,
 système, fin du journal sans chemins personnels) sont jointes si la case reste cochée.
@@ -49,9 +52,12 @@ class RemarkCard(QWidget):
         head = hbox(spacing=theme.px(8))
         self.number = label("", "h2")
         head.addWidget(self.number)
-        self._kinds = {"bug": t("fb.kind_bug"), "idea": t("fb.kind_idea"), "comment": t("fb.kind_comment")}
+        self._kinds = {"bug": t("fb.kind_bug"), "idea": t("fb.kind_idea"), "comment": t("fb.kind_comment"),
+                       "message": t("fb.kind_message")}          # 1.4.5-rc.2 (C271)
         self.kind = QComboBox()
         self.kind.addItems(list(self._kinds.values()))
+        self.kind.setToolTip(t("fb.kind_tip"))
+        self.kind.currentIndexChanged.connect(self._kind_changed)
         head.addWidget(self.kind)
         self.title = QLineEdit()
         self.title.setPlaceholderText(t("fb.title_placeholder"))
@@ -59,6 +65,9 @@ class RemarkCard(QWidget):
         self.remove_btn = icon_button("trash", lambda: view.remove_card(self), t("fb.remove"))
         head.addWidget(self.remove_btn)
         lay.addLayout(head)
+        self.msg_hint = label(t("fb.msg_hint"), "dim", wrap=True)
+        self.msg_hint.setVisible(False)
+        lay.addWidget(self.msg_hint)
         self.text = QPlainTextEdit()
         self.text.setPlaceholderText(t("fb.text_placeholder"))
         self.text.setMinimumHeight(theme.px(110))
@@ -77,6 +86,16 @@ class RemarkCard(QWidget):
 
     def set_number(self, n: int) -> None:
         self.number.setText(f"{n}.")
+
+    def set_kind(self, key: str) -> None:
+        self.kind.setCurrentText(self._kinds.get(key, self._kinds["comment"]))
+
+    def _kind_changed(self, *_a: Any) -> None:
+        message = self.kind_key == "message"
+        self.msg_hint.setVisible(message)
+        self.text.setPlaceholderText(t("fb.msg_placeholder") if message else t("fb.text_placeholder"))
+        self.title.setPlaceholderText(t("fb.msg_title_placeholder") if message else t("fb.title_placeholder"))
+        self.view.kinds_changed()
 
     @property
     def kind_key(self) -> str:
@@ -192,31 +211,18 @@ class FeedbackView(View):
         bl.addLayout(row)
         self.root.addWidget(bottom)
 
-        msg = panel()                                  # 1.4.5 (C251) : un message libre, pas seulement un bug
-        ml = vbox(msg, margins=theme.px(12), spacing=theme.px(6))
-        ml.addWidget(label(t("fb.msg_title"), "h2"))
-        ml.addWidget(label(t("fb.msg_hint"), "dim", wrap=True))
-        row = hbox(spacing=theme.px(8))
-        self.msg_kind = QComboBox()
-        self._msg_kinds = {k: t(f"fb.msg_{k}") for k in fb.MESSAGE_KINDS}
-        self.msg_kind.addItems(list(self._msg_kinds.values()))
-        row.addWidget(self.msg_kind)
-        row.addStretch(1)
-        ml.addLayout(row)
-        self.msg_text = QPlainTextEdit()
-        self.msg_text.setPlaceholderText(t("fb.msg_placeholder"))
-        self.msg_text.setMaximumHeight(theme.px(90))
-        ml.addWidget(self.msg_text)
-        row = hbox(spacing=theme.px(8))
-        self.msg_status = label("", "dim", wrap=True)
-        row.addWidget(self.msg_status, 1)
-        self.msg_btn = button(t("fb.msg_send"), self.send_message, icon="go")
-        row.addWidget(self.msg_btn)
-        ml.addLayout(row)
-        self.root.addWidget(msg)
-
         logs = panel()                                 # 1.2.3 : « Envoyer les logs »
-        ll = vbox(logs, margins=theme.px(12), spacing=theme.px(6))
+        outer = vbox(logs, margins=theme.px(12), spacing=theme.px(6))
+        # 1.4.5-rc.2 (C271) : section repliée « Test sur platines », fermée à chaque ouverture de la page
+        self.decks_btn = button(t("fb.decks_title"), self.toggle_decks, kind="flat", icon="chevron_right",
+                                tooltip=t("fb.decks_tip"))
+        head = hbox(spacing=theme.px(8))
+        head.addWidget(self.decks_btn)
+        head.addStretch(1)
+        outer.addLayout(head)
+        self.decks_body = QWidget()
+        ll = vbox(self.decks_body, spacing=theme.px(6))
+        outer.addWidget(self.decks_body)
         ll.addWidget(label(t("fb.logs_title"), "h2"))
         ll.addWidget(label(t("fb.logs_hint"), "dim", wrap=True))
         self.logs_note = QLineEdit()
@@ -233,7 +239,26 @@ class FeedbackView(View):
         row.addWidget(self.logs_btn)
         ll.addLayout(row)
         self.root.addWidget(logs)
+        self.decks_body.setVisible(False)
         self.add_card()
+
+    # ------------------------------------------------------- 1.4.5-rc.2 (C271) : test sur platines
+    @property
+    def decks_open(self) -> bool:
+        return not self.decks_body.isHidden()
+
+    def toggle_decks(self) -> None:
+        from ..icons import qicon
+
+        opened = not self.decks_open
+        self.decks_body.setVisible(opened)
+        self.decks_btn.setIcon(qicon("chevron_down" if opened else "chevron_right", 16, theme.DIM))
+
+    def kinds_changed(self) -> None:
+        """Que des messages : pas d'infos techniques par défaut ; dès qu'il y a un bug, une idée ou un
+        commentaire, elles reviennent cochées."""
+        if self.cards:
+            self.with_info.setChecked(not all(c.kind_key == "message" for c in self.cards))
 
     # ------------------------------------------------------------------- remarques
     def add_card(self) -> Optional[RemarkCard]:
@@ -244,6 +269,7 @@ class FeedbackView(View):
         self.cards.append(card)
         self.list.insertWidget(self.list.count() - 2, card)
         self._renumber()
+        self.kinds_changed()
         card.title.setFocus()
         return card
 
@@ -252,6 +278,7 @@ class FeedbackView(View):
             self.cards.remove(card)
             card.deleteLater()
             self._renumber()
+            self.kinds_changed()
 
     def _renumber(self) -> None:
         for n, c in enumerate(self.cards, start=1):
@@ -335,43 +362,6 @@ class FeedbackView(View):
             ctrl._emit("open_url", fb.issue_url(remarks, info))
 
         ctrl.dispatcher.submit(work, ok, failed, pool="net")
-
-    # ------------------------------------------------------------- 1.4.5 (C251) : message libre
-    def send_message(self) -> None:
-        if getattr(self, "_msg_sending", False):
-            return
-        text = self.msg_text.toPlainText().strip()
-        if not text:
-            self.msg_status.setText(t("fb.msg_empty"))
-            return
-        from ... import full_version
-        from ...i18n import get_language
-
-        kind = next((k for k, v in self._msg_kinds.items() if v == self.msg_kind.currentText()), "other")
-        ctrl = self.ctrl
-        payload = fb.build_message_payload(kind, text, self.email.text().strip(), full_version(),
-                                           ctrl.feedback_client_id(), get_language())
-        self._msg_sending = True
-        self.msg_btn.setEnabled(False)
-        self.msg_status.setText(t("fb.sending"))
-
-        def ok(_r: Any) -> None:
-            self._msg_sending = False
-            if not self.winfo_exists():
-                return
-            self.msg_btn.setEnabled(True)
-            self.msg_text.clear()
-            self.msg_status.setText(t("fb.msg_sent"))
-            ctrl.message("ok", t("fb.thanks"))
-
-        def failed(_exc: BaseException) -> None:
-            self._msg_sending = False
-            if not self.winfo_exists():
-                return
-            self.msg_btn.setEnabled(True)
-            self.msg_status.setText(t("fb.msg_failed"))
-
-        ctrl.dispatcher.submit(lambda: fb.send(payload), ok, failed, pool="net")
 
     # ------------------------------------------------------------- 1.2.3 : logs de test
     def send_logs(self) -> None:
