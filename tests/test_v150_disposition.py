@@ -7,6 +7,14 @@ from .qt_util import pump
 from .test_v122 import demo, usb  # noqa: F401  (fixtures)
 
 
+def _library(demo):  # noqa: F811
+    """Bibliothèque affichée et remplie (lue en arrière-plan : plus lent sur la CI)."""
+    lib = demo.views["library"]
+    demo.show_view("library")
+    assert pump(demo, 10, lambda: bool(lib.all_tracks) and bool(lib.table.displayed_rows()))
+    return lib
+
+
 # ------------------------------------------------------------------ C275 : Accueil allégé, Mode live
 def test_c275_home_without_action_tiles_and_diagnostic_button(demo):  # noqa: F811
     from PySide6.QtWidgets import QPushButton
@@ -82,8 +90,7 @@ def test_c276_no_other_library_no_line(demo):  # noqa: F811
 
 # ------------------------------------------------------------------ C278 : panneau des playlists
 def test_c278_playlists_panel_folds_and_remembers(demo):  # noqa: F811
-    lib = demo.views["library"]
-    demo.show_view("library")
+    lib = _library(demo)
     s = demo.ctrl.settings
     assert lib.nav_panel.isVisible() and not lib.unfold_nav_btn.isVisible()
     lib.fold_nav_btn.click()
@@ -100,8 +107,7 @@ def test_c278_playlists_panel_folds_and_remembers(demo):  # noqa: F811
 def test_c279_track_actions_only_with_a_selection(demo):  # noqa: F811
     from djsync.i18n import t
 
-    lib = demo.views["library"]
-    demo.show_view("library")
+    lib = _library(demo)
     lib.table.clearSelection()
     lib._refresh_buttons()
     for w in (lib.add_btn, lib.delete_btn, lib.move_btn, lib.remove_btn, lib.up_btn, lib.down_btn, lib.sel_btn):
@@ -123,7 +129,7 @@ def test_c282_player_title_reveals_track(demo):  # noqa: F811
 
     from djsync.i18n import t
 
-    lib = demo.views["library"]
+    lib = _library(demo)
     bar = demo.player_bar
     track = lib.all_tracks[0]
     bar._show_track_info(None)
@@ -139,16 +145,15 @@ def test_c282_player_title_reveals_track(demo):  # noqa: F811
 
 
 def test_c282_reveal_stays_in_open_playlist(demo):  # noqa: F811
-    lib = demo.views["library"]
-    demo.show_view("library")
+    lib = _library(demo)
     db = demo.ctrl.library
     made = db.create_playlist("C282")
     db.add_to_playlist(made.playlist_id, [x.content_id for x in lib.all_tracks[:3]])
     lib.reload()
-    assert pump(demo, 5, lambda: any(p.playlist_id == made.playlist_id for p in lib.playlists))
+    assert pump(demo, 10, lambda: any(p.playlist_id == made.playlist_id for p in lib.playlists))
     pl = next(p for p in lib.playlists if p.playlist_id == made.playlist_id)
     lib._goto(f"p{pl.playlist_id}")
-    assert pump(demo, 5, lambda: len(lib.table.displayed_rows()) == 3)
+    assert pump(demo, 10, lambda: len(lib.table.displayed_rows()) == 3)
     rows = lib.table.displayed_rows()
     cid = rows[-1].data.content_id
     lib.reveal(cid)
