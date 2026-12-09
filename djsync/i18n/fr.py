@@ -2636,4 +2636,5 @@ STRINGS = {
     "lib.playlists_fold": "Masquer les playlists",
     "lib.playlists_unfold": "Afficher les playlists",
     "lib.selection_clear": "Cliquer pour retirer la sélection",
+    "import.spotify_links_streaming": "Lecture des liens Spotify : {read}/{total} sons lus · correspondances {done}/{read}…",  # 1.4.5 (C286)
 }

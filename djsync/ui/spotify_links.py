@@ -18,6 +18,7 @@ class SpotifyLinksService:
         self.ctrl = ctrl
         self._stop = False
         self.delay = 0.15                       # entre deux liens (Spotify : rester discret)
+        self.batch_s = 0.5                      # C286 : sons lus envoyés à l'écran par paquets
 
     @staticmethod
     def links(text: str) -> List[str]:
@@ -30,8 +31,10 @@ class SpotifyLinksService:
         self.ctrl.tasks.mark_stopping("spotify_links")
 
     def read(self, links: List[str], ok: Callable[[Any], None],
-             err: Optional[Callable[[BaseException], None]] = None) -> None:
-        """ok(SpotifyPlaylist) dans le thread UI ; un lien illisible est sauté (compté)."""
+             err: Optional[Callable[[BaseException], None]] = None,
+             partial: Optional[Callable[[List[Any]], None]] = None) -> None:
+        """ok(SpotifyPlaylist) dans le thread UI ; un lien illisible est sauté (compté).
+        1.4.5 (C286) : `partial(sons)` dans le thread UI, par paquets (toutes les 0,5 s), au fil de la lecture."""
         from ..core.spotify import fetch_track_links
 
         ctrl = self.ctrl
@@ -46,9 +49,31 @@ class SpotifyLinksService:
                 last[0] = now
                 task.progress(i, n)
 
+        buf: List[Any] = []
+        sent = [0.0]
+
+        def flush() -> None:
+            if partial is not None and buf:
+                batch = buf[:]
+                del buf[:]
+                ctrl.dispatcher.post(partial, batch)
+
+        def on_track(track: Any) -> None:
+            if partial is None:
+                return
+            buf.append(track)
+            now = time.monotonic()
+            if now - sent[0] >= self.batch_s:
+                sent[0] = now
+                flush()
+
         def work() -> Any:
-            return fetch_track_links(links, on_progress=progress, should_stop=lambda: self._stop, delay=self.delay,
-                                     name=t("import.spotify_links_name", n=len(links)))
+            try:
+                return fetch_track_links(links, on_progress=progress, should_stop=lambda: self._stop,
+                                         delay=self.delay, name=t("import.spotify_links_name", n=len(links)),
+                                         on_track=on_track)
+            finally:
+                flush()                                  # les derniers sons avant ok / err
 
         def done(playlist: Any) -> None:
             task.finish()

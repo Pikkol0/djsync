@@ -290,35 +290,104 @@ class ImportView(View):
         self._load_spotify(playlist)
 
     def _read_links(self, links: List[str]) -> None:
+        """1.4.5 (C286) : les sons apparaissent (et sont cherchés) au fil de la lecture des liens, par paquets ;
+        avant, rien ne s'affichait avant la fin de la tâche (ou son arrêt)."""
         self._cancel_matching()
         self._token += 1
         token = self._token
         self._set_go(False)
-        self.info.setText(t("import.spotify_links_reading", n=len(links)))
         self.note_lbl.hide()
-        self.table.show_skeleton(6)
+        playlist = SpotifyPlaylist(name=t("import.spotify_links_name", n=len(links)), tracks=[],
+                                   source_url="spotify:links")
+        self.playlist, self.resolved = playlist, None
+        self.matches = []
+        self._searched = set()
+        self._stream = {"total": len(links), "reading": True, "handles": []}
+        self._show_mode("spotify")
+        self.sp_table.set_rows([], reset_sort=True, keep_selection=False)
+        self.sp_table.set_empty_text(t("import.spotify_links_reading", n=len(links)))
+        self.info.setText(t("import.spotify_links_reading", n=len(links)))
 
-        def ok(playlist: SpotifyPlaylist) -> None:
+        def partial(tracks: List[Any]) -> None:
+            if token == self._token:
+                self._stream_add(tracks)
+
+        def ok(result: SpotifyPlaylist) -> None:
             if token != self._token:
                 return
             self._set_go(True)
-            self._load_spotify(playlist)
+            self.playlist.failed = result.failed
+            self._stream["reading"] = False
+            if len(self.matches) < len(result.tracks):              # sécurité : sons pas encore affichés
+                self._stream_add(list(result.tracks[len(self.matches):]))
+            self._stream_info()
 
         def err(exc: BaseException) -> None:
             if token != self._token:
                 return
             self._set_go(True)
-            self.table.set_rows([])
-            self.info.setText(t("import.unreadable"))
+            self._stream["reading"] = False
+            if not self.matches:
+                self.sp_table.set_rows([])
+                self.info.setText(t("import.unreadable"))
+            else:
+                self._stream_info()
             self.ctrl._on_error(exc)
 
-        self.ctrl.spotify_links.read(links, ok, err)
+        self.ctrl.spotify_links.read(links, ok, err, partial=partial)
+
+    def _stream_add(self, tracks: List[Any]) -> None:
+        """C286 : un paquet de sons lus : lignes ajoutées en bas et correspondances lancées pour eux seuls."""
+        if not tracks:
+            return
+        base = len(self.matches)
+        new = [MatchResult(source=tr) for tr in tracks]
+        self.matches.extend(new)
+        self.playlist.tracks.extend(tracks)
+        self.sp_table.append_rows([self._sp_row(base + k, m) for k, m in enumerate(new)])
+        self._stream_info()
+
+        def on_item(i: int, cands: List[Candidate]) -> None:
+            self._matched(base + i, cands)
+            self._stream_info()
+
+        handle = self.ctrl.match_spotify(list(tracks), on_item, self._stream_info)
+        self._stream["handles"].append(handle)
+        self._refresh_buttons()
+
+    def _stream_info(self) -> None:
+        st = getattr(self, "_stream", None)
+        if not st or self.playlist is None:
+            return
+        n, done = len(self.matches), len(self._searched)
+        if st["reading"]:
+            text = t("import.spotify_links_streaming", read=n, total=st["total"], done=done)
+        elif done < n:
+            text = t("import.matching_progress", name=self.playlist.name, n=n, done=done)
+        else:
+            text = t("import.summary", name=self.playlist.name, summary=self._summary())
+        self.info.setText(text)
+        self._refresh_buttons()
+
+    def _matched(self, i: int, cands: List[Candidate]) -> None:
+        if not (0 <= i < len(self.matches)):
+            return
+        m = self.matches[i]
+        m.candidates = cands
+        self._searched.add(i)
+        apply_preference(m, self.preference)
+        self._refresh_sp_row(i, auto_check=True)
 
     # ----------------------------------------------------------- mode Spotify
     def _cancel_matching(self) -> None:
         if self._handle is not None:
             self._handle.cancel()
             self._handle = None
+        st = getattr(self, "_stream", None)                       # C286 : paquets en cours de correspondance
+        if st:
+            for h in st.get("handles", []):
+                h.cancel()
+        self._stream = None
 
     def _load_spotify(self, playlist: SpotifyPlaylist) -> None:
         self.playlist, self.resolved = playlist, None
