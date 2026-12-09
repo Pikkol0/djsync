@@ -143,22 +143,29 @@ def test_c226_palettes_backgrounds_and_themes(demo):  # noqa: F811
 
 # ------------------------------------------------------------------ C227 : accueil en un seul écran
 def test_c227_welcome_single_screen(demo, monkeypatch):  # noqa: F811
+    """1.5.0 (C272) : l'écran unique de C227 devient un parcours en pleine page ; les mêmes choix y restent."""
     from djsync.ui.welcome import WelcomeDialog
 
     monkeypatch.setattr(demo.ctrl.settings, "save", lambda *a, **k: None)
     w = WelcomeDialog(demo, demo.ctrl)
-    assert w.lang_buttons and len(w.theme_tiles) == 6 and w.yt_buttons and w.zoom_lbl
-    assert w.skip_btn.property("kind") in (None, "") and w.skip_btn.width() == w.start_btn.width()
+    assert w.lang_buttons
+    w._path = "custom"
+    w.go("quality")
     w._pick_yt("best")
-    w.theme_tiles["forest"].click()                         # thème appliqué, écran redessiné, choix gardé
-    assert demo.ctrl.settings.background == "fir" and w.yt_buttons["best"].isChecked()
+    w.go("background")
+    assert len(w.theme_tiles) == 6
+    w.theme_tiles["forest"].click()                         # thème appliqué, page redessinée, choix gardé
+    assert demo.ctrl.settings.background == "fir" and w._yt == "best"
     z = demo.ctrl.settings.zoom
+    w.go("size")
+    assert w.zoom_lbl is not None
     w._zoom(1)
     assert demo.ctrl.settings.zoom > z
     quality = demo.ctrl.settings.download_quality
-    w.skip_btn.click()                                      # Passer : rien d'autre n'est changé
-    assert demo.ctrl.settings.welcome_done and demo.ctrl.settings.download_quality == quality
+    w._yt = None
+    w.skip_btn.click()                                      # Tout passer : valeurs par défaut, rien d'autre
     s = demo.ctrl.settings
+    assert s.welcome_done and s.download_quality == quality and s.zoom == 100 and s.background == "fir"   # pages vues gardées
     s.background, s.theme, s.zoom = "default", "violet_light", z
     demo.ctrl._emit("restyle")
 

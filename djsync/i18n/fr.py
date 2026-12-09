@@ -2637,4 +2637,42 @@ STRINGS = {
     "lib.playlists_unfold": "Afficher les playlists",
     "lib.selection_clear": "Cliquer pour retirer la sélection",
     "import.spotify_links_streaming": "Lecture des liens Spotify : {read}/{total} sons lus · correspondances {done}/{read}…",  # 1.4.5 (C286)
+    "settings.style": "Style",  # 1.5.0
+    "settings.style_tip": "reCOREdbox : gris neutres et table dense, proches de ce que les DJ connaissent. Vibe : le style d'avant (fond presque noir, coins arrondis). La couleur et le fond restent les vôtres dans les deux.",  # 1.5.0
+    "style.recoredbox": "reCOREdbox",  # 1.5.0
+    "style.vibe": "Vibe",  # 1.5.0
+    "style.recoredbox_tip": "Gris neutres, table dense, sélection pleine",  # 1.5.0
+    "style.vibe_tip": "Fond presque noir, coins arrondis (style d'avant)",  # 1.5.0
+    "welcome.progress": "Étape {i} sur {n} · encore {left}",  # 1.5.0
+    "welcome.back": "Retour",  # 1.5.0
+    "welcome.skip_page": "Passer cette page",  # 1.5.0
+    "welcome.skip_page_tip": "Garde la valeur par défaut de cette page et passe à la suivante",  # 1.5.0
+    "welcome.skip_all": "Tout passer",  # 1.5.0
+    "welcome.skip_all_tip": "Valeurs par défaut pour toutes les pages restantes, pas de visite guidée : directement à l'Accueil. Tout reste dans les Paramètres.",  # 1.5.0
+    "welcome.path_title": "Comment voulez-vous régler DJSync ?",  # 1.5.0
+    "welcome.path_sub": "Tout se change ensuite dans les Paramètres.",  # 1.5.0
+    "welcome.path_quick": "Rapide",  # 1.5.0
+    "welcome.path_quick_sub": "Style et couleur, et c'est prêt",  # 1.5.0
+    "welcome.path_custom": "Personnaliser",  # 1.5.0
+    "welcome.path_custom_sub": "Une page par réglage : apparence, taille, qualité de téléchargement, formes d'onde, aide, mode léger",  # 1.5.0
+    "welcome.style_title": "Choisissez un style",  # 1.5.0
+    "welcome.style_sub": "Toute l'application change aussitôt.",  # 1.5.0
+    "welcome.style_more": "Paramètres ▸ Accessibilité ▸ Couleurs pour revenir dessus à tout moment.",  # 1.5.0
+    "welcome.color_title": "Choisissez votre couleur",  # 1.5.0
+    "welcome.color_sub": "Boutons, sélection, logo et curseur de lecture la suivent.",  # 1.5.0
+    "welcome.color_all": "Toutes les couleurs",  # 1.5.0
+    "welcome.background_title": "Fond et luminosité",  # 1.5.0
+    "welcome.background_sub": "Un thème prêt, ou une teinte de fond et une luminosité (sombre, noir pur OLED, clair).",  # 1.5.0
+    "welcome.size_title": "Taille du texte et des boutons",  # 1.5.0
+    "welcome.size_sub": "Aussi avec Ctrl/Cmd + et − à tout moment.",  # 1.5.0
+    "welcome.size_sample": "Titre du son · Artiste · 126.00 BPM · 8A",  # 1.5.0
+    "welcome.wave_title": "Type de forme d'onde",  # 1.5.0
+    "welcome.shortcut_title": "Raccourci",  # 1.5.0
+    "welcome.help_title": "Aide à l'écran",  # 1.5.0
+    "welcome.help_sub": "Les infobulles expliquent chaque bouton au survol.",  # 1.5.0
+    "welcome.help_more": "Les ⓘ restent toujours disponibles. Plus de réglages dans Paramètres ▸ Accessibilité.",  # 1.5.0
+    "welcome.light_title": "Mode léger",  # 1.5.0
+    "welcome.ready_title": "C'est prêt",  # 1.5.0
+    "welcome.ready_sub": "Branchez votre clé USB ou ouvrez la bibliothèque de l'ordinateur, puis cherchez vos premiers sons.",  # 1.5.0
+    "welcome.again": "Paramètres ▸ Accessibilité ▸ « Revoir l'accueil » relance ces pages.",  # 1.5.0
 }

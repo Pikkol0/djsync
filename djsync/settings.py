@@ -195,6 +195,7 @@ class Settings:
     # ---- 1.5.0
     playlists_width: int = 0           # C278 : largeur choisie du panneau des playlists (0 : par défaut)
     playlists_folded: bool = False     # C278 : panneau des playlists replié
+    ui_style: str = "recoredbox"       # C267 : recoredbox (gris neutres, dense) | vibe (style d'avant)
 
     @classmethod
     def path(cls) -> Path:
@@ -247,6 +248,8 @@ class Settings:
             self.background, self.brightness = "default", "light"
         if self.brightness not in ("dark", "oled", "light"):
             self.brightness = "dark"
+        if self.ui_style not in ("recoredbox", "vibe"):                                             # 1.5.0 (C267)
+            self.ui_style = "recoredbox"
         self.show_tooltips = bool(self.show_tooltips)                                              # 1.4.4 (C219)
         self.language = self.language if self.language in LANGUAGE_CODES else DEFAULT_LANGUAGE
         self.pdb_sync = self.pdb_sync if self.pdb_sync in ("auto", "off") else "auto"

@@ -172,6 +172,7 @@ class DJSyncApp(QMainWindow):
         self.qapp = qt_app()
         settings = settings or Settings.load()
         i18n.set_language(settings.language)
+        theme.apply_style(getattr(settings, "ui_style", theme.DEFAULT_STYLE))           # 1.5.0 (C267)
         theme.apply_background(getattr(settings, "background", "default"),
                                getattr(settings, "brightness", "dark"))      # 1.4.3 (C53), 1.4.4 (C238)
         theme.apply_palette(settings.theme)
@@ -212,6 +213,7 @@ class DJSyncApp(QMainWindow):
         self.ctrl.on("downloads", self._badge)
         self.ctrl.on("download_update", lambda _j: self._badge())
         self.ctrl.on("library", self._library_changed)
+        self.ctrl.on("ejected", self._ejected)                                  # 1.5.0 (C269)
         self.ctrl.on("rebuild_ui", self.rebuild_ui)
         self.ctrl.on("restyle", self.restyle)
         self.ctrl.on("zoom", self.restyle)
@@ -236,7 +238,8 @@ class DJSyncApp(QMainWindow):
         self._build()
         QTimer.singleShot(0, self._name_buttons)                 # 1.4.3 (A2-20)
         self._built_accent = theme.ACCENT          # 1.3.0-rc.4 (B23)
-        self._built_background = (theme.CURRENT_BACKGROUND, theme.CURRENT_BRIGHTNESS)      # 1.4.3 (C53), C238
+        self._built_background = (theme.CURRENT_BACKGROUND, theme.CURRENT_BRIGHTNESS,
+                                  theme.CURRENT_STYLE)      # 1.4.3 (C53), C238, 1.5.0 (C267)
         self._bind_shortcuts()
         self._place_window(settings)
 
@@ -322,6 +325,9 @@ class DJSyncApp(QMainWindow):
             from .shine import set_enabled as _shine
 
             _shine(not light_active(self.ctrl.settings, info))     # 1.4.1 (C141) : reflet coupé en mode léger
+            from . import motion as _motion
+
+            _motion.set_light(light_active(self.ctrl.settings, info))   # 1.5.0 (C268, C269)
             log.info("Machine: %s, light mode %s (%s)", info.describe(),
                      "on" if light_active(self.ctrl.settings, info) else "off", self.ctrl.settings.light_mode)
             try:                                       # 1.4.3-rc.3 (B126) : partie compilée de rapidfuzz présente ?
@@ -356,6 +362,9 @@ class DJSyncApp(QMainWindow):
         from .dialogs import BaseDialog
 
         if self.qapp.activeModalWidget() is not None:
+            return True
+        page = getattr(self, "_welcome_page", None)                 # 1.5.0 (C272) : accueil en pleine page
+        if page is not None and page.winfo_exists():
             return True
         return any(isinstance(w, BaseDialog) and w.isVisible() and not getattr(w, "_closed", False)
                    and w.window() is not self for w in self.qapp.topLevelWidgets())
@@ -602,6 +611,7 @@ class DJSyncApp(QMainWindow):
         La clé, la file de téléchargements et la lecture en cours sont conservées (contrôleur)."""
         current = self._current or "home"
         i18n.set_language(self.ctrl.settings.language)
+        theme.apply_style(getattr(self.ctrl.settings, "ui_style", theme.DEFAULT_STYLE))   # 1.5.0 (C267)
         theme.apply_background(getattr(self.ctrl.settings, "background", "default"),
                                getattr(self.ctrl.settings, "brightness", "dark"))
         theme.apply_palette(self.ctrl.settings.theme)
@@ -616,7 +626,8 @@ class DJSyncApp(QMainWindow):
         self._build()
         QTimer.singleShot(0, self._name_buttons)                 # 1.4.3 (A2-20)
         self._built_accent = theme.ACCENT          # 1.3.0-rc.4 (B23)
-        self._built_background = (theme.CURRENT_BACKGROUND, theme.CURRENT_BRIGHTNESS)      # 1.4.3 (C53), C238
+        self._built_background = (theme.CURRENT_BACKGROUND, theme.CURRENT_BRIGHTNESS,
+                                  theme.CURRENT_STYLE)      # 1.4.3 (C53), C238, 1.5.0 (C267)
         if old is not None:
             old.deleteLater()
         self.show_view(current)
@@ -628,11 +639,12 @@ class DJSyncApp(QMainWindow):
         """Couleur d'accent, zoom ou barre latérale changés : nouvelle feuille de style, sans
         reconstruire les vues."""
         s = self.ctrl.settings
+        theme.apply_style(getattr(s, "ui_style", theme.DEFAULT_STYLE))                  # 1.5.0 (C267)
         theme.apply_background(getattr(s, "background", "default"), getattr(s, "brightness", "dark"))
         theme.apply_palette(s.theme)
+        now = (theme.CURRENT_BACKGROUND, theme.CURRENT_BRIGHTNESS, theme.CURRENT_STYLE)
         if theme.ACCENT != getattr(self, "_built_accent", theme.ACCENT) or \
-                (theme.CURRENT_BACKGROUND, theme.CURRENT_BRIGHTNESS) != getattr(self, "_built_background",
-                                                                     (theme.CURRENT_BACKGROUND, theme.CURRENT_BRIGHTNESS)):
+                now != getattr(self, "_built_background", now):
             # 1.3.0-rc.4 (B23) : nouvelle couleur -> toutes les vues sont reconstruites, comme pour un
             # changement de langue. Icônes, pastilles, formes d'onde, logo… sont dessinés à leur création
             # dans la couleur du moment : les reprendre une à une en oubliait (Outils de l'Accueil).
@@ -938,8 +950,15 @@ class DJSyncApp(QMainWindow):
                 return
         if self._compact or "downloads" not in self._nav:
             return
-        self._nav["downloads"].setText(self._nav_text("downloads", "nav.downloads"))
-        self._nav["diagnostic"].setText(self._nav_text("diagnostic", "nav.diagnostic"))
+        from . import motion
+
+        for key, text_key in (("downloads", "nav.downloads"), ("diagnostic", "nav.diagnostic")):
+            b = self._nav[key]
+            text = self._nav_text(key, text_key)
+            if text != b.text():
+                if b.text():                                   # 1.5.0 (C269) : compteur changé : bref flash
+                    motion.flash_text(b, theme.ACCENT, theme.TEXT if b.isChecked() else theme.DIM)
+                b.setText(text)
 
     def _drive_changed(self) -> None:
         drive = self.ctrl.drive
@@ -956,7 +975,9 @@ class DJSyncApp(QMainWindow):
 
                 usage = shutil.disk_usage(existing_parent(drive.root))
                 used = 1 - usage.free / max(usage.total, 1)
-                self.usb_bar.setValue(int(used * 1000))
+                from . import motion
+
+                motion.glide(self.usb_bar, int(used * 1000))          # 1.5.0 (C269) : la jauge glisse
                 self.usb_free.setText(t("nav.free_space", free=human_size(usage.free), total=human_size(usage.total)))
                 show_bar = True
             except OSError:
@@ -1668,6 +1689,13 @@ class DJSyncApp(QMainWindow):
             self._status_timer.stop()                  # C61 : reste jusqu'à « Fermer »
         else:
             self._status_timer.start(12000 if kind == "warn" else 5000)
+
+    def _ejected(self, _drive: Any = None) -> None:
+        """1.5.0 (C269) : clé prête à être retirée : la coche du message se dessine une fois."""
+        from . import motion
+
+        if self.toast.isVisible():
+            motion.draw_check(self.toast_icon, theme.ACCENT, theme.px(16))
 
     def _message_action(self, text: str, fn: Callable[[], None]) -> None:
         """Bouton dans la bulle du dernier message (ex. « Voir dans le Diagnostic »)."""

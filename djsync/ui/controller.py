@@ -940,6 +940,7 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
                 self._emit("eject_own", drive)
             elif ejected:
                 self.message("ok", t("eject.done", drive=drive.label or str(drive.root)))
+                self._emit("ejected", drive)                  # 1.5.0 (C269) : coche qui se dessine
             else:
                 reason, who = _last_eject.get("reason", ""), _last_eject.get("name", "")
                 _last_eject["reason"] = _last_eject["name"] = ""
@@ -1265,9 +1266,11 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
                 self._repair_pdb(self.library)      # option d'agrandissement activée : rattrapage aussitôt
         try:                                       # 1.4.1 (C141) : reflet or / argent coupé en mode léger
             from ..core.machine import light_active
+            from . import motion
             from .shine import set_enabled
 
             set_enabled(not light_active(s))
+            motion.set_light(light_active(s))                  # 1.5.0 (C268, C269)
         except Exception:  # noqa: BLE001
             log.debug("Ignored error in apply_settings", exc_info=True)  # 1.4.3 (A3-4)
         s.save()

@@ -1,6 +1,10 @@
 """Écran de démarrage : s'affiche dès le double-clic, pendant le chargement des modules lourds et la
 construction de la fenêtre. Volontairement minimal : logo, nom, « Loading… », sans barre de progression.
 
+1.5.0 (C268) : une onde traverse les barres du logo, redessinée à chaque fois que Qt reprend la main pendant
+le chargement (le fil principal est occupé : l'onde peut sauter). Fixe en mode léger (« on ») et quand le
+système réduit les animations. L'écran natif de PyInstaller, lui, reste fixe.
+
 Exécutable PyInstaller : l'écran natif (packaging/DJSync.spec) couvre la décompression ; 1.3.0-rc.4
 (B24) : il est fermé juste avant la création de QApplication et celui-ci prend le relais.
 """
@@ -36,12 +40,20 @@ def close_native() -> None:
         log.debug("Ignored error in close_native", exc_info=True)  # 1.4.3 (A3-4)
 
 
-def _saved_accent() -> str:
-    """Couleur choisie dans les Paramètres, lue sans charger toute l'application."""
+def _saved() -> dict:
     try:
         from ..settings import Settings
 
-        theme = json.loads(Settings.path().read_text(encoding="utf-8")).get("theme", DEFAULT_THEME)
+        data = json.loads(Settings.path().read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:  # noqa: BLE001 - pas encore de réglages
+        return {}
+
+
+def _saved_accent() -> str:
+    """Couleur choisie dans les Paramètres, lue sans charger toute l'application."""
+    try:
+        theme = _saved().get("theme", DEFAULT_THEME)
     except Exception:  # noqa: BLE001 - pas encore de réglages : couleur par défaut
         log.debug("Handled error in _saved_accent", exc_info=True)  # 1.4.3 (A3-4)
         theme = DEFAULT_THEME
@@ -54,22 +66,49 @@ class Splash:
     """Fenêtre sans bordure, centrée (Qt gère le DPI). `close()` est idempotent."""
 
     def __init__(self, app: Any) -> None:
-        from PySide6.QtCore import Qt
-        from PySide6.QtGui import QColor, QFont, QPainter, QPixmap
+        from PySide6.QtCore import QElapsedTimer, Qt, QTimer
         from PySide6.QtWidgets import QSplashScreen
 
-        from .logo import logo_pixmap
+        self.app = app
+        self.accent = _saved_accent()
+        self.ratio = app.primaryScreen().devicePixelRatio() if app.primaryScreen() else 1.0
+        self.widget: Optional[QSplashScreen] = QSplashScreen(self.frame(None), Qt.WindowStaysOnTopHint)
+        # 1.5.0 (C268) : onde du logo, sauf mode léger forcé ou animations réduites par le système
+        self._clock = QElapsedTimer()
+        self._clock.start()
+        self.timer: Any = None
+        from . import motion
 
-        ratio = app.primaryScreen().devicePixelRatio() if app.primaryScreen() else 1.0
+        motion.set_light(_saved().get("light_mode") == "on")
+        if motion.enabled():
+            self.timer = QTimer()
+            self.timer.setInterval(40)
+            self.timer.timeout.connect(self._tick)
+            self.timer.start()
+        self.widget.show()
+        app.processEvents()
+
+    def _tick(self) -> None:
+        from .logo import wave_scales
+
+        if self.widget is not None:
+            self.widget.setPixmap(self.frame(wave_scales(self._clock.elapsed() / 1000.0)))
+
+    def frame(self, scales: Any) -> Any:
+        """Image de l'écran, logo avec la hauteur de barres `scales` (None : au repos)."""
+        from PySide6.QtCore import Qt
+        from PySide6.QtGui import QColor, QFont, QPainter, QPixmap
+
+        from .logo import draw_logo
+
+        app, ratio, accent = self.app, self.ratio, self.accent
         pm = QPixmap(int(WIDTH * ratio), int(HEIGHT * ratio))
         pm.setDevicePixelRatio(ratio)
         pm.fill(QColor(SURFACE))
         p = QPainter(pm)
         p.setPen(QColor(DIM))
         p.drawRect(0, 0, WIDTH - 1, HEIGHT - 1)
-        accent = _saved_accent()
-        logo = logo_pixmap(56, accent, SURFACE)        # déjà net en x2 ; 1.3.0-rc.3 : n'est plus dessiné deux fois trop grand
-        p.drawPixmap((WIDTH - 56) // 2, 30, logo)
+        draw_logo(p, (WIDTH - 56) / 2, 30, 56, accent, scales)
         f = QFont(app.font())
         f.setPointSizeF(18)
         f.setBold(True)
@@ -87,11 +126,12 @@ class Splash:
         p.setPen(QColor(accent))
         p.drawText(0, 154, WIDTH, 20, Qt.AlignCenter, f"v{full_version()}")
         p.end()
-        self.widget: Optional[QSplashScreen] = QSplashScreen(pm, Qt.WindowStaysOnTopHint)
-        self.widget.show()
-        app.processEvents()
+        return pm
 
     def close(self) -> None:
+        timer, self.timer = getattr(self, "timer", None), None
+        if timer is not None:
+            timer.stop()
         w, self.widget = self.widget, None
         if w is not None:
             w.close()

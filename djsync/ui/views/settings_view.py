@@ -120,6 +120,62 @@ def theme_tiles(layout: Any, on_pick: Any, keys: Any = None) -> Dict[str, Any]:
         out[key] = b
     return out
 
+def style_preview(style: str, size: int) -> Any:
+    """1.5.0 (C267) : vignette d'un style (fond, volet, lignes de table, ligne sélectionnée à la couleur
+    d'accent), dessinée par le code."""
+    from PySide6.QtCore import QRectF
+    from PySide6.QtGui import QColor, QPainter, QPixmap
+
+    w, h = int(size * 1.6), size
+    pm = QPixmap(w * 2, h * 2)
+    pm.setDevicePixelRatio(2.0)
+    pm.fill(Qt.transparent)
+    bg, surface, elev, border, text, dim, _faint = theme.background_colors("default", "dark", style)
+    rec = style == "recoredbox"
+    r = 2 if rec else 6
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(QColor(border))
+    p.setBrush(QColor(bg))
+    p.drawRoundedRect(QRectF(0.5, 0.5, w - 1, h - 1), r, r)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(surface))
+    p.drawRoundedRect(QRectF(2, 2, w * 0.28, h - 4), r / 2, r / 2)
+    rows = 5 if rec else 4
+    step = (h - 8) / rows
+    for i in range(rows):
+        y = 4 + i * step
+        if i == 1:
+            p.setBrush(QColor(theme.mix(surface, theme.ACCENT, 0.42 if rec else 0.22)))
+        else:
+            p.setBrush(QColor(elev if i % 2 and rec else surface))
+        p.drawRoundedRect(QRectF(w * 0.32, y, w * 0.64, step - (1 if rec else 3)), r / 2, r / 2)
+    p.end()
+    return pm
+
+
+def style_tiles(layout: Any, on_pick: Any, current: str = "") -> Dict[str, Any]:
+    """1.5.0 (C267) : une tuile par style (reCOREdbox, Vibe) ; la tuile du style en cours est cochée."""
+    out = {}
+    current = current or theme.CURRENT_STYLE
+    for key in theme.STYLES:
+        b = QToolButton()
+        b.setIcon(style_preview(key, theme.px(26)))
+        b.setIconSize(QSize(int(theme.px(26) * 1.6), theme.px(26)))
+        b.setText(t(f"style.{key}"))
+        b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        b.setCheckable(True)
+        b.setChecked(key == current)
+        b.setProperty("kind", "tile")
+        b.setCursor(Qt.PointingHandCursor)
+        b.setToolTip(t(f"style.{key}_tip"))
+        b.setAccessibleName(t(f"style.{key}"))
+        b.clicked.connect(lambda _c=False, k=key: on_pick(k))
+        layout.addWidget(b)
+        out[key] = b
+    return out
+
+
 class _RowLabel(QLabel):
     """1.4.2 (A2-1) : libellé de début de ligne des Paramètres, qui peut descendre à 100 px (texte à la ligne)
     quand la page est étroite, au lieu d'imposer sa largeur à la page. 1.4.4 (C225) : largeur naturelle = son
@@ -352,6 +408,10 @@ class SettingsView(View):
 
         self._section = "accessibility"
         card = self._card(t("settings.card_colors"), "settings", key="colors")
+        # 1.5.0 (C267) : deux styles au choix, en tête
+        styles = FlowLayout(spacing=theme.px(6))
+        self.style_tiles = style_tiles(styles, self._style_changed, getattr(s, "ui_style", theme.DEFAULT_STYLE))
+        self._row(card, t("settings.style"), styles, grow=True, info=t("settings.style_tip"))
         # 1.4.4 (C226) : thèmes prêts à choisir (fond + couleur), en tuiles
         tiles = FlowLayout(spacing=theme.px(6))
         self.theme_tiles = theme_tiles(tiles, self._apply_theme_preset)
@@ -1360,6 +1420,16 @@ class SettingsView(View):
         s = self.ctrl.settings
         if (s.background, s.brightness, s.theme) != (bg, light, accent):
             s.background, s.brightness, s.theme = bg, light, accent
+            s.save()
+            self.ctrl._emit("restyle")
+
+    def _style_changed(self, key: str) -> None:
+        """1.5.0 (C267) : reCOREdbox ou Vibe ; toute l'interface est redessinée dans le style choisi."""
+        for k, b in getattr(self, "style_tiles", {}).items():
+            b.setChecked(k == key)
+        s = self.ctrl.settings
+        if getattr(s, "ui_style", theme.DEFAULT_STYLE) != key:
+            s.ui_style = key
             s.save()
             self.ctrl._emit("restyle")
 

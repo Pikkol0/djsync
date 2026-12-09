@@ -583,6 +583,11 @@ class TransferPage(BaseDialog):
         w = QWidget()
         lay = vbox(w, spacing=theme.px(10))
         lay.addStretch(1)
+        # 1.5.0 (C268) : logo animé pendant le transfert (fixe sans animation permise)
+        from .logo import AnimatedLogo
+
+        self.run_logo = AnimatedLogo(theme.px(56), theme.ACCENT)
+        lay.addWidget(self.run_logo, 0, Qt.AlignHCenter)
         self.run_title = label(t("transfer.running"), "h2")
         lay.addWidget(self.run_title)
         self.bar = QProgressBar()
@@ -611,11 +616,13 @@ class TransferPage(BaseDialog):
 
         def ok(results: List[Any]) -> None:
             self.running = False
+            self.run_logo.stop()
             self.results = results
             self._show_summary(jobs, results)
 
         def err(exc: BaseException) -> None:
             self.running = False
+            self.run_logo.stop()
             self._show_summary(jobs, [], str(exc))
 
         def progress(i: int, n: int, title: str) -> None:
@@ -627,6 +634,7 @@ class TransferPage(BaseDialog):
             self.ctrl.message("info", t("tools.busy"))
             return
         self.running = True
+        self.run_logo.start()
         self.pages.setCurrentWidget(self.run_page)
 
     def stop(self) -> None:
