@@ -22,7 +22,7 @@ from ...db import UsbDrive
 from ...i18n import LANGUAGES, num, t
 from ...settings import ZOOM_STEP
 from .. import theme
-from ..logo import logo_pixmap
+from ..logo import swatch_pixmap
 from ..palettes import PALETTES
 from ..icons import qicon
 from ..widgets import (
@@ -105,7 +105,7 @@ def theme_tiles(layout: Any, on_pick: Any, keys: Any = None) -> Dict[str, Any]:
     for key in (keys or THEMES):
         bg, light, accent = THEMES[key]                    # 1.4.4 (C238) : teinte, luminosité, couleur
         b = QToolButton()
-        b.setIcon(logo_pixmap(theme.px(22), PALETTES[accent], theme.background_colors(bg, light)[1]))
+        b.setIcon(swatch_pixmap(theme.px(22), PALETTES[accent], theme.background_colors(bg, light)[1]))
         b.setIconSize(QSize(theme.px(22), theme.px(22)))
         b.setText(t(f"themes.{key}"))
         b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
@@ -421,7 +421,7 @@ class SettingsView(View):
         colors = FlowLayout(spacing=theme.px(2))           # à la ligne si la fenêtre est étroite (A2-1)
         for name in FEATURED:
             b = QToolButton()
-            b.setIcon(logo_pixmap(theme.px(20), PALETTES[name]))
+            b.setIcon(swatch_pixmap(theme.px(20), PALETTES[name]))
             b.setIconSize(QSize(theme.px(20), theme.px(20)))
             b.setAutoRaise(True)
             b.setCheckable(True)
@@ -436,7 +436,7 @@ class SettingsView(View):
         from PySide6.QtWidgets import QMenu
 
         self.theme_btn = QToolButton()
-        self.theme_btn.setIcon(logo_pixmap(theme.px(22), PALETTES[theme.CURRENT_THEME]))
+        self.theme_btn.setIcon(swatch_pixmap(theme.px(22), PALETTES[theme.CURRENT_THEME]))
         self.theme_btn.setIconSize(QSize(theme.px(22), theme.px(22)))
         self.theme_btn.setText(t(f"theme.{theme.CURRENT_THEME}"))
         self.theme_btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
@@ -1387,7 +1387,7 @@ class SettingsView(View):
             col = vbox(spacing=theme.px(1))
             col.addWidget(label(t(f"theme.family_{family}").upper(), "section"))
             for name in names:
-                act = QAction(logo_pixmap(theme.px(18), PALETTES[name]), t(f"theme.{name}"), menu)
+                act = QAction(swatch_pixmap(theme.px(18), PALETTES[name]), t(f"theme.{name}"), menu)
                 act.setCheckable(True)
                 act.setChecked(name == theme.CURRENT_THEME)
                 act.triggered.connect(lambda _=False, n=name: (menu.close(), self._theme_changed(n)))

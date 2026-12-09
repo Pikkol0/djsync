@@ -1,6 +1,8 @@
 """Logo DJSync : des ondes audio (barres symétriques) dans un carré arrondi, À LA COULEUR D'ACCENT.
 
-1.5.0 (C267) : tuile pleine à la couleur d'accent, barres claires (foncées seulement sur une couleur très claire).
+1.5.0 (C267) : le logo de l'app (volet, icône, démarrage, accueil) est une tuile pleine à la couleur d'accent, barres
+blanches. Les pastilles de choix de couleur (Paramètres, accueil, thèmes prêts) gardent l'ancien dessin (`swatch_image`,
+`swatch_pixmap` : tuile sombre, barres à la couleur), qui convient à toutes les couleurs (décision de l'auteur, 10/12).
 1.5.0 (C268) : `draw_logo` (QPainter) dessine le logo avec une hauteur par barre ; `AnimatedLogo` fait passer
 une onde dans les 6 barres pendant un vrai chargement (démarrage, transfert), coupée en mode léger et quand le
 système réduit les animations.
@@ -48,9 +50,9 @@ def _lum(color: str) -> float:
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
 
 
-def bar_color(accent: str) -> str:
-    """1.5.0 (C267) : barres claires sur la tuile, sauf sur une couleur trop claire pour du blanc (contraste < 2)."""
-    return "#FFFFFF" if (1.05 / (_lum(accent) + 0.05)) >= 2.0 else "#141218"
+def bar_color(_accent: str) -> str:
+    """1.5.0 (C267) : barres blanches sur la tuile à l'accent (version retenue pour le logo de l'app)."""
+    return "#FFFFFF"
 
 
 # 1.5.0 (C268) : onde qui passe (maquette « logo retenu ») : chaque barre grandit puis revient, 80 ms de décalage
@@ -89,6 +91,34 @@ def logo_image(size: int, accent: str, background: str = "#1A1A20", transparent:
         r = (x1 - x0) / 2
         d.rounded_rectangle((x0, y0, x1, y1), radius=r, fill=color)
     return img.resize((size, size), Image.LANCZOS)
+
+
+def swatch_image(size: int, accent: str, background: str = "#1A1A20") -> "Image.Image":
+    """Pastille d'une couleur (dessin d'avant la 1.5.0) : tuile sombre, barres à la couleur, léger halo."""
+    from PIL import Image, ImageDraw
+
+    k = 4
+    big = size * k
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    tile, bars = geometry(big)
+    d.rounded_rectangle(tile, radius=TILE_RADIUS * big, fill=background)
+    glow = _mix(accent, background, 0.55)
+    for i, (x0, y0, x1, y1) in enumerate(bars):
+        color = accent if i % 2 == 1 else _mix(accent, "#FFFFFF", 0.18)
+        r = (x1 - x0) / 2
+        d.rounded_rectangle((x0 - r * 0.6, y0 - r * 0.6, x1 + r * 0.6, y1 + r * 0.6), radius=r * 1.6, fill=glow)
+        d.rounded_rectangle((x0, y0, x1, y1), radius=r, fill=color)
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def swatch_pixmap(size: int, accent: str, background: str = "#1A1A20") -> Any:
+    """Pastille d'une couleur en QPixmap (choix de couleur, thèmes prêts), nette en x2."""
+    from .icons import to_qpixmap
+
+    pm = to_qpixmap(swatch_image(size * 2, accent, background))
+    pm.setDevicePixelRatio(2.0)
+    return pm
 
 
 def draw_logo(painter: Any, x: float, y: float, size: float, accent: str, scales: Any = None) -> None:

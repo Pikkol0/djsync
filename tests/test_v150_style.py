@@ -77,7 +77,18 @@ def test_c267_logo_is_a_full_accent_tile():
     assert img.getpixel((6, 50)) == (0x7C, 0x5C, 0xE0)           # bord gauche : la tuile à l'accent
     r, g, b = img.getpixel((56, 50))                              # une barre : claire
     assert min(r, g, b) > 200
-    assert bar_color("#7C5CE0") == "#FFFFFF" and bar_color("#F5FF3D") != "#FFFFFF"   # foncées sur le jaune
+    assert bar_color("#7C5CE0") == bar_color("#F5FF3D") == "#FFFFFF"     # logo de l'app : toujours blanches
+
+
+def test_c267_color_swatches_keep_the_old_drawing():
+    """Décision de l'auteur (10/12) : les pastilles de choix de couleur gardent l'ancien logo (tuile sombre,
+    barres à la couleur), lisible pour toutes les couleurs."""
+    from djsync.ui.logo import swatch_image
+
+    img = swatch_image(100, "#F5FF3D", "#1A1A20").convert("RGB")
+    assert img.getpixel((6, 50)) == (0x1A, 0x1A, 0x20)                   # tuile sombre
+    r, g, b = img.getpixel((56, 50))
+    assert r > 200 and g > 200 and b < 120                               # barre jaune
 
 
 def test_c267_settings_style_tiles_restyle_the_app(demo):  # noqa: F811

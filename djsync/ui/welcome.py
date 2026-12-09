@@ -394,13 +394,13 @@ class WelcomeDialog(QFrame):
 
     def _page_color(self) -> None:
         self._title("welcome.color_title", "welcome.color_sub")
-        from .logo import logo_pixmap
+        from .logo import swatch_pixmap
         from .palettes import FAMILIES, FEATURED, PALETTES
         from .widgets import FlowLayout
 
         def swatch(name: str, size: int) -> QToolButton:
             b = QToolButton()
-            b.setIcon(logo_pixmap(theme.px(size), PALETTES[name]))
+            b.setIcon(swatch_pixmap(theme.px(size), PALETTES[name]))
             b.setIconSize(QSize(theme.px(size), theme.px(size)))
             b.setAutoRaise(True)
             b.setCheckable(True)
