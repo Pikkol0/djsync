@@ -216,25 +216,30 @@ def test_c251_feedback_view_sends_a_message(demo, monkeypatch):  # noqa: F811
     assert sent[0]["log"] == "" and sent[0]["info"] == {"version": sent[0]["info"]["version"]}
     assert pump(demo, 2, lambda: not view.cards[0].text.toPlainText())
     assert view.with_info.isChecked()                                # nouveau formulaire : bug par défaut
+    pump(demo, 0.3)
+    assert view.send_box.parent() is view.cards[0].box and view.send_btn.isVisibleTo(view)      # C285
     assert not demo.errors
 
 
-def test_c271_mixed_remarks_keep_info_and_decks_section_is_folded(demo, monkeypatch):  # noqa: F811
+def test_c271_c285_mixed_remarks_send_box_under_last_card_and_logs_open(demo, monkeypatch):  # noqa: F811
     from djsync.core import feedback as fb
 
     demo.show_view("feedback")
     view = demo.views["feedback"]
-    assert not view.decks_open and not view.logs_btn.isVisibleTo(view)   # « Test sur platines » replié
-    view.toggle_decks()
-    assert view.decks_open and view.logs_btn.isVisibleTo(view)
-    view.toggle_decks()
-    assert not view.decks_open
+    # 1.4.5-rc.3 (C285) : « Envoyer mon journal » toujours ouvert (plus de section « Test sur platines »)
+    assert not hasattr(view, "toggle_decks") and view.logs_btn.isVisibleTo(view)
+    # C285 : e-mail, infos et « Envoyer » en bas de la dernière remarque
+    assert view.send_box.parent() is view.cards[0].box and view.send_btn.isVisibleTo(view)
     view.cards[0].set_kind("message")
     assert not view.with_info.isChecked()
     second = view.add_card()
     assert view.with_info.isChecked()                                # un bug avec : infos jointes
+    assert view.send_box.parent() is second.box
     view.remove_card(second)
     assert not view.with_info.isChecked()
+    assert view.send_box.parent() is view.cards[0].box
+    pump(demo, 0.3)
+    assert view.send_btn.isVisibleTo(view) and view.email is not None             # pas supprimée avec la carte
     p = fb.build_payload([fb.Remark("message", "Hi", "text"), fb.Remark("bug", "B", "x")], "", {}, "", "c")
     assert [i["title"] for i in p["items"]] == ["Message: Hi", "B"]
     assert "%5BMessage%5D" in fb.issue_url([fb.Remark("message", "", "Hello")], {})
