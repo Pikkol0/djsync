@@ -149,6 +149,35 @@ def test_c255_track_links_detected_only_when_every_line_is_a_track():
     assert track_links("https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M") == []
 
 
+def test_spo2_local_files_and_episodes_do_not_turn_links_into_text():
+    """1.4.5-rc.3 (SPO-2 KO en rc.2) : une playlist avec un fichier local ou un épisode était lue comme une
+    liste « Artiste - Titre » (1945 « Introuvable »)."""
+    from djsync.core import spotify as S
+
+    text = ("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC\r\n"
+            "https://open.spotify.com/local/Daft+Punk/Discovery/One+More+Time+%28Edit%29/245\r\n"
+            "https://open.spotify.com/episode/0Q86acNRm6V9GYx55SXKwf\r\n"
+            "\ufeffspotify:track:7ouMYWpwJ422jRcDASZB7P\r\n")
+    links = S.track_links(text)
+    assert len(links) == 4
+    local = S.local_track(links[1])
+    assert local.title == "One More Time (Edit)" and local.artists == ("Daft Punk",) and local.duration_seconds == 245
+    assert S.track_links("https://open.spotify.com/episode/0Q86acNRm6V9GYx55SXKwf") == []      # aucun son
+    assert S.track_links("Daft Punk - One More Time\nhttps://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC") == []
+
+
+def test_spo2_fetch_keeps_local_files_and_counts_episodes(monkeypatch):
+    from djsync.core import spotify as S
+    from djsync.models import SpotifyPlaylist, SpotifyTrack
+
+    monkeypatch.setattr(S, "fetch_spotify", lambda url, session=None, timeout=15: SpotifyPlaylist(
+        name="x", tracks=[SpotifyTrack(title="T", artists=("A",))]))
+    links = ["spotify:track:" + "A" * 22, "spotify:local:Artist:Album:Song:200",
+             "https://open.spotify.com/episode/0Q86acNRm6V9GYx55SXKwf"]
+    pl = S.fetch_track_links(links, delay=0)
+    assert [x.title for x in pl.tracks] == ["T", "Song"] and pl.failed == 1
+
+
 def test_c255_fetch_track_links_reads_each_and_skips_failures(monkeypatch):
     from djsync.core import spotify as S
     from djsync.models import SpotifyPlaylist, SpotifyTrack
@@ -216,25 +245,30 @@ def test_c251_feedback_view_sends_a_message(demo, monkeypatch):  # noqa: F811
     assert sent[0]["log"] == "" and sent[0]["info"] == {"version": sent[0]["info"]["version"]}
     assert pump(demo, 2, lambda: not view.cards[0].text.toPlainText())
     assert view.with_info.isChecked()                                # nouveau formulaire : bug par défaut
+    pump(demo, 0.3)
+    assert view.send_box.parent() is view.cards[0].box and view.send_btn.isVisibleTo(view)      # C285
     assert not demo.errors
 
 
-def test_c271_mixed_remarks_keep_info_and_decks_section_is_folded(demo, monkeypatch):  # noqa: F811
+def test_c271_c285_mixed_remarks_send_box_under_last_card_and_logs_open(demo, monkeypatch):  # noqa: F811
     from djsync.core import feedback as fb
 
     demo.show_view("feedback")
     view = demo.views["feedback"]
-    assert not view.decks_open and not view.logs_btn.isVisibleTo(view)   # « Test sur platines » replié
-    view.toggle_decks()
-    assert view.decks_open and view.logs_btn.isVisibleTo(view)
-    view.toggle_decks()
-    assert not view.decks_open
+    # 1.4.5-rc.3 (C285) : « Envoyer mon journal » toujours ouvert (plus de section « Test sur platines »)
+    assert not hasattr(view, "toggle_decks") and view.logs_btn.isVisibleTo(view)
+    # C285 : e-mail, infos et « Envoyer » en bas de la dernière remarque
+    assert view.send_box.parent() is view.cards[0].box and view.send_btn.isVisibleTo(view)
     view.cards[0].set_kind("message")
     assert not view.with_info.isChecked()
     second = view.add_card()
     assert view.with_info.isChecked()                                # un bug avec : infos jointes
+    assert view.send_box.parent() is second.box
     view.remove_card(second)
     assert not view.with_info.isChecked()
+    assert view.send_box.parent() is view.cards[0].box
+    pump(demo, 0.3)
+    assert view.send_btn.isVisibleTo(view) and view.email is not None             # pas supprimée avec la carte
     p = fb.build_payload([fb.Remark("message", "Hi", "text"), fb.Remark("bug", "B", "x")], "", {}, "", "c")
     assert [i["title"] for i in p["items"]] == ["Message: Hi", "B"]
     assert "%5BMessage%5D" in fb.issue_url([fb.Remark("message", "", "Hello")], {})

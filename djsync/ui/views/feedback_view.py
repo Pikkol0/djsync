@@ -1,7 +1,8 @@
 """Vue « Retours » (1.2.1, C18) : signaler un bug, proposer une idée, laisser un commentaire.
 
 1.4.5-rc.2 (C271) : un seul formulaire. « Message » (merci, mon expérience…) est un type de remarque (infos
-techniques décochées pour ce type) ; « Envoyer mon journal » est dans une section repliée « Test sur platines ».
+techniques décochées pour ce type). 1.4.5-rc.3 (C285) : l'envoi (e-mail, infos, « Envoyer ») est rattaché en bas de
+la dernière remarque ; « Envoyer mon journal » est toujours ouvert, compact, pour tout problème.
 
 Un envoi = plusieurs remarques, chacune avec son type, son titre, sa description et jusqu'à 3
 captures (capture de la fenêtre DJSync, image choisie ou glissée). Les infos techniques (version,
@@ -15,7 +16,9 @@ from typing import Any, List, Optional
 
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice, Qt, QTimer
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFileDialog, QLineEdit, QPlainTextEdit, QScrollArea, QWidget
+from PySide6.QtWidgets import (
+    QCheckBox, QComboBox, QFileDialog, QFrame, QLineEdit, QPlainTextEdit, QScrollArea, QWidget,
+)
 
 from ...core import feedback as fb
 from ...i18n import plural, t
@@ -47,6 +50,7 @@ class RemarkCard(QWidget):
         self.setAcceptDrops(True)
         outer = vbox(self)
         box = panel()
+        self.box = box                                   # 1.4.5-rc.3 (C285) : reçoit la zone d'envoi
         outer.addWidget(box)
         lay = vbox(box, margins=theme.px(12), spacing=theme.px(8))
         head = hbox(spacing=theme.px(8))
@@ -191,8 +195,17 @@ class FeedbackView(View):
         self.list.addLayout(self.list_end)
         self.list.addStretch(1)
 
-        bottom = panel()
-        bl = vbox(bottom, margins=theme.px(12), spacing=theme.px(6))
+        # 1.4.5-rc.3 (C285) : e-mail, infos techniques et « Envoyer » rattachés en bas de la dernière remarque
+        # (séparés, ils ne se lisaient pas comme l'envoi du message écrit juste au-dessus)
+        self.send_box = QWidget()
+        self.send_box.setObjectName("fb_send_box")
+        self.send_box.setAttribute(Qt.WA_TranslucentBackground)
+        bl = vbox(self.send_box, spacing=theme.px(6))
+        sep = QFrame()
+        sep.setObjectName("fb_send_sep")
+        sep.setFixedHeight(1)
+        sep.setStyleSheet(f"#fb_send_sep {{ background: {theme.BORDER}; border: 0; }}")
+        bl.addWidget(sep)
         row = hbox(spacing=theme.px(8))
         row.addWidget(label(t("fb.email"), "dim"))
         self.email = QLineEdit()
@@ -209,50 +222,47 @@ class FeedbackView(View):
         self.send_btn = button(t("fb.send"), self.send, kind="primary", icon="go")
         row.addWidget(self.send_btn)
         bl.addLayout(row)
-        self.root.addWidget(bottom)
 
-        logs = panel()                                 # 1.2.3 : « Envoyer les logs »
-        outer = vbox(logs, margins=theme.px(12), spacing=theme.px(6))
-        # 1.4.5-rc.2 (C271) : section repliée « Test sur platines », fermée à chaque ouverture de la page
-        self.decks_btn = button(t("fb.decks_title"), self.toggle_decks, kind="flat", icon="chevron_right",
-                                tooltip=t("fb.decks_tip"))
+        # 1.2.3 : « Envoyer mon journal » ; 1.4.5-rc.3 (C285) : toujours ouvert, plus compact, pour tout problème
+        # (plus seulement les tests sur platines), sans fond noir autour du texte
+        logs = panel()
+        self.logs_box = logs
+        ll = vbox(logs, margins=theme.px(12), spacing=theme.px(6))
         head = hbox(spacing=theme.px(8))
-        head.addWidget(self.decks_btn)
-        head.addStretch(1)
-        outer.addLayout(head)
-        self.decks_body = QWidget()
-        ll = vbox(self.decks_body, spacing=theme.px(6))
-        outer.addWidget(self.decks_body)
-        ll.addWidget(label(t("fb.logs_title"), "h2"))
-        ll.addWidget(label(t("fb.logs_hint"), "dim", wrap=True))
+        title = label(t("fb.logs_title"), "h2")
+        head.addWidget(title)
+        hint = label(t("fb.logs_hint"), "dim", wrap=True)
+        head.addWidget(hint, 1)
+        ll.addLayout(head)
+        row = hbox(spacing=theme.px(8))
         self.logs_note = QLineEdit()
         self.logs_note.setPlaceholderText(t("fb.logs_note"))
-        ll.addWidget(self.logs_note)
-        self.logs_files = QCheckBox(t("fb.logs_files"))
-        self.logs_files.setToolTip(t("fb.logs_files_tip"))
-        self.logs_files.setChecked(False)          # 1.4.2 (A2-22) : vie privée, décochée par défaut
-        ll.addWidget(self.logs_files)
-        row = hbox(spacing=theme.px(8))
-        self.logs_status = label("", "dim", wrap=True)
-        row.addWidget(self.logs_status, 1)
+        row.addWidget(self.logs_note, 1)
         self.logs_btn = button(t("fb.logs_send"), self.send_logs, icon="go")
         row.addWidget(self.logs_btn)
         ll.addLayout(row)
+        row = hbox(spacing=theme.px(8))
+        self.logs_files = QCheckBox(t("fb.logs_files"))
+        self.logs_files.setToolTip(t("fb.logs_files_tip"))
+        self.logs_files.setChecked(False)          # 1.4.2 (A2-22) : vie privée, décochée par défaut
+        row.addWidget(self.logs_files)
+        self.logs_status = label("", "dim", wrap=True)
+        row.addWidget(self.logs_status, 1)
+        ll.addLayout(row)
         self.root.addWidget(logs)
-        self.decks_body.setVisible(False)
         self.add_card()
 
-    # ------------------------------------------------------- 1.4.5-rc.2 (C271) : test sur platines
-    @property
-    def decks_open(self) -> bool:
-        return not self.decks_body.isHidden()
-
-    def toggle_decks(self) -> None:
-        from ..icons import qicon
-
-        opened = not self.decks_open
-        self.decks_body.setVisible(opened)
-        self.decks_btn.setIcon(qicon("chevron_down" if opened else "chevron_right", 16, theme.DIM))
+    def _place_send_box(self) -> None:
+        """C285 : la zone d'envoi suit la dernière remarque (ajout ou retrait d'une remarque)."""
+        if not self.cards:
+            return
+        last = self.cards[-1]
+        if self.send_box.parent() is not last.box:
+            old = self.send_box.parentWidget()
+            if old is not None and old.layout() is not None:
+                old.layout().removeWidget(self.send_box)
+            last.box.layout().addWidget(self.send_box)
+            self.send_box.show()
 
     def kinds_changed(self) -> None:
         """Que des messages : pas d'infos techniques par défaut ; dès qu'il y a un bug, une idée ou un
@@ -276,11 +286,12 @@ class FeedbackView(View):
     def remove_card(self, card: RemarkCard) -> None:
         if card in self.cards and len(self.cards) > 1:
             self.cards.remove(card)
+            self._renumber()                             # C285 : la zone d'envoi quitte la carte avant sa suppression
             card.deleteLater()
-            self._renumber()
             self.kinds_changed()
 
     def _renumber(self) -> None:
+        self._place_send_box()
         for n, c in enumerate(self.cards, start=1):
             c.set_number(n)
             c.remove_btn.setVisible(len(self.cards) > 1)
@@ -343,10 +354,11 @@ class FeedbackView(View):
             self.send_btn.setEnabled(True)
             self.status.setText(plural("fb.sent_one", "fb.sent_many", len(remarks)))
             ctrl.message("ok", t("fb.thanks"))
-            for c in list(self.cards):
-                c.deleteLater()
+            old = list(self.cards)
             self.cards = []
-            self.add_card()
+            self.add_card()                              # C285 : la zone d'envoi passe d'abord sur la nouvelle carte
+            for c in old:
+                c.deleteLater()
 
         def failed(exc: BaseException) -> None:
             self._sending = False
