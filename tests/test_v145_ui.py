@@ -211,6 +211,40 @@ def test_c255_import_view_reads_pasted_links_as_a_task(demo, monkeypatch):  # no
     assert not demo.errors
 
 
+def test_c286_pasted_links_appear_and_match_while_reading(demo, monkeypatch):  # noqa: F811
+    """1.4.5 (C286) : les sons s'affichent (et sont cherchés) au fil de la lecture, pas seulement à la fin ;
+    arrêter la tâche garde ce qui a été lu."""
+    import threading
+
+    from djsync.core import spotify as S
+    from djsync.models import SpotifyPlaylist, SpotifyTrack
+
+    gate = threading.Event()
+
+    def fake(url, session=None, timeout=15):
+        if url.endswith("0" * 18 + "0010"):            # le 11e lien attend : la lecture est « en cours »
+            gate.wait(10)
+        return SpotifyPlaylist(name="x", tracks=[SpotifyTrack(title="T" + url[-3:], artists=("A",))])
+
+    monkeypatch.setattr(S, "fetch_spotify", fake)
+    ctrl = demo.ctrl
+    ctrl.spotify_links.delay = 0.0
+    ctrl.spotify_links.batch_s = 0.0
+    view = demo.views["import"]
+    demo.show_view("import")
+    view.url.setText("\n".join(f"spotify:track:{i:022d}" for i in range(30)))
+    view.analyse()
+    assert pump(demo, 10, lambda: len(view.matches) >= 10)              # déjà affichés, lecture pas finie
+    assert view._stream["reading"] and view.sp_table.row("0") is not None
+    assert pump(demo, 10, lambda: 0 in view._searched)                 # et déjà cherchés
+    ctrl.spotify_links.stop()
+    gate.set()
+    assert pump(demo, 10, lambda: not view._stream["reading"])
+    assert 10 <= len(view.matches) < 30 and len(view.playlist.tracks) == len(view.matches)
+    assert [view.sp_table.row(str(i)) is not None for i in range(len(view.matches))] == [True] * len(view.matches)
+    assert not demo.errors
+
+
 # ------------------------------------------------------------------ C250, C251
 def test_c251_message_payload_has_no_log_and_is_mailed_like_a_remark():
     from djsync.core import feedback as fb

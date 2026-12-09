@@ -964,6 +964,22 @@ class TrackTable(QTableView):
             self._sort_key, self._sort_desc = None, False
         self._rebuild(selected, top)
 
+    def append_rows(self, rows: Sequence[Row]) -> None:
+        """1.4.5 (C286) : lignes ajoutées à la fin sans toucher aux autres (cases, tri, défilement, sélection)."""
+        new = [r for r in rows if r.iid not in self._rows]
+        if not new:
+            return
+        top = self.verticalScrollBar().value()
+        selected = set(self.selected_iids())
+        grew = len(str(len(self._rows) + len(new))) != len(str(len(self._rows)))
+        for r in new:
+            self._rows[r.iid] = r
+            self._order.append(r.iid)
+        self.__dict__.pop("_content_cache", None)
+        if grew or (self.fit_content and len(self._rows) == len(new)):
+            self._fit_columns()
+        self._rebuild(selected, top)
+
     def remove_rows(self, iids: Sequence[str]) -> None:
         """1.4.3-rc.2 (B121) : lignes retirées sans tout reconstruire (tri, défilement et sélection gardés)."""
         gone = set(iids) & set(self._rows)

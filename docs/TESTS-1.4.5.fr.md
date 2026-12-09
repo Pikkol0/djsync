@@ -160,3 +160,18 @@ fichier local est gardé (artiste, titre et durée lus dans le lien), un épisod
 |---|---|---|---|---|
 | SPO-4 | Auteur | Windows | Refaire SPO-2 avec la même playlist (1945 sons). | Tâche « Liens Spotify » dans le volet, puis les sons avec leur titre et leur artiste (plus des liens en rouge « Introuvable ») ; correspondances cherchées comme d'habitude. Si des liens sont sautés : message « n liens illisibles ». |
 | SPO-5 | Auteur | Windows | Si SPO-4 reste KO : Retours ▸ Envoyer mon journal juste après. | Le journal contient la ligne « Pasted Spotify links: line … is not a Spotify link » : elle dit quelle ligne bloque. |
+
+## Stable
+
+Fiche codée : C286 (retour de test de SPO-2 : fonctionne, mais rien ne s'affichait avant la fin de la tâche ou son
+arrêt). Décision de l'auteur : correctif localisé, **stable directe** sans rc.4 ; la suite complète tourne en
+parallèle de la release.
+Tests automatiques : `tests/test_v145_ui.py` (`test_c286_…`).
+
+### Liens Spotify collés : affichage au fil de la lecture (C286)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| SPO-6 | Auteur | Windows | Coller les liens de la grande playlist (SPO-2), « Chercher ». | Les sons apparaissent par paquets pendant la lecture (« Lecture des liens Spotify : x/n sons lus · correspondances y/x… ») et leurs correspondances arrivent aussitôt, sans attendre la fin. |
+| SPO-7 | Auteur | Windows | Pendant la lecture, arrêter la tâche « Liens Spotify » dans le volet. | Les sons déjà lus restent, avec leurs correspondances ; on peut télécharger la sélection. |
+| SPO-8 | Auteur | Windows | Pendant la lecture, cocher ou décocher des sons déjà affichés. | Les cases restent telles quelles quand de nouveaux sons arrivent ; le défilement ne saute pas. |
