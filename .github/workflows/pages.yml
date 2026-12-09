@@ -1,6 +1,10 @@
 # C157 (1.4.0-rc.5): small free website on GitHub Pages (no server to maintain), built from site/.
 # Refonte 1.4.5 : page PC + téléphone ; captures et vidéos copiées depuis docs/ au moment du build (pas de doublon).
-# Published when site/ changes on main, when a release is published, or by hand (Actions ▸ Pages ▸ Run workflow).
+# Published when site/ changes on main, when a release is published, every day (star counter), or by hand
+# (Actions ▸ Pages ▸ Run workflow).
+# 1.4.5 (C265): the GitHub star count is written into the pages at build time (__STARS__): visitors' browsers
+# never call GitHub. (C266 B): GoatCounter is added only if the repository variable GOATCOUNTER_CODE exists
+# (Settings ▸ Secrets and variables ▸ Actions ▸ Variables), e.g. "djsync" for https://djsync.goatcounter.com.
 # One-time setting: Settings ▸ Pages ▸ Source: "GitHub Actions".
 name: Pages
 
@@ -10,6 +14,8 @@ on:
     paths: ["site/**", "docs/captures/**", "docs/videos/**", ".github/workflows/pages.yml"]
   release:
     types: [published]
+  schedule:
+    - cron: "41 5 * * *"
   workflow_dispatch:
 
 permissions:
@@ -35,6 +41,22 @@ jobs:
           mkdir -p _site
           cp -r site/. _site/
           cp -r docs/captures docs/videos _site/
+      - name: Star count and visit counter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GC_CODE: ${{ vars.GOATCOUNTER_CODE }}
+        run: |
+          stars=$(gh api "repos/${{ github.repository }}" --jq .stargazers_count 2>/dev/null || true)
+          case "$stars" in ''|*[!0-9]*) stars="" ;; esac
+          echo "Stars: ${stars:-unknown}"
+          sed -i "s/__STARS__/${stars}/g" _site/*.html
+          if [ -n "$GC_CODE" ] && printf '%s' "$GC_CODE" | grep -Eq '^[a-z0-9-]+$'; then
+            tag="<script data-goatcounter=\"https://${GC_CODE}.goatcounter.com/count\" async src=\"https://gc.zgo.at/count.js\"></script>"
+            sed -i "s|<!--GOATCOUNTER-->|${tag}|" _site/*.html
+            echo "GoatCounter: ${GC_CODE}"
+          else
+            echo "GoatCounter: no GOATCOUNTER_CODE variable, not added"
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
