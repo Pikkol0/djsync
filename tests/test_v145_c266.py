@@ -44,3 +44,34 @@ def test_c265_site_star_placeholders_and_counter_hook():
         assert html.count('class="en">Star on GitHub') == html.count('lang="fr">Étoile sur GitHub')
     wf = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
     assert "__STARS__" in wf and "GOATCOUNTER_CODE" in wf and "schedule" in wf
+
+
+def test_b139_public_calls_use_the_builtin_token(monkeypatch):
+    """B139 : étoiles, dépôt et releases avec PUBLIC_TOKEN ; trafic avec STATS_TOKEN (GH_TOKEN)."""
+    import importlib.util
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location("snap_b139", root / "tools/stats/popularity_snapshot.py")
+    snap = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(snap)
+    seen = []
+
+    class Done:
+        returncode = 0
+        stdout = "[]"
+        stderr = ""
+
+    def fake_run(cmd, capture_output, text, env):
+        seen.append((cmd[2], env.get("GH_TOKEN")))
+        return Done()
+
+    monkeypatch.setenv("GH_TOKEN", "stats")
+    monkeypatch.setenv("PUBLIC_TOKEN", "builtin")
+    monkeypatch.setattr(snap.subprocess, "run", fake_run)
+    snap.gh("repos/x/stargazers", public=True)
+    snap.gh("repos/x/traffic/views")
+    assert seen == [("repos/x/stargazers", "builtin"), ("repos/x/traffic/views", "stats")]
+    wf = (root / ".github/workflows/stats.yml").read_text(encoding="utf-8")
+    assert "PUBLIC_TOKEN: ${{ github.token }}" in wf
+    src = (root / "tools/stats/popularity_snapshot.py").read_text(encoding="utf-8")
+    assert src.count("public=True") == 3
