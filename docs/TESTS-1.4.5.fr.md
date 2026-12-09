@@ -136,8 +136,9 @@ UNI-1 à UNI-5 (rc.1) sont **refaits** sur la rc.2, avec les attendus ci-dessous
 
 ## rc.3
 
-Fiche codée : C285 (retours de test de la rc.2 sur la page Retours : RET-3 à RET-7 OK, disposition à revoir).
-Tests automatiques : `tests/test_v145_ui.py` (`test_c251_…`, `test_c271_c285_…`).
+Fiches codées : C285 (retours de test de la rc.2 sur la page Retours : RET-3 à RET-7 OK, disposition à revoir) ;
+B140 (SPO-2 KO en rc.2 : 1945 liens collés lus comme une liste « Artiste - Titre », tous « Introuvable »).
+Tests automatiques : `tests/test_v145_ui.py` (`test_c251_…`, `test_c271_c285_…`, `test_spo2_…`).
 
 ### Retours : envoi rattaché à la remarque, journal toujours ouvert (C285)
 
@@ -147,3 +148,15 @@ Tests automatiques : `tests/test_v145_ui.py` (`test_c251_…`, `test_c271_c285_�
 | RET-9 | Auteur | Windows | « Ajouter une autre remarque », puis supprimer la 2e. | L'envoi passe sous la dernière remarque, puis revient sous la 1re ; rien ne disparaît. Après un envoi réussi, il est sous la nouvelle remarque vide. |
 | RET-10 | Auteur | Windows | Bas de la page. | « Envoyer mon journal » toujours ouvert (plus de section « Test sur platines » repliée), sans fond noir autour du texte, plus compact (titre et aide sur une ligne, note et bouton sur une ligne, case des fichiers dessous) ; l'aide parle de tout problème ou test, pas seulement des platines. |
 | RET-11 | Auteur | Windows | Écrire une note, « Envoyer le journal ». | Mail « Logs » comme avant (journal, rapport de la clé, compteurs). |
+
+### Liens Spotify collés : fichiers locaux et épisodes (B140)
+
+Cause probable : une seule ligne qui n'était pas un lien de **son** (fichier local de la playlist,
+`open.spotify.com/local/…`, ou épisode de podcast) faisait prendre toute la liste pour du texte. Désormais un
+fichier local est gardé (artiste, titre et durée lus dans le lien), un épisode est sauté (compté dans
+« n liens illisibles ») ; une ligne qui n'est pas un lien Spotify est notée dans le journal.
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| SPO-4 | Auteur | Windows | Refaire SPO-2 avec la même playlist (1945 sons). | Tâche « Liens Spotify » dans le volet, puis les sons avec leur titre et leur artiste (plus des liens en rouge « Introuvable ») ; correspondances cherchées comme d'habitude. Si des liens sont sautés : message « n liens illisibles ». |
+| SPO-5 | Auteur | Windows | Si SPO-4 reste KO : Retours ▸ Envoyer mon journal juste après. | Le journal contient la ligne « Pasted Spotify links: line … is not a Spotify link » : elle dit quelle ligne bloque. |
