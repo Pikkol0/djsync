@@ -417,6 +417,37 @@ footer p { margin: 0; max-width: 90ch; }
   .toc a { border: 0; background: none; padding: 7px 12px; border-radius: 10px; }
   .toc a.on { background: var(--line); }
 }
+/* ---------------------------------------------------------------- étoile GitHub (C265) */
+.star-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 6px 0 12px; border-radius: 12px;
+  border: 1px solid var(--line-2); background: var(--tile); color: var(--text); text-decoration: none; font-weight: 700;
+  font-size: .9rem; white-space: nowrap; flex: none; transition: border-color .2s, transform .15s var(--ease); }
+.star-btn:hover { border-color: var(--D); color: var(--text); }
+.star-btn:active { transform: scale(.97); }
+.star-btn svg { width: 17px; height: 17px; color: var(--D); flex: none; }
+.star-n { min-width: 26px; padding: 2px 8px; border-radius: 8px; background: var(--line); font-variant-numeric: tabular-nums; text-align: center; }
+.star-n.none { display: none; }
+.star-btn:has(.star-n.none) { padding-right: 12px; }
+.bar .bar-star { display: none; }
+.menu nav a.menu-star { margin-top: 6px; justify-content: center; padding: 10px 14px; min-height: 0; }
+.star-btn.big { min-height: 48px; font-size: 1rem; padding-left: 16px; }
+.star-card { margin: 26px 0 0; padding: 20px 22px; border-radius: var(--r-l); border: 1px solid var(--line); background: var(--tile);
+  display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.star-card p { margin: 0; color: var(--dim); max-width: 62ch; }
+.star-card p b { color: var(--text); }
+.star-toast { position: fixed; z-index: 80; left: var(--gut); right: var(--gut); bottom: calc(16px + env(safe-area-inset-bottom));
+  max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto; gap: 12px 10px; align-items: center;
+  padding: 16px 16px 16px 20px; border-radius: var(--r-l); background: var(--tile-solid); border: 1px solid var(--line-2);
+  box-shadow: var(--shadow); animation: toast-in .45s var(--ease); }
+.star-toast[hidden] { display: none; }
+.star-toast p { margin: 0; grid-column: 1 / -1; color: var(--dim); font-size: .95rem; padding-right: 40px; }
+.star-toast p b { color: var(--text); }
+.star-toast .star-btn { justify-self: start; }
+.star-toast [data-close] { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@media (min-width: 1040px) {
+  .bar .bar-star { display: inline-flex; }
+  .star-card { flex-direction: row; align-items: center; justify-content: space-between; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
