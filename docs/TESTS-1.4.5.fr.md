@@ -87,3 +87,11 @@ Tests automatiques : `tests/test_v145.py`, `tests/test_v145_ui.py`.
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
 | COP-1 | Auteur | Windows + navigateur | Paramètres ▸ DJSync (anglais puis français) ; README (Licence), NOTICE.md, pied de page du site. | « Copyright © 2026 Pikkol0 » et la phrase sur le nom DJSync partout ; NOTICE.md présent à côté de LICENSE dans le dossier de l'app. |
+
+### Clé exportée par Rekordbox : compteur vide (B138)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| DOU-B138-1 | Auteur | Windows | Clé dont la bibliothèque a été exportée par Rekordbox : Doublons ▸ un groupe ▸ corriger le titre ou l'artiste du son gardé ▸ Fusionner. | La fusion se fait (plus d'erreur « invalid literal for int() ») ; titre corrigé, doublons retirés des playlists et de la clé. |
+| DOU-B138-2 | Auteur | Windows | Même chose en reportant les cues d'un doublon (« Garder les cues de… »). | Les cues arrivent sur le son gardé ; si leur écriture échoue (clé retirée pendant l'opération), aucun doublon n'est supprimé. |
+| DOU-B138-3 | Auteur | Windows | Sur cette clé : éditer les infos d'un son (titre, année), changer note / couleur / commentaire. | Aucune erreur ; Rekordbox voit les changements. |

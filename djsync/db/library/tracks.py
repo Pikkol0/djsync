@@ -168,7 +168,7 @@ class TracksMixin:
                             (rel, content_id)).fetchone():
                 raise LibraryError("Another track of the library already uses this file.")
             cols = {"path": rel, "fileName": target.name, "fileSize": target.stat().st_size,
-                    "informationUpdateCount": int(count) + 1}
+                    "informationUpdateCount": _int(count) + 1}
             cols = {k: v for k, v in cols.items() if not self._content_cols or k in self._content_cols}
             conn.execute(f"UPDATE content SET {', '.join(f'{k} = ?' for k in cols)} WHERE content_id = ?",
                          (*cols.values(), content_id))
