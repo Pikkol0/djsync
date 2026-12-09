@@ -324,6 +324,12 @@ QPushButton[kind="tab"]:checked {{ color: {TEXT}; border-bottom-color: {ACCENT};
 QPushButton[kind="tile"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: {r10}px;
               padding: {p(12)}px {p(14)}px; text-align: left; font-weight: 600; }}
 QPushButton[kind="tile"]:hover {{ border-color: {ACCENT}; background: {mix(SURFACE, ACCENT, 0.06)}; }}
+QPushButton[kind="live"] {{ background: {mix(SURFACE, ACCENT, 0.14)}; border: 1px solid {ACCENT}; color: {TEXT};
+              font-weight: 600; }}
+QPushButton[kind="live"]:hover {{ background: {mix(SURFACE, ACCENT, 0.24)}; }}
+QPushButton[kind="live_tile"] {{ background: {mix(SURFACE, ACCENT, 0.12)}; border: 2px solid {ACCENT};
+              border-radius: {r10}px; padding: {p(14)}px {p(16)}px; text-align: left; }}
+QPushButton[kind="live_tile"]:hover {{ background: {mix(SURFACE, ACCENT, 0.2)}; }}
 QToolButton {{ background: transparent; border: 1px solid transparent; border-radius: {r6}px; padding: {p(4)}px; }}
 QToolButton:hover {{ background: {ELEV}; }}
 QToolButton:checked {{ background: {ACCENT_DIM}; border-color: {ACCENT}; }}

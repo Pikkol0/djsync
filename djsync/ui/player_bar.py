@@ -280,6 +280,8 @@ class PlayerBar(QWidget):
         text = vbox(spacing=theme.px(1))
         self.title = label(t("player.nothing"))
         self.title.setStyleSheet("font-weight:600;")
+        # 1.5.0 (C282) : un clic sur le titre affiche le son dans la Bibliothèque (son de la bibliothèque seulement)
+        self.title.mouseReleaseEvent = self._title_clicked  # type: ignore[method-assign]
         self.artist = label("", "dim")
         meta = hbox(spacing=theme.px(6))
         self.key_pill = CamelotPill()
@@ -447,6 +449,22 @@ class PlayerBar(QWidget):
         if view is not None:
             view.reveal(track.content_id)
 
+    def _title_clicked(self, e: Any) -> None:
+        """1.5.0 (C282) : clic gauche sur le titre du son en cours = l'afficher dans la Bibliothèque."""
+        track = getattr(self, "_shown_track", None)
+        if e is not None and e.button() != Qt.LeftButton:
+            return
+        if track is not None:
+            self._show_in_library(track)
+
+    def _title_link(self, track: Any) -> None:
+        """Main et bulle sur le titre seulement quand le son est dans la bibliothèque (C282)."""
+        try:
+            self.title.setCursor(Qt.PointingHandCursor if track is not None else Qt.ArrowCursor)
+            self.title.setToolTip(t("player.show_in_library") if track is not None else "")
+        except RuntimeError:
+            pass
+
     # ---------------------------------------------------------------- évènements
     def _on_player(self, kind: str, payload: Any) -> None:
         if not self.winfo_exists():
@@ -548,6 +566,7 @@ class PlayerBar(QWidget):
 
     def _show_track_info(self, track: Any) -> None:
         self._shown_track = track
+        self._title_link(track)                               # 1.5.0 (C282)
         self.key_pill.set(track.camelot if track is not None else None)
         if track is not None and track.bpm:
             self.bpm.setText(f"{num(round(track.bpm, 1))} BPM")

@@ -319,8 +319,15 @@ class LibraryView(View):
 
         # ------------------------------------------------------------ gauche : navigation
         left = panel(role="sidebar")
+        self.nav_panel, self.split = left, split
         lv = vbox(left, margins=theme.px(8), spacing=theme.px(6))
-        lv.addWidget(label(t("lib.section").upper(), "section"))
+        # 1.5.0 (C278) : panneau réglable (séparateur, largeur gardée) et repliable (‹), état gardé
+        nh = hbox(spacing=theme.px(4))
+        nh.addWidget(label(t("lib.section").upper(), "section"), 1)
+        self.fold_nav_btn = icon_button("back", lambda: self.fold_playlists(True), t("lib.playlists_fold"), size=14)
+        self.fold_nav_btn.setObjectName("fold_playlists")
+        nh.addWidget(self.fold_nav_btn)
+        lv.addLayout(nh)
         self.nav = NavTree(self)
         self.nav.itemSelectionChanged.connect(self._nav_selected)
         self.nav.customContextMenuRequested.connect(self._nav_context)
@@ -340,6 +347,10 @@ class LibraryView(View):
         main = QWidget()
         mv = vbox(main, margins=theme.px(14), spacing=theme.px(6))
         head = hbox()
+        self.unfold_nav_btn = icon_button("go", lambda: self.fold_playlists(False), t("lib.playlists_unfold"), size=14)
+        self.unfold_nav_btn.setObjectName("unfold_playlists")
+        self.unfold_nav_btn.hide()
+        head.addWidget(self.unfold_nav_btn, 0, Qt.AlignTop)                  # 1.5.0 (C278)
         titles = vbox(spacing=0)
         self.title_lbl = label(t("lib.all_tracks"), "title")
         self.sub_lbl = label("", "dim", wrap=True)                    # 1.4.2 (A2-3) : plus coupé à 860 px
@@ -359,6 +370,11 @@ class LibraryView(View):
         # 1.4.0-rc.5 (B85) : barre qui s'adapte à la largeur (boutons secondaires en icône, puis dans ☰),
         # boutons à leur largeur naturelle : plus de texte coupé ni de boutons qui se chevauchent
         self.bar = bar = FitBar(spacing=theme.px(6))
+        # 1.5.0 (C279) : les actions sur les sons n'apparaissent qu'avec une sélection, précédées du nombre de sons
+        # sélectionnés (clic : sélection retirée)
+        self.sel_btn = button("", lambda: self._clear_selection(), kind="flat", tooltip=t("lib.selection_clear"))
+        self.sel_btn.setObjectName("selection_count")
+        bar.add(self.sel_btn)
         self.add_btn = button(t("lib.add_to"), self._add_to, icon="plus")
         self.move_btn = button(t("lib.move_to"), self._move_to, icon="move")
         self.remove_btn = button(t("lib.remove"), self._remove, icon="close")
@@ -499,8 +515,18 @@ class LibraryView(View):
         content.addWidget(self.suggestions)
         mv.addLayout(content, 1)
         split.addWidget(main)
+        split.setStretchFactor(0, 0)
         split.setStretchFactor(1, 1)
-        split.setSizes([theme.px(220), theme.px(900)])
+        split.setSizes([self._nav_width(), theme.px(900)])
+        from PySide6.QtCore import QTimer as _QTimer
+
+        self._nav_width_timer = _QTimer(self)                          # 1.5.0 (C278) : largeur gardée
+        self._nav_width_timer.setSingleShot(True)
+        self._nav_width_timer.setInterval(600)
+        self._nav_width_timer.timeout.connect(self._nav_keep_width)
+        split.splitterMoved.connect(lambda *_a: self._nav_width_timer.start())
+        if getattr(controller.settings, "playlists_folded", False):
+            self.fold_playlists(True, remember=False)
 
         controller.on("library", lambda: self.reload())
         controller.on("drive", lambda: self.reload(full=True))
@@ -519,6 +545,35 @@ class LibraryView(View):
             self.show_suggestions(True, remember=False)
         if getattr(controller.settings, "track_info_open", False):               # 1.4.4 (C138)
             self.show_info(True, remember=False)
+
+    # ------------------------------------------------------------- 1.5.0 (C278) : panneau des playlists
+    def _nav_width(self) -> int:
+        w = int(getattr(self.ctrl.settings, "playlists_width", 0) or 0)
+        return max(theme.px(140), min(w, theme.px(600))) if w > 0 else theme.px(220)
+
+    def _nav_keep_width(self) -> None:
+        if not self.winfo_exists() or not self.nav_panel.isVisible():
+            return
+        w = self.split.sizes()[0]
+        if w > 0 and w != getattr(self.ctrl.settings, "playlists_width", 0):
+            self.ctrl.settings.playlists_width = w
+            self.ctrl.save_settings_quiet()
+
+    def fold_playlists(self, folded: bool, remember: bool = True) -> None:
+        """Replie (‹) ou rouvre (›) le panneau des playlists ; la table prend la place."""
+        self.nav_panel.setVisible(not folded)
+        self.unfold_nav_btn.setVisible(folded)
+        if not folded:
+            total = sum(self.split.sizes()) or self.split.width()
+            nav = self._nav_width()
+            self.split.setSizes([nav, max(1, total - nav)])
+        if remember and bool(getattr(self.ctrl.settings, "playlists_folded", False)) != folded:
+            self.ctrl.settings.playlists_folded = folded
+            self.ctrl.save_settings_quiet()
+
+    @property
+    def playlists_folded(self) -> bool:
+        return not self.nav_panel.isVisible() and self.unfold_nav_btn.isVisibleTo(self)
 
     # ------------------------------------------------------------- 1.4.0 (C26) : ajouter des fichiers
     def _import_files(self) -> None:
@@ -1614,11 +1669,17 @@ class LibraryView(View):
         playlist = self.in_playlist
         editable = playlist and bool(self.playlist and self.playlist.is_editable)
         todo = self.current == TODO
-        for w in (self.move_btn, self.remove_btn):
-            self.bar.setVisibleItem(w, playlist)
-        for w in (self.up_btn, self.down_btn):
-            self.bar.setVisibleItem(w, bool(editable))
         has = bool(sel) and self.ctrl.has_library
+        # 1.5.0 (C279) : sans sélection, ni Ajouter à…, Déplacer vers…, Retirer, ↑ ↓, ni Supprimer
+        self.bar.setVisibleItem(self.sel_btn, has)
+        if has:
+            self.bar.set_text(self.sel_btn, plural("lib.selection_count_one", "lib.selection_count_many", len(sel)))
+        for w in (self.add_btn, self.delete_btn):
+            self.bar.setVisibleItem(w, has)
+        for w in (self.move_btn, self.remove_btn):
+            self.bar.setVisibleItem(w, bool(playlist) and has)
+        for w in (self.up_btn, self.down_btn):
+            self.bar.setVisibleItem(w, bool(editable) and has)
         self.add_btn.setEnabled(has)
         self.delete_btn.setEnabled(has)
         self.move_btn.setEnabled(has and editable)
@@ -1656,6 +1717,10 @@ class LibraryView(View):
         for b, base in ((self.up_btn, t("lib.up")), (self.down_btn, t("lib.down")),
                         (self.save_btn, "" if self.save_btn.text() else t("lib.save_order"))):   # B85 : icône seule
             b.setToolTip(tip or base)
+
+    def _clear_selection(self) -> None:
+        self.table.clearSelection()
+        self._refresh_buttons()
 
     def _ids(self) -> List[int]:
         return [int(i) for i in self.table.selected_iids()]
@@ -1827,9 +1892,14 @@ class LibraryView(View):
                 self.current = TODO
 
     def reveal(self, content_id: int) -> None:
-        """Montre un titre dans « Tous les titres » (lecteur ▸ Afficher dans la bibliothèque)."""
+        """Montre un titre (lecteur ▸ Afficher dans la bibliothèque, clic sur le titre du lecteur) : dans la
+        playlist ouverte s'il y est (1.5.0, C282), sinon dans « Tous les titres » ; ligne sélectionnée et visible."""
         iid = str(content_id)
-        if self.current != ALL and not self._dirty:
+        if self.current != ALL and self.table.row(iid) is not None:            # C282 : reste dans la playlist
+            if self.table.filter_active:
+                self.filter.clear()
+                self.table.set_filter("")
+        elif self.current != ALL and not self._dirty:
             self._goto(ALL)
         elif self.current == ALL and self.table.filter_active:
             self.filter.clear()

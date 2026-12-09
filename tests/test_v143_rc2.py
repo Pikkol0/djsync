@@ -340,10 +340,9 @@ def test_c203_name_tile_and_sync_from_card(demo, monkeypatch):  # noqa: F811
 
     assert fr.STRINGS["transfer.title"] == "Transférer et synchroniser des playlists"
     home = demo.views["home"]
-    assert "transfer" in home.actions
     opened = []
     monkeypatch.setattr(demo, "open_transfer", lambda pre=(), sync_from=None: opened.append(sync_from))
-    home.actions["transfer"].click()
+    home.act_transfer()                                     # 1.5.0 (C275) : la tuile est retirée
     assert opened == [None]                                 # depuis l'Accueil : sens unique par défaut
 
     class S:

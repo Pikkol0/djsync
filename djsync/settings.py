@@ -192,6 +192,9 @@ class Settings:
     show_tooltips: bool = True         # C219 : infobulles au survol (les ⓘ restent toujours disponibles)
     track_info_open: bool = False      # C138 : volet « Infos » d'un son ouvert dans la Bibliothèque
     track_info_width: int = 0          # C138 : largeur choisie du volet (0 : par défaut)
+    # ---- 1.5.0
+    playlists_width: int = 0           # C278 : largeur choisie du panneau des playlists (0 : par défaut)
+    playlists_folded: bool = False     # C278 : panneau des playlists replié
 
     @classmethod
     def path(cls) -> Path:

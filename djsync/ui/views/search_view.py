@@ -51,8 +51,10 @@ class SearchView(View):
                                  tooltip=t("search.filters"))
         self.filter_btn.setMinimumHeight(self.entry.sizeHint().height())
         bar.addWidget(self.filter_btn)
-        # 1.4.4 (C15) : mode live (son demandé pendant un set, Rekordbox ouvert)
-        self.live_btn = button(t("live.button"), self._open_live, icon="play", tooltip=t("live.button_tip"))
+        # 1.4.4 (C15) : mode live (son demandé pendant un set, Rekordbox ouvert) ; 1.5.0 (C275) : en évidence
+        from ..library_switch import live_button
+
+        self.live_btn = live_button(self._open_live, t("home.act_live"))
         self.live_btn.setMinimumHeight(self.entry.sizeHint().height())
         bar.addWidget(self.live_btn)
         # 1.4.2 (C182) : le menu de mode (Classique / Haute qualité) est remplacé par l'onglet Haute qualité

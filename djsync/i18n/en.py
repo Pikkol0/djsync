@@ -2629,4 +2629,13 @@ STRINGS = {
     "info.unsaved_msg": "The info of “{title}” was changed but not saved.",
     "info.unsaved_stay": "Stay",
     "info.unsaved_discard": "Discard",
+    # 1.5.0 (C275, C276, C278, C279, C282)
+    "nav.switch_to": "Switch to {name}",
+    "nav.switch_tip": "Make “{name}” the active library (one click, from any page)",
+    "home.live_card_sub": "A request during a set: found, downloaded and analysed, ready in Rekordbox (open) in under a minute",
+    "lib.selection_count_one": "{n} track selected",
+    "lib.selection_count_many": "{n} tracks selected",
+    "lib.playlists_fold": "Hide playlists",
+    "lib.playlists_unfold": "Show playlists",
+    "lib.selection_clear": "Click to clear the selection",
 }

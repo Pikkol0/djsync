@@ -68,7 +68,7 @@ def test_c231_c232_home_cards(demo):  # noqa: F811
     labels = [x for x in ok.findChildren(QLabel)]
     assert not [x for x in labels if x.text() == t("home.pdb_short_yes")]            # C232 : plus de pastille
     assert any(x.text() == t("home.connected") and x.toolTip() == t("home.pdb_yes") for x in labels)
-    assert t("diag.button") in [b.text() for b in ok.findChildren(QPushButton)]
+    assert t("diag.button") not in [b.text() for b in ok.findChildren(QPushButton)]     # 1.5.0 (C275)
     stale = home._card(DriveSummary(drive=drive, connected=True, tracks=3, playlists=1, has_pdb=True,
                                     pdb_state="stale", pdb_problem="x"))
     assert any(x.text() == t("home.pdb_stale") for x in stale.findChildren(QLabel))

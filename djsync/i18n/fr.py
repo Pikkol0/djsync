@@ -2629,4 +2629,13 @@ STRINGS = {
     "info.unsaved_msg": "Les infos de « {title} » ont été modifiées mais pas enregistrées.",
     "info.unsaved_stay": "Rester",
     "info.unsaved_discard": "Abandonner",
+    # 1.5.0 (C275, C276, C278, C279, C282)
+    "nav.switch_to": "Passer à {name}",
+    "nav.switch_tip": "Faire de « {name} » la bibliothèque active (un clic, depuis n'importe quelle page)",
+    "home.live_card_sub": "Une demande pendant un set : trouvée, téléchargée et analysée, prête dans Rekordbox (ouvert) en moins d'une minute",
+    "lib.selection_count_one": "{n} son sélectionné",
+    "lib.selection_count_many": "{n} sons sélectionnés",
+    "lib.playlists_fold": "Masquer les playlists",
+    "lib.playlists_unfold": "Afficher les playlists",
+    "lib.selection_clear": "Cliquer pour retirer la sélection",
 }

@@ -555,6 +555,11 @@ class DJSyncApp(QMainWindow):
         self._usb_click = _ClickFilter(usb, lambda: self.drive_menu(self.usb_box))
         lay.addSpacing(theme.px(6))
         lay.addWidget(usb)
+        # 1.5.0 (C276) : les autres bibliothèques détectées, juste dessous : un clic pour basculer
+        from .library_switch import LibrarySwitch
+
+        self.lib_switch = LibrarySwitch(self.ctrl)
+        lay.addWidget(self.lib_switch)
 
         # 1.4.2 (C182) : Retours sur la ligne du bas, avec l'Aide (libellé court, détail dans la bulle) et Réduire
         self.feedback_btn = button(t("tab.feedback"), lambda: self.show_view("feedback"), kind="nav")
@@ -981,6 +986,12 @@ class DJSyncApp(QMainWindow):
             self.usb_box.setToolTip(tip)
         self.usb_ring.set(self.usb_bar.value() / 1000 if show_bar else 0.0,
                           "computer" if local else "usb", tip)
+        switch = getattr(self, "lib_switch", None)
+        if switch is not None:                          # 1.5.0 (C276)
+            try:
+                switch.refresh(bool(self._compact))
+            except RuntimeError:                        # volet reconstruit
+                pass
         for key in ("search", "hq"):                   # 1.4.1 (C133) : la page Haute qualité aussi
             view = self.views.get(key)
             if view is not None:
