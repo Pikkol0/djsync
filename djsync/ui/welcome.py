@@ -302,8 +302,10 @@ class WelcomeDialog(QFrame):
         getattr(self, f"_page_{self._key}")()
         self.body.addStretch(1)
         # pied : Retour, Passer cette page, Tout passer … Suivant / Commencer
-        foot_w = QWidget()
-        foot_w.setStyleSheet(f"background: {theme.SURFACE}; border-top: 1px solid {theme.BORDER};")
+        foot_w = QFrame()
+        foot_w.setObjectName("welcomeFoot")
+        foot_w.setStyleSheet(f"QFrame#welcomeFoot {{ background: {theme.SURFACE}; border: 0; "
+                             f"border-top: 1px solid {theme.BORDER}; }}")
         foot = hbox(foot_w, spacing=theme.px(8))
         foot.setContentsMargins(theme.px(24), theme.px(12), theme.px(24), theme.px(12))
         self.back_btn = button(t("welcome.back"), self.back, icon="back")
