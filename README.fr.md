@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logos/djsync-violet_light.png" width="96" alt="Logo de DJSync">
+  <img src="docs/logos/djsync.png" width="96" alt="Logo de DJSync">
 </p>
 
 <h1 align="center">DJSync — export USB Rekordbox gratuit pour platines Pioneer, sans Rekordbox</h1>
@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.5.0-B79CFF">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.5.0-7C5CE0">
   <img alt="Licence" src="https://img.shields.io/badge/licence-GPL--3.0-informational">
   <img alt="Systèmes" src="https://img.shields.io/badge/syst%C3%A8mes-Windows%20%7C%20macOS%20%7C%20Linux-555">
 </p>

@@ -34,7 +34,7 @@ def settings_dir() -> Path:
 ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 80, 200, 10    # pourcentage d'affichage (option « Zoom de l'interface »)
 ZOOM_DEFAULT = 100
 DEFAULT_LANGUAGE = "en"
-DEFAULT_THEME = "violet_light"
+DEFAULT_THEME = "violet"            # 1.5.0 (C267) : comme ui/palettes.DEFAULT_THEME
 LANGUAGE_CODES = ("en", "fr")
 
 

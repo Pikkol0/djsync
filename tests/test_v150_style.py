@@ -39,7 +39,7 @@ def test_c267_styles_colors_and_sheet():
         assert rec == theme.RECOREDBOX_DARK
         assert theme.background_colors("navy", "dark") == theme.TINTS["navy"]          # autres fonds inchangés
         theme.apply_background("default", "dark")
-        theme.apply_palette("violet_light")
+        theme.apply_palette("violet")
         sheet = theme.stylesheet()
         btn = f"QPushButton {{{{ background: {theme.ELEV}; border: 1px solid {theme.BORDER}; border-radius: {theme.px(3)}px;"
         assert btn.replace("{{", "{") in sheet and theme.SELECT != theme.ACCENT_DIM
@@ -47,7 +47,7 @@ def test_c267_styles_colors_and_sheet():
         assert theme.contrast(theme.DIM, theme.BG) >= 4.5
         theme.apply_style("vibe")
         theme.apply_background("default", "dark")
-        theme.apply_palette("violet_light")
+        theme.apply_palette("violet")
         assert theme.BG == "#0E0E10" and theme.SELECT == theme.ACCENT_DIM
         assert f"border: 1px solid {theme.BORDER}; border-radius: {theme.px(6)}px;" in theme.stylesheet()
     finally:
@@ -70,9 +70,15 @@ def test_c267_every_accent_keeps_a_readable_selection():
         theme.apply_palette(theme.DEFAULT_THEME)
 
 
-def test_c267_logo_is_a_full_accent_tile():
-    from djsync.ui.logo import bar_color, logo_image
+def test_c267_logo_is_a_fixed_violet_tile():
+    """Option C (auteur, 10/12) : logo fixe violet #7C5CE0, barres blanches, quelle que soit la couleur choisie."""
+    from djsync.ui.logo import BRAND, bar_color, logo_image
+    from djsync.ui.palettes import DEFAULT_THEME, PALETTES, RETIRED
+    from djsync.ui.theme import contrast
 
+    assert BRAND == PALETTES[DEFAULT_THEME] == "#7C5CE0" and contrast("#FFFFFF", BRAND) >= 4.5
+    assert RETIRED["amethyst"] == "violet"                                # couleur remplacée : réglage repris
+    assert logo_image(64, "#F5FF3D").tobytes() == logo_image(64, "#2FBF5B").tobytes() == logo_image(64).tobytes()
     img = logo_image(100, "#7C5CE0").convert("RGB")
     assert img.getpixel((6, 50)) == (0x7C, 0x5C, 0xE0)           # bord gauche : la tuile à l'accent
     r, g, b = img.getpixel((56, 50))                              # une barre : claire

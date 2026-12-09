@@ -136,7 +136,7 @@ def test_c226_palettes_backgrounds_and_themes(demo):  # noqa: F811
     pump(demo, 0.3)
     s = demo.ctrl.settings
     assert (s.background, s.brightness, s.theme) == ("navy", "dark", "sky") and theme.CURRENT_BACKGROUND == "navy"
-    s.background, s.brightness, s.theme = "default", "dark", "violet_light"
+    s.background, s.brightness, s.theme = "default", "dark", "violet"
     demo.ctrl._emit("restyle")
     pump(demo, 0.2)
 
@@ -166,7 +166,7 @@ def test_c227_welcome_single_screen(demo, monkeypatch):  # noqa: F811
     w.skip_btn.click()                                      # Tout passer : valeurs par défaut, rien d'autre
     s = demo.ctrl.settings
     assert s.welcome_done and s.download_quality == quality and s.zoom == 100 and s.background == "fir"   # pages vues gardées
-    s.background, s.theme, s.zoom = "default", "violet_light", z
+    s.background, s.theme, s.zoom = "default", "violet", z
     demo.ctrl._emit("restyle")
 
 

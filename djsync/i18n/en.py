@@ -2365,6 +2365,7 @@ STRINGS = {
     "theme.olive": "Olive",
     "theme.moss": "Moss",
     "theme.steel": "Steel blue",
+    "theme.violet": "Violet",  # 1.5.0 (C267)
     "theme.amethyst": "Amethyst",
     "theme.lilac": "Lilac",
     "theme.pistachio": "Pistachio",

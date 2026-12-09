@@ -1,8 +1,11 @@
 """Logo DJSync : des ondes audio (barres symétriques) dans un carré arrondi, À LA COULEUR D'ACCENT.
 
-1.5.0 (C267) : le logo de l'app (volet, icône, démarrage, accueil) est une tuile pleine à la couleur d'accent, barres
-blanches. Les pastilles de choix de couleur (Paramètres, accueil, thèmes prêts) gardent l'ancien dessin (`swatch_image`,
-`swatch_pixmap` : tuile sombre, barres à la couleur), qui convient à toutes les couleurs (décision de l'auteur, 10/12).
+1.5.0 (C267, option C validée par l'auteur le 10/12) : LOGO FIXE, partout (exe, fenêtre, volet, démarrage, accueil,
+site, README) : tuile pleine violet #7C5CE0, barres blanches (contraste 4,7:1). La couleur choisie ne change plus le
+logo, seulement l'interface (des barres blanches sur une tuile à la couleur choisie se lisaient mal sur 30 couleurs sur
+48). Le paramètre `accent` des fonctions est gardé pour la compatibilité et ignoré. Les pastilles de choix de couleur
+(Paramètres, accueil, thèmes prêts) gardent l'ancien dessin (`swatch_image`, `swatch_pixmap` : tuile sombre, barres à
+la couleur).
 1.5.0 (C268) : `draw_logo` (QPainter) dessine le logo avec une hauteur par barre ; `AnimatedLogo` fait passer
 une onde dans les 6 barres pendant un vrai chargement (démarrage, transfert), coupée en mode léger et quand le
 système réduit les animations.
@@ -22,6 +25,7 @@ if TYPE_CHECKING:  # Pillow n'est importé qu'à l'usage (démarrage plus rapide
 BARS: List[Tuple[float, float]] = [(0.20, 0.16), (0.32, 0.34), (0.44, 0.24), (0.56, 0.44),
                                    (0.68, 0.24), (0.80, 0.34)]
 BAR_W = 0.075
+BRAND = "#7C5CE0"          # 1.5.0 (C267) : couleur fixe du logo
 TILE_RADIUS = 0.26
 
 
@@ -74,11 +78,12 @@ def wave_scales(t: float) -> List[float]:
     return out
 
 
-def logo_image(size: int, accent: str, background: str = "#1A1A20", transparent: bool = False) -> "Image.Image":
+def logo_image(size: int, accent: str = BRAND, background: str = "#1A1A20", transparent: bool = False) -> "Image.Image":
     """Logo en image (suréchantillonné x4). Pillow importé ici : l'écran de démarrage n'en a pas besoin.
-    1.5.0 (C267) : tuile pleine à l'accent ; `transparent` : barres seules, à l'accent (sans tuile)."""
+    1.5.0 (C267) : tuile pleine violet fixe, barres blanches (`accent` ignoré) ; `transparent` : barres seules, en violet."""
     from PIL import Image, ImageDraw
 
+    accent = BRAND
     k = 4
     big = size * k
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
@@ -121,11 +126,12 @@ def swatch_pixmap(size: int, accent: str, background: str = "#1A1A20") -> Any:
     return pm
 
 
-def draw_logo(painter: Any, x: float, y: float, size: float, accent: str, scales: Any = None) -> None:
-    """1.5.0 (C268) : logo dessiné au QPainter, chaque barre à la hauteur `scales[i]` (1 = repos)."""
+def draw_logo(painter: Any, x: float, y: float, size: float, accent: str = BRAND, scales: Any = None) -> None:
+    """1.5.0 (C268) : logo dessiné au QPainter, chaque barre à la hauteur `scales[i]` (1 = repos) ; violet fixe (C267)."""
     from PySide6.QtCore import QRectF, Qt
     from PySide6.QtGui import QColor
 
+    accent = BRAND
     tile, bars = geometry(size)
     painter.save()
     painter.setRenderHint(painter.RenderHint.Antialiasing)
@@ -150,7 +156,7 @@ def motion_allowed() -> bool:
     return motion.enabled()
 
 
-def logo_pixmap(size: int, accent: str, background: str = "#1A1A20") -> Any:
+def logo_pixmap(size: int, accent: str = BRAND, background: str = "#1A1A20") -> Any:
     """Logo en QPixmap (barre latérale, icône de fenêtre, écran de démarrage), net en x2."""
     from .icons import to_qpixmap
 
