@@ -25,9 +25,15 @@ from datetime import datetime, timezone
 REPO = os.environ.get("GITHUB_REPOSITORY") or "Pikkol0/djsync"
 
 
-def gh(path, accept=None):
+def gh(path, accept=None, public=False):
+    """B139 : les données publiques (dépôt, étoiles, releases) passent par PUBLIC_TOKEN (le jeton intégré
+    d'Actions) ; un jeton « fine-grained » reçoit 403 sur la liste des étoiles. STATS_TOKEN (GH_TOKEN) ne sert
+    plus qu'au trafic."""
     cmd = ["gh", "api", path] + (["-H", f"Accept: {accept}"] if accept else [])
-    out = subprocess.run(cmd, capture_output=True, text=True)
+    env = dict(os.environ)
+    if public and env.get("PUBLIC_TOKEN"):
+        env["GH_TOKEN"] = env["PUBLIC_TOKEN"]
+    out = subprocess.run(cmd, capture_output=True, text=True, env=env)
     if out.returncode:
         raise SystemExit(f"gh api {path}: {out.stderr.strip()}")
     return json.loads(out.stdout)
@@ -90,9 +96,9 @@ def main():
     old = load(sys.argv[1] if len(sys.argv) > 1 else "-")
     doc = snapshot(
         old,
-        gh(f"repos/{REPO}"),
-        gh(f"repos/{REPO}/stargazers?per_page=100", "application/vnd.github.star+json"),
-        gh(f"repos/{REPO}/releases?per_page=100"),
+        gh(f"repos/{REPO}", public=True),
+        gh(f"repos/{REPO}/stargazers?per_page=100", "application/vnd.github.star+json", public=True),
+        gh(f"repos/{REPO}/releases?per_page=100", public=True),
         gh(f"repos/{REPO}/traffic/views"),
         gh(f"repos/{REPO}/traffic/clones"),
         gh(f"repos/{REPO}/traffic/popular/referrers"),

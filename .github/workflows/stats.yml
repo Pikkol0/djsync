@@ -2,7 +2,8 @@
 # referring sites, the website included). GitHub keeps traffic for 14 days only: each day adds to
 # popularity.json on the `stats` branch (history kept there, never on main). The tracking page copies it.
 # Needs the secret STATS_TOKEN (fine-grained token, this repository only, "Administration: read-only");
-# without it the job stops with a notice.
+# without it the job stops with a notice. B139: public data (repository, stars, releases) is read with the
+# built-in token, STATS_TOKEN only for traffic.
 name: Stats
 
 on:
@@ -48,6 +49,7 @@ jobs:
         if: steps.token.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ secrets.STATS_TOKEN }}
+          PUBLIC_TOKEN: ${{ github.token }}  # B139: stars, releases (403 with a fine-grained token)
           SNAPSHOT_BY: github-actions
         run: python3 tools/stats/popularity_snapshot.py /tmp/old.json > /tmp/popularity.json
       - name: Save to the stats branch
