@@ -2627,4 +2627,5 @@ STRINGS = {
     "info.unsaved_msg": "Les infos de « {title} » ont été modifiées mais pas enregistrées.",
     "info.unsaved_stay": "Rester",
     "info.unsaved_discard": "Abandonner",
+    "import.spotify_links_streaming": "Lecture des liens Spotify : {read}/{total} sons lus · correspondances {done}/{read}…",  # 1.4.5 (C286)
 }

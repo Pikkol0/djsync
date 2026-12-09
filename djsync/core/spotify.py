@@ -233,9 +233,11 @@ def track_links(text: str) -> List[str]:
 
 def fetch_track_links(links: List[str], session: Optional[requests.Session] = None,
                       on_progress: Optional[Any] = None, should_stop: Optional[Any] = None,
-                      delay: float = 0.15, name: str = "Spotify") -> SpotifyPlaylist:
+                      delay: float = 0.15, name: str = "Spotify",
+                      on_track: Optional[Any] = None) -> SpotifyPlaylist:
     """Chaque lien lu par la page « embed » d'un son (la même que pour un son seul) : pas de limite de
-    nombre, pas de compte. Un lien illisible est sauté (compté dans `failed` du résultat)."""
+    nombre, pas de compte. Un lien illisible est sauté (compté dans `failed` du résultat).
+    1.4.5 (C286) : `on_track(son)` à chaque son lu, pour l'afficher (et le chercher) tout de suite."""
     import time
 
     http = session or requests.Session()
@@ -250,6 +252,8 @@ def fetch_track_links(links: List[str], session: Optional[requests.Session] = No
             local = local_track(link)                    # SPO-2 : fichier local, lu dans le lien
             if local is not None:
                 tracks.append(local)
+                if on_track is not None:
+                    on_track(local)
             else:                                        # épisode, playlist… : sauté
                 failed += 1
                 log.info("Spotify link %s skipped (not a track)", link)
@@ -262,6 +266,8 @@ def fetch_track_links(links: List[str], session: Optional[requests.Session] = No
         try:
             got = fetch_spotify(link, session=http)
             tracks.extend(got.tracks[:1])
+            if on_track is not None and got.tracks:
+                on_track(got.tracks[0])
         except SpotifyError as exc:
             failed += 1
             log.info("Spotify link %s not read: %s", link, exc)
