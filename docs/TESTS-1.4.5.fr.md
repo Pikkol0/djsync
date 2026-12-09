@@ -95,3 +95,14 @@ Tests automatiques : `tests/test_v145.py`, `tests/test_v145_ui.py`.
 | DOU-B138-1 | Auteur | Windows | Clé dont la bibliothèque a été exportée par Rekordbox : Doublons ▸ un groupe ▸ corriger le titre ou l'artiste du son gardé ▸ Fusionner. | La fusion se fait (plus d'erreur « invalid literal for int() ») ; titre corrigé, doublons retirés des playlists et de la clé. |
 | DOU-B138-2 | Auteur | Windows | Même chose en reportant les cues d'un doublon (« Garder les cues de… »). | Les cues arrivent sur le son gardé ; si leur écriture échoue (clé retirée pendant l'opération), aucun doublon n'est supprimé. |
 | DOU-B138-3 | Auteur | Windows | Sur cette clé : éditer les infos d'un son (titre, année), changer note / couleur / commentaire. | Aucune erreur ; Rekordbox voit les changements. |
+
+### Étoile GitHub et popularité (C265, C266)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| STA-1 | Auteur | Navigateur (ordinateur + téléphone) | Site après publication : en-tête, menu du téléphone, section Installation. | Bouton « ★ Star on GitHub » / « Étoile sur GitHub » avec le nombre d'étoiles du jour ; il ouvre le dépôt. |
+| STA-2 | Auteur | Navigateur | Cliquer sur un bouton Télécharger (en-tête de page, carte d'un système, bas de page). | Le téléchargement part ; un bandeau « Merci d'avoir téléchargé DJSync ! » propose l'étoile ; une seule fois par visite ; la croix le ferme. |
+| STA-3 | Auteur | GitHub | Le lendemain : Actions ▸ Pages. | Une publication planifiée a tourné ; le compteur du site suit les étoiles du dépôt. |
+| STA-4 | Auteur | GitHub + navigateur | Créer la variable `GOATCOUNTER_CODE` (Settings ▸ Secrets and variables ▸ Actions ▸ Variables), relancer Pages, ouvrir le site, cliquer Télécharger et l'étoile. | Le tableau GoatCounter montre la visite, la provenance et les événements `download-…` / `star-…`. Sans la variable : aucun script GoatCounter dans la page. |
+| STA-5 | Auteur | GitHub | Créer le secret `STATS_TOKEN`, puis Actions ▸ Stats ▸ Run workflow. | Branche `stats` avec `popularity.json` (étoiles, téléchargements, vues, sites référents dont le site) ; sans le secret : une note « STATS_TOKEN is not set », rien d'écrit. |
+| STA-6 | Auteur | Navigateur | Guide ▸ Confidentialité (EN et FR). | La mention GoatCounter (sans cookie, sans donnée personnelle) remplace « ni cookie ni pistage ». |

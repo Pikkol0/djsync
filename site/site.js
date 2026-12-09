@@ -258,3 +258,31 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
   });
   requestAnimationFrame(frame);
 })();
+
+// ---- 1.4.5 (C265) : étoile GitHub ; (C266 B) : clics comptés par GoatCounter s'il est chargé
+(function () {
+  // Compteur écrit au build par pages.yml (aucun appel extérieur ici) ; sans build : masqué
+  document.querySelectorAll("[data-stars]").forEach(function (n) {
+    var v = parseInt(n.textContent, 10);
+    if (isNaN(v) || v < 1) n.classList.add("none"); else n.textContent = v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(v);
+  });
+  function count(name) {
+    try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: name, title: name, event: true }); } catch (e) {}
+  }
+  var toast = document.getElementById("star-toast"), shown = false;
+  function showToast() {
+    if (!toast || shown) return;
+    shown = true;                                       // une fois par visite ; rien n'est enregistré
+    setTimeout(function () { toast.hidden = false; }, 1200);
+  }
+  if (toast) toast.querySelector("[data-close]").addEventListener("click", function () { toast.hidden = true; });
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a");
+    if (!a) return;
+    var href = a.getAttribute("href") || "";
+    if (a.dataset.ev) { count(a.dataset.ev); if (toast && toast.contains(a)) toast.hidden = true; return; }
+    var m = href.match(/releases\/latest\/download\/(.+)$/);
+    if (m) { count("download-" + m[1]); showToast(); }
+    else if (/\/releases\/latest$/.test(href)) { count("download-releases"); showToast(); }
+  });
+})();

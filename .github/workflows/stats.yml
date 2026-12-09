@@ -1,0 +1,65 @@
+# 1.4.5 (C266 A): daily popularity snapshot (stars, downloads per file, usage signals, repository traffic and
+# referring sites, the website included). GitHub keeps traffic for 14 days only: each day adds to
+# popularity.json on the `stats` branch (history kept there, never on main). The tracking page copies it.
+# Needs the secret STATS_TOKEN (fine-grained token, this repository only, "Administration: read-only");
+# without it the job stops with a notice.
+name: Stats
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stats
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the token
+        id: token
+        env:
+          HAS_TOKEN: ${{ secrets.STATS_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::notice::STATS_TOKEN is not set: no snapshot."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.ok == 'true'
+        with:
+          sparse-checkout: tools/stats
+      - name: Previous snapshot (stats branch)
+        if: steps.token.outputs.ok == 'true'
+        run: |
+          if git fetch --depth 1 origin stats 2>/dev/null; then
+            git show FETCH_HEAD:popularity.json > /tmp/old.json || echo "{}" > /tmp/old.json
+          else
+            echo "{}" > /tmp/old.json
+          fi
+      - name: Snapshot
+        if: steps.token.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.STATS_TOKEN }}
+          SNAPSHOT_BY: github-actions
+        run: python3 tools/stats/popularity_snapshot.py /tmp/old.json > /tmp/popularity.json
+      - name: Save to the stats branch
+        if: steps.token.outputs.ok == 'true'
+        run: |
+          dir=$(mktemp -d)
+          cd "$dir"
+          git init -q -b stats
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp /tmp/popularity.json .
+          printf '%s\n' "Daily popularity snapshot written by .github/workflows/stats.yml (C266). Not code." > README.md
+          git add -A
+          git commit -q -m "Stats $(date -u +%Y-%m-%d)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" stats
