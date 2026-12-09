@@ -2,7 +2,9 @@
 
 Sur le modèle du Diagnostic : chaque son sur deux lignes alignées, « Actuellement » (tel qu'il est dans
 la bibliothèque) puis « Après » (tel qu'il sera). Les sons sont affichés les uns à la suite des autres,
-sûrs d'abord ; chacun est validé d'un clic ou d'Entrée et le suivant prend sa place.
+douteux d'abord (1.4.5-rc.2, C284 : la relecture à la main porte sur eux) ; chacun est validé d'un clic ou
+d'Entrée et le suivant prend sa place. En haut, trois validations en masse (C284) : les sûrs, les sûrs et
+les douteux trouvés sur Deezer, tout ; chacune demande confirmation et s'annule d'un Ctrl+Z.
 
   * un clic dans un champ de la ligne « Après » le modifie sur place ; la couleur d'écriture dit ce qui
     change (accent) et ce qui est incertain (orange) ; « ↺ » dans le champ remet la valeur actuelle ;
@@ -25,7 +27,7 @@ from PySide6.QtGui import QIntValidator, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (QComboBox, QFileDialog, QFrame, QGridLayout, QLabel, QLineEdit, QProgressBar, QPushButton,
                                QScrollArea, QSizePolicy, QToolButton, QWidget)
 
-from ..core.uniformize import Proposal
+from ..core.uniformize import Proposal, found_on_deezer
 from ..db.base import KEEP
 from ..i18n import plural, t
 from ..models import LibraryTrack
@@ -41,7 +43,8 @@ FIELD_KEYS = {"title": "track.title", "artist": "track.artist", "album": "track.
               "genre": "info.genre", "artwork": "info.artwork"}
 PAGE = 30                       # blocs affichés à la fois (« Afficher les suivants »)
 COVER = 56
-ORDER = {"sure": 0, "rules": 1, "doubtful": 2}
+ORDER = {"doubtful": 0, "rules": 1, "sure": 2}      # 1.4.5-rc.2 (C284) : douteux d'abord
+BULK = ("sure", "deezer", "all")                    # 1.4.5-rc.2 (C284) : validations en masse
 
 
 def _source_colors() -> Dict[str, str]:
@@ -536,7 +539,7 @@ class UniformizePage(QWidget):
         self._scanned = 0
         self._to_scan = 0
         self._current: Optional[int] = None
-        self._history: List[int] = []                # validations / ignorés, pour Ctrl+Z
+        self._history: List[Any] = []                # validations / ignorés (un lot = liste), pour Ctrl+Z
         self.scan_finished = False
         self._touched = False                        # l'utilisateur a choisi un son : on ne le déplace plus
         self._refill = QTimer(self)
@@ -587,6 +590,17 @@ class UniformizePage(QWidget):
         self.save_btn = button("", self._save, kind="primary", icon="check")
         head.addWidget(self.save_btn)
         body.addLayout(head)
+        # 1.4.5-rc.2 (C284) : valider en masse (confirmation, Ctrl+Z annule le lot)
+        bulk = hbox(spacing=theme.px(6))
+        bulk.addWidget(label(t("uni.bulk"), "dim"))
+        self.bulk_btns: Dict[str, QPushButton] = {}
+        for key in BULK:
+            b = button("", lambda k=key: self.ask_bulk(k), kind="flat", icon="check",
+                       tooltip=t(f"uni.bulk_{key}_tip"))
+            self.bulk_btns[key] = b
+            bulk.addWidget(b)
+        bulk.addStretch(1)
+        body.addLayout(bulk)
         # 1.4.2 (C198) : portée choisie dans l'onglet (plus de fenêtre avant l'ouverture)
         self.scope_bar = ScopeBar(self, controller, self._scope_chosen)
         body.addWidget(self.scope_bar)
@@ -723,6 +737,67 @@ class UniformizePage(QWidget):
         n = counts["validated"]
         self.save_btn.setText(t("uni.save_n", n=n))
         self.save_btn.setEnabled(n > 0)
+        for key, b in getattr(self, "bulk_btns", {}).items():
+            k = len(self.bulk_targets(key))
+            b.setText(t(f"uni.bulk_{key}", n=k))
+            b.setEnabled(k > 0)
+
+    # ------------------------------------------------------------------ 1.4.5-rc.2 (C284) : en masse
+    def bulk_targets(self, kind: str) -> List[int]:
+        """Sons « À revoir » avec une proposition : sûrs (`sure`), sûrs et douteux trouvés sur Deezer
+        (`deezer`), ou tous, règles seules et YouTube compris (`all`). Dans l'ordre affiché."""
+        out = []
+        for cid in sorted(self.tracks, key=self._sort_key):
+            p = self.props.get(cid)
+            if p is None or p.empty or self.state(cid) != "todo":
+                continue
+            if kind == "sure" and p.confidence != "sure":
+                continue
+            if kind == "deezer" and not (p.confidence == "sure" or found_on_deezer(p)):
+                continue
+            out.append(cid)
+        return out
+
+    def bulk_values(self, cid: int) -> Dict[str, Any]:
+        """Ce que « Valider » garderait pour ce son : la ligne « Après » du bloc s'il est affiché (retouches
+        à la main comprises), sinon toute la proposition (champs incertains compris, comme à l'écran)."""
+        blk = self.blocks.get(cid)
+        if blk is not None and self.alive(blk):
+            return blk.values()
+        p = self.props.get(cid)
+        if p is None:
+            return {}
+        return {c.field: c.new for c in p.changes if not (c.field == "title" and not c.new)}
+
+    def ask_bulk(self, kind: str) -> None:
+        cids = self.bulk_targets(kind)
+        items = [(cid, self.bulk_values(cid)) for cid in cids]
+        items = [(cid, v) for cid, v in items if v]
+        if not items:
+            self.ctrl.message("info", t("uni.bulk_none"))
+            return
+        fields = sum(len(v) for _cid, v in items)
+        from .dialogs import ConfirmDialog
+
+        ConfirmDialog(self, t(f"uni.bulk_{kind}", n=len(items)),
+                      plural("uni.bulk_confirm_one", "uni.bulk_confirm_many", len(items), fields=fields),
+                      lambda: self.validate_many(items), confirm_text=t("uni.validate"),
+                      detail=t("uni.bulk_detail"))
+
+    def validate_many(self, items: List[Any]) -> None:
+        """Valide un lot d'un coup (rien n'est écrit avant Enregistrer) ; Ctrl+Z remet tout le lot."""
+        done = []
+        for cid, values in items:
+            if cid in self.tracks and self.state(cid) == "todo" and values:
+                self.store.set(self.tracks[cid], "validated", _encode(values))
+                done.append(cid)
+        if not done:
+            return
+        self._history.append(done)
+        self._current = None
+        self._fill()
+        self.ctrl.message("ok", plural("uni.bulk_done_one", "uni.bulk_done_many", len(done)))
+        self.setFocus()
 
     # ------------------------------------------------------------------ 1.4.5 (C252) : tout chercher
     def research_targets(self) -> List[LibraryTrack]:
@@ -884,7 +959,7 @@ class UniformizePage(QWidget):
             self.scan_finished = True
             self._sync_task()
             self._flush_pending()
-            # sûrs d'abord, une fois tout analysé : seulement si rien n'a encore été touché et si l'ordre
+            # douteux d'abord (C284), une fois tout analysé : seulement si rien n'a encore été touché et si l'ordre
             # change vraiment (B18 : sinon la liste ne bouge pas)
             wanted = sorted((cid for cid in self.tracks if self._visible(cid)), key=self._sort_key)[:self._limit]
             if not self._touched and wanted != self._shown:
@@ -987,6 +1062,16 @@ class UniformizePage(QWidget):
         """Ctrl+Z : le dernier son validé ou ignoré revient dans la liste « À revoir »."""
         while self._history:
             cid = self._history.pop()
+            if isinstance(cid, list):                   # 1.4.5-rc.2 (C284) : un lot validé en masse
+                back = [c for c in cid if self.store.state(self.tracks[c]) == "validated"]
+                for c in back:
+                    self.store.set(self.tracks[c], "")
+                if not back:
+                    continue
+                self._current = back[0]
+                self._fill()
+                self.make_current(back[0], scroll=True)
+                return
             if self.store.state(self.tracks[cid]) in ("validated", "ignored"):
                 self.store.set(self.tracks[cid], "")
                 self._current = cid

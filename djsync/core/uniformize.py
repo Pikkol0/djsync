@@ -5,8 +5,8 @@ Règles (fiches S02-S06 de la revue) :
   * titre : « feat. X » sorti du titre (X rejoint les artistes), nom de l'artiste en tête retiré
     (« Dr. Dre - Still D.R.E. »), bruit YouTube retiré ((Official Video), (Lyrics), [Visualizer]…) ;
     ce qui distingue une version pour un DJ est GARDÉ (Remix, Extended, Live, Part 3…) ; casse intacte ;
-  * artistes : principal puis invités, séparés par une virgule. Source, dans l'ordre : Deezer quand la
-    correspondance est sûre (liste « contributors » : principal + invités), sinon le titre
+  * artistes : principal puis invités, séparés par une virgule. Source, dans l'ordre : Deezer dès qu'il a
+    un résultat (1.4.5-rc.2, C284 ; décoché s'il n'est pas sûr) (liste « contributors » : principal + invités), sinon le titre
     (« Artiste - Titre (feat. Invité) »), sinon le nom de la chaîne nettoyé (« - Topic », « VEVO »,
     « Officiel ») ; une chaîne qui n'est visiblement pas l'artiste (agrégateur de paroles…) rend la
     proposition « douteuse » ;
@@ -179,21 +179,43 @@ class Proposal:
         return {c.field: c.new for c in self.changes if c.checked or not only_checked}
 
 
+def _deezer_title(rules_title: str, deezer_title: str) -> str:
+    """1.4.5-rc.2 (C284) : titre Deezer, sauf s'il perd la version que le titre d'origine précise (« Remix »,
+    « Extended »…) : Deezer a sans doute trouvé la version originale, le titre nettoyé reste plus juste."""
+    deezer_title = (deezer_title or "").strip()
+    if not deezer_title:
+        return rules_title
+    if _KEEP.search(rules_title or "") and not _KEEP.search(deezer_title):
+        return rules_title
+    return deezer_title
+
+
 def propose(track: Any, details: Dict[str, Any], deezer: Optional[Dict[str, Any]] = None,
             owned: bool = True) -> Proposal:
     """Proposition pour un son. `deezer` = metadata.match(…) ({} ou None si rien), `owned` = son
-    téléchargé par DJSync (propositions cochées par défaut ; sinon décochées, S06)."""
+    téléchargé par DJSync (propositions cochées par défaut ; sinon décochées, S06).
+
+    1.4.5-rc.2 (C284) : dès que Deezer a un résultat, sûr ou douteux, TOUS les champs sont pré-remplis avec
+    (titre, artistes et invités, album, année, genre, pochette) : cochés pour un sûr, proposés mais décochés
+    (orange) pour un douteux. Les règles seules ne servent que si Deezer n'a rien trouvé."""
     deezer = deezer or {}
     title, feats, head = clean_title(track.title, track.artist or "")
     sure = bool(deezer.get("sure"))
     channel = track.artist or ""
-    if sure and deezer.get("artists"):
+    from_deezer = bool(deezer) and deezer.get("source") != "youtube"
+    if from_deezer and deezer.get("artists"):
         artists = list(deezer["artists"]) + feats
-        confidence = "sure"
     else:
         main = head or clean_artist(channel)
         artists = split_artists(main)[:1] + split_artists(main)[1:] + feats if main else feats
-        confidence = "doubtful" if (deezer and not sure) or (not head and looks_like_channel(channel)) else "rules"
+    if sure and from_deezer:
+        confidence = "sure"
+    elif deezer or (not head and looks_like_channel(channel)):
+        confidence = "doubtful"
+    else:
+        confidence = "rules"
+    if from_deezer:
+        title = _deezer_title(title, deezer.get("title") or "")
     new_artist = join_artists(artists) or (channel or "")
     p = Proposal(int(track.content_id), confidence, score=int(deezer.get("score") or 0), deezer=deezer)
     checked = owned and confidence != "doubtful"
@@ -202,8 +224,6 @@ def propose(track: Any, details: Dict[str, Any], deezer: Optional[Dict[str, Any]
     if new_artist and new_artist != (track.artist or ""):
         p.changes.append(Change("artist", track.artist or "", new_artist, checked))
     if deezer.get("source") == "youtube":          # 1.4.5 (C254) : YouTube Music, jamais coché d'office
-        confidence = "doubtful"
-        p.confidence = confidence
         p.changes = []
         yt_artist = join_artists(list(deezer.get("artists") or []) + feats) or new_artist
         if deezer.get("title") and deezer["title"] != (track.title or ""):
@@ -216,7 +236,7 @@ def propose(track: Any, details: Dict[str, Any], deezer: Optional[Dict[str, Any]
         if deezer.get("year") and not details.get("year"):
             p.changes.append(Change("year", 0, int(deezer["year"]), False))
         return p
-    if sure:
+    if from_deezer:
         album = details.get("album") or ""
         if deezer.get("album") and deezer["album"] != album and album_is_noise(album, track.title or ""):
             p.changes.append(Change("album", album, deezer["album"], checked))
@@ -228,6 +248,12 @@ def propose(track: Any, details: Dict[str, Any], deezer: Optional[Dict[str, Any]
             p.cover_url = deezer["cover"]
             p.changes.append(Change("artwork", None, deezer["cover"], checked))
     return p
+
+
+def found_on_deezer(prop: Proposal) -> bool:
+    """1.4.5-rc.2 (C284) : la proposition vient d'un résultat Deezer (sûr ou douteux), pas de YouTube ni des
+    règles seules."""
+    return bool(prop.deezer) and prop.deezer.get("source") != "youtube"
 
 
 # --------------------------------------------------------------------------- suivi

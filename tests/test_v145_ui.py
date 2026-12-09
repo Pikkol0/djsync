@@ -73,6 +73,71 @@ def test_c252_c253_search_all_updates_blocks_and_colors(demo, monkeypatch):  # n
     assert not demo.errors
 
 
+# ------------------------------------------------------------------ C284 : Uniformiser pré-rempli par Deezer
+def test_c284_doubtful_deezer_match_fills_every_field_unchecked():
+    from types import SimpleNamespace
+
+    from djsync.core import uniformize
+
+    track = SimpleNamespace(content_id=1, title="one more time (official video)", artist="Lyrics Paradise")
+    dz = {"title": "One More Time", "artists": ["Daft Punk", "Romanthony"], "album": "Discovery", "year": 2001,
+          "genre": "Electro", "cover": "http://x/1000x1000.jpg", "score": 70, "sure": False}
+    p = uniformize.propose(track, {"album": "", "year": 0, "genre": ""}, dz)
+    assert p.confidence == "doubtful" and uniformize.found_on_deezer(p)
+    assert {c.field: c.new for c in p.changes} == {
+        "title": "One More Time", "artist": "Daft Punk, Romanthony", "album": "Discovery", "year": 2001,
+        "genre": "Electro", "artwork": "http://x/1000x1000.jpg"}
+    assert not any(c.checked for c in p.changes)                     # douteux : proposé, décoché
+    sure = uniformize.propose(track, {"album": "", "year": 0, "genre": ""}, dict(dz, sure=True, score=95))
+    assert sure.confidence == "sure" and all(c.checked for c in sure.changes)
+    assert sure.change("title").new == "One More Time"               # le titre vient aussi de Deezer
+    remix = SimpleNamespace(content_id=2, title="Daft Punk - One More Time (Extended Mix)", artist="x")
+    assert uniformize.propose(remix, {}, dz).change("title").new == "One More Time (Extended Mix)"
+    rules = uniformize.propose(SimpleNamespace(content_id=3, title="Daft Punk - Around", artist="Daft Punk"), {}, {})
+    assert rules.confidence == "rules" and not uniformize.found_on_deezer(rules)
+
+
+def test_c284_bulk_validation_doubtful_first_and_undo(demo, monkeypatch):  # noqa: F811
+    from djsync.core import metadata
+    from djsync.ui import dialogs
+
+    def fake_match(title, artist, duration=0, cleaned=False):
+        kind = sum(map(ord, title)) % 3
+        if kind == 2:
+            return {}
+        return {"title": title.upper(), "artists": ["Deezer Artist"], "album": "Album", "year": 2020,
+                "score": 95 if kind == 0 else 60, "sure": kind == 0, "candidates": []}
+
+    monkeypatch.setattr(metadata, "match", fake_match)
+    confirmed = []
+    monkeypatch.setattr(dialogs, "ConfirmDialog",
+                        lambda parent, title, message, on_confirm, **k: confirmed.append(message) or on_confirm())
+    ctrl = demo.ctrl
+    ctrl._emit("open_uniformize", list(ctrl.library.list_tracks()), "All")
+    page = demo.uniformize_page
+    try:
+        assert pump(demo, 30, lambda: page.scan_finished)
+        sure, deezer, every = (page.bulk_targets(k) for k in ("sure", "deezer", "all"))
+        assert set(sure) <= set(deezer) <= set(every) and every
+        assert all(page.props[c].confidence == "sure" for c in sure)
+        confs = [page.props[c].confidence for c in page._shown]
+        assert confs == sorted(confs, key=lambda c: {"doubtful": 0, "rules": 1, "sure": 2}[c])   # douteux d'abord
+        assert str(len(deezer)) in page.bulk_btns["deezer"].text()
+        page.ask_bulk("deezer")
+        assert confirmed and all(page.state(c) == "validated" for c in deezer)
+        assert all(page.state(c) == "todo" for c in every if c not in deezer)
+        cid = next(c for c in deezer if page.props[c].confidence == "doubtful") if len(deezer) > len(sure) else deezer[0]
+        assert page.store.values(page.tracks[cid]).get("artist") == "Deezer Artist"
+        page.undo()                                                     # Ctrl+Z : tout le lot revient
+        assert all(page.state(c) == "todo" for c in deezer)
+        page.validate_many([(every[0], page.bulk_values(every[0]))])
+        assert page.state(every[0]) == "validated"
+    finally:
+        page._leaving = True
+        page.close()
+    assert not demo.errors
+
+
 # ------------------------------------------------------------------ C255 : liens Spotify collés
 def test_c255_track_links_detected_only_when_every_line_is_a_track():
     from djsync.core.spotify import track_links
@@ -129,20 +194,50 @@ def test_c251_message_payload_has_no_log_and_is_mailed_like_a_remark():
 
 
 def test_c251_feedback_view_sends_a_message(demo, monkeypatch):  # noqa: F811
+    """1.4.5-rc.2 (C271) : « Message » est un type de remarque ; un seul bouton Envoyer ; pas d'infos techniques."""
     from djsync.core import feedback as fb
 
     sent = []
     monkeypatch.setattr(fb, "send", lambda payload, url=None: sent.append(payload))
     demo.show_view("feedback")
     view = demo.views["feedback"]
-    view.send_message()
-    assert view.msg_status.text() and not sent                      # vide : rien n'est envoyé
-    view.msg_kind.setCurrentIndex(1)
-    view.msg_text.setPlainText("I use it every weekend")
-    view.send_message()
+    assert not hasattr(view, "msg_text") and not hasattr(view, "send_message")   # plus de carte à part
+    card = view.cards[0]
+    assert view.with_info.isChecked()
+    card.set_kind("message")
+    assert not view.with_info.isChecked() and card.msg_hint.isVisibleTo(view)
+    view.send()
+    assert view.status.text() and not sent                          # vide : rien n'est envoyé
+    card.text.setPlainText("I use it every weekend\nthanks")
+    view.send()
     assert pump(demo, 5, lambda: sent)
-    assert "experience" in sent[0]["items"][0]["title"] and sent[0]["log"] == ""
-    assert pump(demo, 2, lambda: not view.msg_text.toPlainText())
+    item = sent[0]["items"][0]
+    assert item["kind"] == "comment" and item["title"] == "Message: I use it every weekend"
+    assert sent[0]["log"] == "" and sent[0]["info"] == {"version": sent[0]["info"]["version"]}
+    assert pump(demo, 2, lambda: not view.cards[0].text.toPlainText())
+    assert view.with_info.isChecked()                                # nouveau formulaire : bug par défaut
+    assert not demo.errors
+
+
+def test_c271_mixed_remarks_keep_info_and_decks_section_is_folded(demo, monkeypatch):  # noqa: F811
+    from djsync.core import feedback as fb
+
+    demo.show_view("feedback")
+    view = demo.views["feedback"]
+    assert not view.decks_open and not view.logs_btn.isVisibleTo(view)   # « Test sur platines » replié
+    view.toggle_decks()
+    assert view.decks_open and view.logs_btn.isVisibleTo(view)
+    view.toggle_decks()
+    assert not view.decks_open
+    view.cards[0].set_kind("message")
+    assert not view.with_info.isChecked()
+    second = view.add_card()
+    assert view.with_info.isChecked()                                # un bug avec : infos jointes
+    view.remove_card(second)
+    assert not view.with_info.isChecked()
+    p = fb.build_payload([fb.Remark("message", "Hi", "text"), fb.Remark("bug", "B", "x")], "", {}, "", "c")
+    assert [i["title"] for i in p["items"]] == ["Message: Hi", "B"]
+    assert "%5BMessage%5D" in fb.issue_url([fb.Remark("message", "", "Hello")], {})
     assert not demo.errors
 
 

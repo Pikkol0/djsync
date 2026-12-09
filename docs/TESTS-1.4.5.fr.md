@@ -57,6 +57,9 @@ Tests automatiques : `tests/test_v145.py`, `tests/test_v145_ui.py`.
 
 ## rc.2
 
+Fiches codées : C256, C257, C258, B138, C265, C266, B139 (PR #84 à #94) ; **C271, C284** (retours de test de la rc.1).
+Tests automatiques : `tests/test_v145_ui.py` (C271, C284).
+
 ### Libellé « Ready for the set? » (C256)
 
 | # | Qui | Plateformes | Comment | Attendu |
@@ -106,3 +109,27 @@ Tests automatiques : `tests/test_v145.py`, `tests/test_v145_ui.py`.
 | STA-4 | Auteur | GitHub + navigateur | Créer la variable `GOATCOUNTER_CODE` (Settings ▸ Secrets and variables ▸ Actions ▸ Variables), relancer Pages, ouvrir le site, cliquer Télécharger et l'étoile. | Le tableau GoatCounter montre la visite, la provenance et les événements `download-…` / `star-…`. Sans la variable : aucun script GoatCounter dans la page. |
 | STA-5 | Auteur | GitHub | Créer le secret `STATS_TOKEN`, puis Actions ▸ Stats ▸ Run workflow. | Branche `stats` avec `popularity.json` (étoiles, téléchargements, vues, sites référents dont le site) ; sans le secret : une note « STATS_TOKEN is not set », rien d'écrit. B139 : plus d'erreur 403 sur la liste des étoiles (lue avec le jeton intégré d'Actions). |
 | STA-6 | Auteur | Navigateur | Guide ▸ Confidentialité (EN et FR). | La mention GoatCounter (sans cookie, sans donnée personnelle) remplace « ni cookie ni pistage ». |
+
+### Retours : un seul formulaire (C271)
+
+Remplacent RET-1 et RET-2 de la rc.1 (carte « Écrire un message » retirée).
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| RET-3 | Tous | Windows | Retours : regarder la page. | Un seul formulaire (remarques, e-mail, infos techniques, **un seul bouton Envoyer**) ; plus de carte « Écrire un message » ; en bas, une section repliée « Test sur platines ». |
+| RET-4 | Tous | Windows | Type de la remarque : « Message » ; écrire un texte sans objet ; Envoyer. | En passant à « Message », la case des infos techniques se décoche et une phrase d'aide apparaît ; « 1 remarque envoyée. Merci ! » ; mail « [DJSync …] Message: <première ligne> » **sans journal joint**. |
+| RET-5 | Tous | Windows | Type « Message », Envoyer sans rien écrire. | « Écrivez au moins une remarque avant d'envoyer. », rien n'est envoyé. |
+| RET-6 | Tous | Windows | Une remarque « Message » puis « + Ajouter une remarque » (Bug) ; supprimer le bug. | Avec le bug, la case des infos techniques se recoche ; après sa suppression (que des messages), elle se décoche. |
+| RET-7 | Auteur | Windows | Ouvrir « Test sur platines », écrire une note, « Envoyer le journal ». | La section s'ouvre (flèche vers le bas) avec l'aide, la note, la case des fichiers de la clé et son bouton ; mail « Logs » comme avant (journal, rapport de la clé, compteurs). Fermée à la prochaine ouverture de la page. |
+
+### Uniformiser : pré-rempli par Deezer, validation en masse (C284)
+
+UNI-1 à UNI-5 (rc.1) sont **refaits** sur la rc.2, avec les attendus ci-dessous pour ce qui a changé.
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| UNI-6 | Tous | Windows | Diagnostic ▸ Uniformiser, « Tous les sons », attendre la fin ; regarder un son « douteux » trouvé sur Deezer (étiquette « Douteux », note « Correspondance Deezer incertaine »). | Tous les champs de la ligne « Après » sont remplis avec le résultat Deezer (titre, artistes et invités, album, année, genre, pochette), en **orange**, non validés ; un son « sûr » : mêmes champs, en vert. Un titre avec une version (« Extended Mix », « Remix ») garde sa version si Deezer ne l'a pas. |
+| UNI-7 | Tous | Windows | Même page : ordre de la liste. | Les douteux en tête, puis ceux tirés du titre seulement, puis les sûrs. |
+| UNI-8 | Tous | Windows | Ligne « Valider en masse » : « Valider les sûrs (n) ». | Confirmation avec le nombre de sons et de champs changés ; après « Valider », ces sons quittent « À revoir », « Enregistrer les sons validés (n) » compte en plus ; les nombres des boutons se mettent à jour. |
+| UNI-9 | Tous | Windows | « Valider aussi les douteux trouvés sur Deezer (n) », confirmer ; puis Ctrl+Z. | n = sûrs + douteux trouvés sur Deezer (pas ceux de YouTube ni des règles seules) ; Ctrl+Z remet **tout le lot** dans « À revoir ». |
+| UNI-10 | Tous | Windows | Retoucher un champ d'un son affiché, puis « Tout valider (n) », confirmer, puis « Enregistrer ». | La retouche est gardée (pas la proposition) ; tous les sons à revoir sont validés ; l'enregistrement fait sa sauvegarde comme avant et les infos apparaissent dans la Bibliothèque. |

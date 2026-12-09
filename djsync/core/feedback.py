@@ -33,6 +33,9 @@ FEEDBACK_URL = "https://script.google.com/macros/s/AKfycbyC2ZqvGbCwQVg9XG4E6x4Zi
 ISSUE_URL = "https://github.com/Pikkol0/djsync/issues/new"
 
 KINDS = ("bug", "idea", "comment")
+# 1.4.5-rc.2 (C271) : « Message » (merci, mon expérience…) est un type de remarque ; envoyé comme un commentaire
+# titré « Message: … » (le script et les mails ne changent pas)
+MESSAGE = "message"
 EXTRA_KINDS = ("logs", "crash")    # 1.2.3 : « Envoyer les logs », rapport d'erreur automatique
 MAX_ITEMS = 10
 MAX_IMAGES = 3                     # par remarque
@@ -113,9 +116,17 @@ def system_info(version: str, library: str = "") -> Dict[str, str]:
 
 
 # ------------------------------------------------------------------------- envoi
+def _as_comment(r: Remark) -> Remark:
+    """1.4.5-rc.2 (C271) : une remarque « Message » part comme un commentaire titré « Message: … »."""
+    if r.kind != MESSAGE:
+        return r
+    first = (r.title.strip() or next((ln.strip() for ln in r.text.splitlines() if ln.strip()), ""))[:150]
+    return Remark("comment", f"Message: {first}" if first else "Message", r.text, list(r.images))
+
+
 def build_payload(remarks: List[Remark], email: str, info: Dict[str, str], log_text: str, client_id: str,
                   language: str = "en") -> Dict[str, Any]:
-    items = [r for r in remarks if not r.empty][:MAX_ITEMS]
+    items = [_as_comment(r) for r in remarks if not r.empty][:MAX_ITEMS]
     if not items:
         raise FeedbackError("empty")
     total = 0
@@ -166,11 +177,11 @@ def issue_url(remarks: List[Remark], info: Dict[str, str]) -> str:
     """Repli : formulaire d'issue GitHub prérempli (texte seulement, URL raccourcie à ~6 000 caractères)."""
     items = [r for r in remarks if not r.empty]
     first = items[0] if items else Remark()
-    kind = {"bug": "Bug", "idea": "Idea", "comment": "Comment"}.get(first.kind, "Feedback")
+    kind = {"bug": "Bug", "idea": "Idea", "comment": "Comment", MESSAGE: "Message"}.get(first.kind, "Feedback")
     title = f"[{kind}] {first.title.strip() or 'DJSync feedback'}"
     parts = []
     for n, r in enumerate(items, start=1):
-        label = {"bug": "Bug", "idea": "Idea", "comment": "Comment"}.get(r.kind, "Note")
+        label = {"bug": "Bug", "idea": "Idea", "comment": "Comment", MESSAGE: "Message"}.get(r.kind, "Note")
         parts.append(f"### {n}. [{label}] {r.title.strip()}\n\n{r.text.strip()}\n")
         if r.images:
             parts.append(f"_{len(r.images)} screenshot(s): drag them here._\n")
