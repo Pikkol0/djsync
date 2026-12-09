@@ -186,19 +186,49 @@ fetch_playlist = fetch_spotify  # nom historique
 
 
 # ------------------------------------------------------- 1.4.5 (C255) : liens de sons collés
+_LOCAL = re.compile(r"open\.spotify\.com/local/([^/]*)/([^/]*)/([^/]*)/(\d+)|spotify:local:([^:]*):([^:]*):([^:]*):(\d+)")
+_ANY_SPOTIFY = re.compile(r"^(?:https?://)?open\.spotify\.com/\S+$|^spotify:\S+$")
+
+
+def local_track(line: str) -> Optional[SpotifyTrack]:
+    """1.4.5-rc.3 (SPO-2) : fichier local d'une playlist Spotify (« open.spotify.com/local/Artiste/Album/Titre/210 ») :
+    pas de page à lire, artiste, titre et durée sont dans le lien."""
+    from urllib.parse import unquote_plus
+
+    m = _LOCAL.search(line or "")
+    if not m:
+        return None
+    g = [x for x in m.groups() if x is not None]
+    artist, album, title, secs = (unquote_plus(x) for x in g)
+    if not title.strip():
+        return None
+    return SpotifyTrack(title=title.strip(), artists=_split_artists(artist), album=album.strip() or None,
+                        duration_seconds=int(secs) if secs.isdigit() else 0)
+
+
 def track_links(text: str) -> List[str]:
     """Liens de sons Spotify collés, un par ligne (Ctrl+A puis Ctrl+C sur une playlist dans l'app Spotify).
-    [] si une ligne non vide n'est pas un lien de son (c'est alors une liste « Artiste - Titre »)."""
+    [] si une ligne non vide n'est pas un lien Spotify (c'est alors une liste « Artiste - Titre »), ou s'il n'y a
+    aucun son. 1.4.5-rc.3 (SPO-2) : les autres liens Spotify de la liste (fichier local, épisode de podcast…)
+    ne font plus prendre toute la liste pour du texte : un fichier local est gardé (lu dans le lien), un
+    épisode est sauté (compté comme illisible)."""
     out: List[str] = []
+    songs = 0
     for line in (text or "").splitlines():
-        line = line.strip()
+        line = line.strip().strip("\ufeff\u200b")
         if not line:
             continue
         ref = extract_spotify_id(line)
-        if ref is None or ref[0] != "track":
+        if ref is not None and ref[0] == "track":
+            songs += 1
+        elif _LOCAL.search(line):
+            songs += 1
+        elif not _ANY_SPOTIFY.match(line):
+            if out:                                      # liste de liens avec une ligne étrangère : la noter
+                log.info("Pasted Spotify links: line %r is not a Spotify link; read as a text list", line[:80])
             return []
         out.append(line)
-    return out
+    return out if songs else []
 
 
 def fetch_track_links(links: List[str], session: Optional[requests.Session] = None,
@@ -216,7 +246,17 @@ def fetch_track_links(links: List[str], session: Optional[requests.Session] = No
         if should_stop is not None and should_stop():
             break
         ref = extract_spotify_id(link)
-        if ref is None or ref[1] in seen:
+        if ref is None or ref[0] != "track":
+            local = local_track(link)                    # SPO-2 : fichier local, lu dans le lien
+            if local is not None:
+                tracks.append(local)
+            else:                                        # épisode, playlist… : sauté
+                failed += 1
+                log.info("Spotify link %s skipped (not a track)", link)
+            if on_progress is not None:
+                on_progress(i, len(links))
+            continue
+        if ref[1] in seen:
             continue
         seen.add(ref[1])
         try:
