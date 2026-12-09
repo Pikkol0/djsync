@@ -454,3 +454,54 @@ footer p { margin: 0; max-width: 90ch; }
 }
 .anim .rise { opacity: 0; transform: translateY(36px) scale(.985); transition: opacity .7s var(--ease), transform .8s var(--ease); }
 .anim .rise.in { opacity: 1; transform: none; }
+
+/* ================================================================ 1.5.0 (C267) : style reCOREdbox
+   Gris neutres, une seule police (Inter), coins presque droits, plus de halos ni de verre dépoli ni de lueurs :
+   l'univers du matériel de cabine (forme d'onde 3 bandes, couleurs des hot cues) porte l'identité. */
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter.woff2") format("woff2-variations"), url("fonts/inter.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+:root { --r-xl: 8px; --r-l: 6px; --r-m: 4px; --brand: #7c5ce0; --on-brand: #ffffff; }
+@property --brand { syntax: "<color>"; inherits: true; initial-value: #7c5ce0; }
+[data-theme="dark"] {
+  --bg: #1b1a20; --tile: #212027; --tile-solid: #212027;
+  --line: #302e38; --line-2: #3a3843;
+  --text: #e6e7e9; --dim: #9a9da3; --faint: #7c8087; --brand-ink: color-mix(in oklab, var(--brand), #fff 28%);
+  --glass: #0f0e13; --shadow: 0 18px 50px rgba(0, 0, 0, .45);
+  --screen: #15141a; --screen-2: #0f0e13; --screen-line: #302e38; --screen-text: #e6e7e9; --screen-dim: #9a9da3;
+}
+[data-theme="light"] {
+  --bg: #f3f3f5; --tile: #ffffff; --tile-solid: #ffffff;
+  --line: #dcdce2; --line-2: #c6c6cf;
+  --text: #17171b; --dim: #4f5158; --faint: #73757d; --brand-ink: color-mix(in oklab, var(--brand), #000 30%);
+  --glass: #ffffff; --shadow: 0 18px 50px rgba(20, 20, 40, .14);
+}
+body { font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px;
+  font-feature-settings: "tnum" 1, "cv11" 1; }
+.orbs, .hero-shot::before { display: none; }
+.bar { padding-top: env(safe-area-inset-top); padding-left: 0; padding-right: 0; }
+.bar-in { max-width: none; border-radius: 0; border: 0; border-bottom: 1px solid var(--line); box-shadow: none; height: 52px;
+  backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0 var(--gut); }
+.brand, h1, h2, h3, .fact b { font-stretch: 100%; }
+.brand img { border-radius: 6px; }
+h1 { font-weight: 750; letter-spacing: -.025em; line-height: 1.02; }
+h1 .line2 { color: var(--brand-ink); -webkit-text-stroke: 0; }
+h2 { font-weight: 750; letter-spacing: -.02em; line-height: 1.05; }
+h3 { font-weight: 650; }
+.kicker { text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; color: var(--dim); }
+.btn { border-radius: 4px; min-height: 46px; font-weight: 650; }
+.btn.primary { box-shadow: none; }
+.btn.primary:hover { transform: none; background: color-mix(in srgb, var(--brand), #fff 12%); }
+.btn.ghost { background: var(--tile); }
+.btn.small, .icon-btn, .star-btn, .links a, .menu nav a, .tabs button, .pill, .snd, .alt, .star-n { border-radius: 4px; }
+.tabs button[aria-selected="true"], .tabs.has-ind .ind { border-radius: 4px; }
+.pill .led, .head, .info h3::before, .pad[aria-pressed="true"] { box-shadow: none; }
+.window, .stage, .deckbox, .fact, .card, .note, .star-card, .star-toast, .menu nav { border-radius: var(--r-l); }
+.window .chrome i { border-radius: 2px; }
+.fact .ico { border-radius: 4px; }
+.pad { border-radius: 4px; background: #24232a; border-color: #34323c; }
+.flag { border-radius: 2px 2px 2px 0; }
+.hero-shot .window { transform: none !important; }
+.badge { border-radius: 3px; }
