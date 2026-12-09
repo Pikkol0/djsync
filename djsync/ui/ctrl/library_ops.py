@@ -1307,18 +1307,16 @@ class LibraryOpsMixin:
     def _merge_job(self, keep_id: int, remove_ids: Sequence[int], title: Optional[str], artist: Optional[str],
                    cues_from: Optional[int], carried: Dict[str, int]) -> Callable[[Any], Any]:
         def run(lib: RekordboxUsbLibrary) -> Any:
-            moved = None
             if cues_from is not None and int(cues_from) != int(keep_id):
-                moved = self._carry_cues(lib, int(cues_from), int(keep_id))       # avant la suppression
+                # 1.4.5 (B138) : cues écrits sur le son gardé AVANT de supprimer les doublons ; si l'écriture
+                # échoue, rien n'est supprimé et les cues du doublon ne sont pas perdus.
+                cues, lost = self._carry_cues(lib, int(cues_from), int(keep_id))
+                lib.save_track_cues(keep_id, cues)
+                carried.update(n=len(cues), lost=lost)
             with lib.batch():
                 if title is not None or artist is not None:
                     lib.update_track_metadata(keep_id, title, artist)
-                result = lib.merge_duplicates(keep_id, remove_ids, delete_files=True)
-            if moved is not None:
-                cues, lost = moved
-                lib.save_track_cues(keep_id, cues)
-                carried.update(n=len(cues), lost=lost)
-            return result
+                return lib.merge_duplicates(keep_id, remove_ids, delete_files=True)
         return run
 
     def resolve_duplicates(self, keep_id: int, remove_ids: Sequence[int], title: Optional[str] = None,
