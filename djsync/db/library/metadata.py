@@ -179,7 +179,7 @@ class MetadataMixin:
                     insert_params=(album, artist_id, album))
             if not cols:
                 return False
-            cols["informationUpdateCount"] = int(count) + 1
+            cols["informationUpdateCount"] = _int(count) + 1
             conn.execute(f"UPDATE content SET {', '.join(f'{k} = ?' for k in cols)} WHERE content_id = ?",
                          (*cols.values(), content_id))
         return True
@@ -202,7 +202,7 @@ class MetadataMixin:
                 if new == (row[1] or ""):
                     continue
                 conn.execute("UPDATE content SET djComment = ?, informationUpdateCount = ? WHERE content_id = ?",
-                             (new, int(row[2]) + 1, int(cid)))
+                             (new, _int(row[2]) + 1, int(cid)))
                 if row[0]:
                     self._pdb_mark(TRACK_FIELDS, row[0])
                 n += 1
@@ -231,7 +231,7 @@ class MetadataMixin:
                     insert_sql="INSERT INTO artist (name, nameForSearch) VALUES (?, ?)",
                     insert_params=(artist, artist)) if artist else None
             if cols:
-                cols["informationUpdateCount"] = int(row[1]) + 1
+                cols["informationUpdateCount"] = _int(row[1]) + 1
                 conn.execute(f"UPDATE content SET {', '.join(f'{k} = ?' for k in cols)} WHERE content_id = ?",
                              (*cols.values(), content_id))
                 path = row[0]
@@ -320,7 +320,7 @@ class MetadataMixin:
                         cols["image_id"] = conn.execute("INSERT INTO image (path) VALUES (?)",
                                                         (_art.rel_path(number),)).lastrowid
                     if cols:
-                        cols["informationUpdateCount"] = int(count) + 1
+                        cols["informationUpdateCount"] = _int(count) + 1
                         conn.execute(f"UPDATE content SET {', '.join(f'{k} = ?' for k in cols)} WHERE content_id = ?",
                                      (*cols.values(), content_id))
                     if "genre_id" in cols or "label_id" in cols:    # 1.3.1 (C38) : genre recopié dans export.pdb
@@ -358,7 +358,7 @@ class MetadataMixin:
                 elif self._has_table("label"):
                     cols["label_id"] = None
             if cols:
-                cols["informationUpdateCount"] = int(row[1]) + 1
+                cols["informationUpdateCount"] = _int(row[1]) + 1
                 conn.execute(f"UPDATE content SET {', '.join(f'{k} = ?' for k in cols)} WHERE content_id = ?",
                              (*cols.values(), content_id))
                 if "label_id" in cols and row[0]:
@@ -500,7 +500,7 @@ class MetadataMixin:
                 row = conn.execute("SELECT path, COALESCE(analysisDataUpdateCount,0) FROM content WHERE content_id = ?",
                                    (content_id,)).fetchone()
                 conn.execute("UPDATE content SET bpmx100 = ?, analysisDataUpdateCount = ? WHERE content_id = ?",
-                             (change.bpmx100, int(row[1]) + 1, content_id))
+                             (change.bpmx100, _int(row[1]) + 1, content_id))
                 if row[0]:
                     self._pdb_mark(TRACK_FIELDS, row[0])
         except BaseException:
