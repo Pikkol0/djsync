@@ -294,8 +294,12 @@ def px(n: float) -> int:
 def font_pt(rel: float = 0.0) -> float:
     """Taille de police (points) : base x zoom, + `rel` points (titres). Vibe garde 10 pt (1.4.5). 1.5.0-rc.3 :
     reCOREdbox 8,25 pt = 11 px (C297, Rekordbox), iOS 10,5 pt (ergonomie iPad), Vintage 9 pt (Tahoma 12 px)."""
-    base = {"recoredbox": 8.25, "ios": 10.5, "vintage": 9.0}.get(CURRENT_STYLE, BASE_PT)
-    return (base + rel) * _ZOOM
+    return (base_pt() + rel) * _ZOOM
+
+
+def base_pt() -> float:
+    """1.5.0-rc.3 : taille du texte de base du style à 100 % (points)."""
+    return {"recoredbox": 8.25, "ios": 10.5, "vintage": 9.0}.get(CURRENT_STYLE, BASE_PT)
 
 
 # ---- roue Camelot (1 -> 12) : teinte par position, comme Mixed In Key / Rekordbox
@@ -565,7 +569,7 @@ def _recoredbox_rules() -> str:
     return f"""
 QLabel[role="title"] {{ font-size: {font_pt(4):.1f}pt; font-weight: 700; }}
 QLabel[role="h2"] {{ font-size: {font_pt(1.5):.1f}pt; font-weight: 700; }}
-QLabel[role="section"] {{ font-size: {small}; color: {DIM}; }}
+QLabel[role="section"] {{ font-size: {font_pt(-1.5):.1f}pt; color: {DIM}; }}
 QLabel[role="chip"], QFrame[role="panel"] QLabel[role="chip"], QLabel[role="chip_warn"], QFrame[role="panel"] QLabel[role="chip_warn"],
 QLabel[role="chip_ok"], QFrame[role="panel"] QLabel[role="chip_ok"], QLabel[role="chip_good"], QFrame[role="panel"] QLabel[role="chip_good"],
 QLabel[role="chip_gold"], QFrame[role="panel"] QLabel[role="chip_gold"], QLabel[role="chip_silver"], QFrame[role="panel"] QLabel[role="chip_silver"],
@@ -579,7 +583,7 @@ QFrame[role="sidebar"] {{ background: {c["browser"]}; border-right: 1px solid {c
 QFrame[role="sidebar"] QWidget {{ background: {c["browser"]}; }}
 QFrame[role="sidebar"] QFrame[role="panel"] {{ background: {SURFACE}; border: 0; border-top: 1px solid {c["button_border"]}; }}
 QPushButton[kind="nav"], QFrame[role="sidebar"] QPushButton[kind="nav"] {{ background: transparent; border: 0;
-              border-radius: 0; padding: {p(3)}px {p(8)}px; color: {TEXT}; }}
+              border-radius: 0; padding: {p(3)}px {p(8)}px; color: {TEXT}; min-height: {p(nav_icon())}px; }}
 QPushButton[kind="nav"]:hover, QFrame[role="sidebar"] QPushButton[kind="nav"]:hover {{ background: {mix(c["browser"], TEXT, 0.06)}; color: {TEXT}; }}
 QPushButton[kind="nav"]:checked, QFrame[role="sidebar"] QPushButton[kind="nav"]:checked {{ background: {ACCENT};
               color: {ON_ACCENT}; font-weight: 400; }}

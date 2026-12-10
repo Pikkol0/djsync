@@ -119,7 +119,7 @@ def test_zoom_is_fixed_by_the_setting_only():
     try:
         assert theme.set_zoom(100) == 1.0 and theme.px(32) == 32
         theme.set_zoom(150)
-        assert theme.px(32) == 48 and theme.font_pt() == (theme.BASE_PT - (1.0 if theme.is_recoredbox() else 0.0)) * 1.5   # 1.5.0-rc.2 (C295)
+        assert theme.px(32) == 48 and theme.font_pt() == theme.base_pt() * 1.5   # 1.5.0-rc.3 : texte de base du style
         assert theme.set_zoom(999) == 2.0 and theme.set_zoom(10) == 0.8   # bornes 80-200 %
         assert not hasattr(theme, "update_auto")
     finally:

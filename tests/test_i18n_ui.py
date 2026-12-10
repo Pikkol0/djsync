@@ -19,7 +19,10 @@ FRENCH = re.compile(r"[éèêàùçôîûœ«»]|\b(le|la|les|des|une|aucun|aucu
                     r"supprimer|télécharg\w*|playlist intelligente)\b", re.I)
 KEY_CALL = re.compile(r'''\b(?:t|plural)\(\s*"([a-z_]+\.[a-zA-Z0-9_]+)"(?:\s*,\s*"([a-z_]+\.[a-zA-Z0-9_]+)")?''')
 ALLOWED = {"Segoe UI", "Contents", "DJSync", "FFmpeg", "YouTube Music", "Spotify · YouTube · SoundCloud", "BPM",
-           "export.pdb", "Français", r"^(\d+(?:[.,]\d+)?)\s*([a-zà-ÿ]+)?"}
+           "export.pdb", "Français", r"^(\d+(?:[.,]\d+)?)\s*([a-zà-ÿ]+)?",
+           # 1.5.0-rc.3 : noms de polices (« Sans » n'est pas du français)
+           "Liberation Sans", "DejaVu Sans", "Bitstream Vera Sans",
+           "'Consolas', 'Lucida Console', 'Menlo', 'DejaVu Sans Mono', monospace"}
 # mots français fréquents dans un message : repère les oublis hors interface (journaux, exceptions)
 FRENCH_WORDS = re.compile(r"\b(introuvable|impossible|fichier|aucune?|clé|sons?|dans|avec|sans|erreur|lecture|"
                           r"illisible|déjà|ligne|réglages|platines?)\b", re.I)
