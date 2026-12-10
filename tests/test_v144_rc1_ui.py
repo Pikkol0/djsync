@@ -132,7 +132,7 @@ def test_c226_palettes_backgrounds_and_themes(demo):  # noqa: F811
         assert t(key) != key
     demo.show_view("settings")
     view = demo.views["settings"]
-    assert set(view.theme_tiles) == set(THEMES) and len(view._featured) == 7
+    assert set(view.theme_tiles) == set(THEMES) and len(view._featured) == 8   # rc.2 : + couleur du style
     view.theme_tiles["night"].click()
     pump(demo, 0.3)
     s = demo.ctrl.settings

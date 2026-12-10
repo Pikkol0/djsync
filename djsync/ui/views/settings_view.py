@@ -1397,14 +1397,14 @@ class SettingsView(View):
         from PySide6.QtGui import QAction
         from PySide6.QtWidgets import QBoxLayout, QWidgetAction
 
-        from ..palettes import FAMILIES
+        from ..palettes import FAMILIES, STYLE_COLORS
 
         box = QWidget()
         cols = QBoxLayout(QBoxLayout.LeftToRight, box)
         cols.setContentsMargins(theme.px(8), theme.px(6), theme.px(8), theme.px(6))
         cols.setSpacing(theme.px(14))
         self._family_cols = []
-        for family, names in FAMILIES.items():
+        for family, names in list(FAMILIES.items()) + [("styles", STYLE_COLORS)]:     # rc.2 : + couleurs des styles
             col = vbox(spacing=theme.px(1))
             col.addWidget(label(t(f"theme.family_{family}").upper(), "section"))
             for name in names:

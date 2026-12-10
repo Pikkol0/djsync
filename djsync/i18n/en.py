@@ -2698,4 +2698,5 @@ STRINGS = {
     "settings.background_rekordbox": "Rekordbox grey",  # 1.5.0-rc.2
     "settings.background_core": "Graphite (Core)",  # 1.5.0-rc.2
     "settings.background_macos": "macOS grey",  # 1.5.0-rc.2
+    "theme.family_styles": "Styles",  # 1.5.0-rc.2
 }

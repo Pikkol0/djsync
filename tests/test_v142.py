@@ -242,7 +242,7 @@ def test_c144_more_colours_grouped_by_family(demo):
     assert set(settings._swatches) == set(PALETTES)
     # 1.4.2 (C205) : une colonne par famille, son titre en tête
     sections = [col.itemAt(0).widget().text() for col in settings._family_cols]
-    assert sections == [t(f"theme.family_{f}").upper() for f in ("vivid", "deep", "soft")]
+    assert sections == [t(f"theme.family_{f}").upper() for f in ("vivid", "deep", "soft", "styles")]   # rc.2 : + couleurs des styles
 
 
 # ------------------------------------------------------------------ C149 : choix des playlists
