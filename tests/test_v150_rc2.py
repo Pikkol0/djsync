@@ -374,7 +374,7 @@ def test_c300_vintage_sheet():
     try:
         theme.use(style="vintage", background="vintage", brightness="dark", palette="amber", zoom_percent=100)
         sheet = theme.stylesheet()
-        assert "ridge" in sheet and "qradialgradient" in sheet and "#E4E2DC" in sheet     # cadres, boutons ronds, alu
+        assert "ridge" in sheet and "qradialgradient" in sheet and "#C9C6BE" in sheet     # cadres, boutons ronds, alu
         assert theme.row_factor() == 1.85
     finally:
         theme.restore(state)
