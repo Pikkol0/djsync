@@ -126,8 +126,19 @@ class HomeView(View):
         self.live_card.title_lbl.setProperty("role", "h2")
         self.live_card.setToolTip(t("home.act_live_tip"))
         self.live_card.clicked.connect(lambda _c=False: self.act_live())
-        self.root.addWidget(self.live_card)
-        self.actions: dict = {"live": self.live_card}
+        # 1.5.0-rc.2 (C296) : « Transférer et synchroniser » à côté du Mode live, même taille et même style ;
+        # l'une sous l'autre quand la fenêtre est étroite
+        self.transfer_card = _ActionTile("copy", t("home.act_transfer"), t("home.act_transfer_sub"), icon_size=32)
+        self.transfer_card.setProperty("kind", "live_tile")
+        self.transfer_card.setObjectName("home_transfer")
+        self.transfer_card.title_lbl.setProperty("role", "h2")
+        self.transfer_card.setToolTip(t("home.act_transfer_tip"))
+        self.transfer_card.clicked.connect(lambda _c=False: self.act_transfer())
+        self.big_tiles = ColumnsBox(spacing=8)
+        self.big_tiles.add(self.transfer_card)
+        self.big_tiles.add(self.live_card)
+        self.root.addWidget(self.big_tiles)
+        self.actions: dict = {"live": self.live_card, "transfer": self.transfer_card}
 
         # 1.4.2 (C182, A06) : les tuiles Outils (doublons du volet) laissent la place aux compteurs du Diagnostic
         self.root.addSpacing(theme.px(8))

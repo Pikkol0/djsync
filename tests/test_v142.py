@@ -237,12 +237,12 @@ def test_c144_more_colours_grouped_by_family(demo):
     from djsync.ui.palettes import FAMILIES, PALETTES
 
     # 1.4.4 (C226) : 16 couleurs par famille
-    assert len(PALETTES) == 48 and "green" in FAMILIES["deep"] and all(len(v) == 16 for v in FAMILIES.values())
+    assert len(PALETTES) == 50 and "green" in FAMILIES["deep"] and all(len(v) == 16 for v in FAMILIES.values())
     settings = demo.views["settings"]
     assert set(settings._swatches) == set(PALETTES)
     # 1.4.2 (C205) : une colonne par famille, son titre en tête
     sections = [col.itemAt(0).widget().text() for col in settings._family_cols]
-    assert sections == [t(f"theme.family_{f}").upper() for f in ("vivid", "deep", "soft")]
+    assert sections == [t(f"theme.family_{f}").upper() for f in ("vivid", "deep", "soft", "styles")]   # rc.2 : + couleurs des styles
 
 
 # ------------------------------------------------------------------ C149 : choix des playlists
@@ -337,7 +337,7 @@ def test_c178_home_actions_and_tour(demo, monkeypatch):
     home = demo.views["home"]
     demo.show_view("home")
     # 1.5.0 (C275) : seule reste la carte « Mode live », sous les cartes des bibliothèques
-    assert list(home.actions) == ["live"]
+    assert list(home.actions) == ["live", "transfer"]              # 1.5.0-rc.2 (C296) : + Transférer et synchroniser
     assert home.cards.mapTo(home, home.cards.rect().topLeft()).y() < home.live_card.mapTo(home, home.live_card.rect().topLeft()).y()
     home.act_download()
     assert demo.current == "search"

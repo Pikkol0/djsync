@@ -634,9 +634,26 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
                 log.info("Shortcut icon: %s", exc)
         self.dispatcher.submit(work, done, failed, pool="db")
 
+    def _refresh_system_icons(self) -> None:
+        """1.5.0-rc.2 (B141) : une fois par version, Windows relit les icônes (nouveau logo après une mise à jour)."""
+        from .. import full_version
+        from ..core import shortcut
+
+        v = full_version()
+        if self.settings.icons_version == v:
+            return
+        self.settings.icons_version = v
+        if getattr(self.settings, "first_run", False):  # tout premier lancement : aucune ancienne icône
+            return
+        self.save_settings_quiet()
+        exe = shortcut.target()
+        paths = tuple(str(p) for p in (exe, shortcut.location() if shortcut.exists() else None) if p)
+        self.dispatcher.submit(lambda: shortcut.refresh_icons(paths), lambda _r: None, lambda _e: None, pool="db")
+
     def startup(self) -> None:
         if self.settings.start_menu_shortcut:          # 1.3.2 (C70) : chemin remis à jour à chaque lancement
             self.refresh_shortcut()
+        self._refresh_system_icons()
         self.refresh_drives(then=self._auto_connect)
         self.dispatcher.call_later(POLL_MS, self._poll)
         self.dispatcher.call_later(UPDATE_DELAY_MS, self.app_update_check)

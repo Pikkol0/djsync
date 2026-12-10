@@ -69,8 +69,8 @@ class Settings:
     geometry: str = ""
     # ---- V1.1
     language: str = DEFAULT_LANGUAGE   # "en" (défaut) | "fr"
-    theme: str = DEFAULT_THEME         # identifiant de palette (voir ui/theme.PALETTES)
-    background: str = "default"        # 1.4.3 (C53) ; 1.4.4 (C238) : teinte du fond (ui/theme.TINTS)
+    theme: str = "rekordbox_blue"      # identifiant de palette (ui/theme.PALETTES) ; 1.5.0-rc.2 (C297) : bleu Rekordbox
+    background: str = "rekordbox"      # 1.4.3 (C53) ; 1.4.4 (C238) : teinte du fond (ui/theme.TINTS) ; 1.5.0-rc.2 (C297) : Rekordbox
     brightness: str = "dark"           # 1.4.4 (C238) : dark | oled | light (séparé de la teinte)
     write_tags: bool = False           # 1.4.3 (S05) : BPM et tonalité écrits dans les fichiers après l'analyse
     energy_comment: bool = False       # 1.4.4 (C108) : énergie (« E7 ») devant le commentaire du son
@@ -195,7 +195,9 @@ class Settings:
     # ---- 1.5.0
     playlists_width: int = 0           # C278 : largeur choisie du panneau des playlists (0 : par défaut)
     playlists_folded: bool = False     # C278 : panneau des playlists replié
-    ui_style: str = "recoredbox"       # C267 : recoredbox (gris neutres, dense) | vibe (style d'avant)
+    ui_style: str = "recoredbox"       # C267 ; 1.5.0-rc.2 : recoredbox (Rekordbox) | core (DJSync) | macos ; « vibe » -> core
+    style_looks: dict = field(default_factory=dict)   # 1.5.0-rc.2 (C297) : style -> [fond, luminosité, couleur] choisis
+    icons_version: str = ""            # 1.5.0-rc.2 (B141) : version pour laquelle les icônes du système ont été rafraîchies
 
     @classmethod
     def path(cls) -> Path:
@@ -248,8 +250,13 @@ class Settings:
             self.background, self.brightness = "default", "light"
         if self.brightness not in ("dark", "oled", "light"):
             self.brightness = "dark"
-        if self.ui_style not in ("recoredbox", "vibe"):                                             # 1.5.0 (C267)
+        if self.ui_style == "vibe":                  # 1.5.0-rc.2 : Vibe (look d'app générique) devient Core
+            self.ui_style = "core"
+        if self.ui_style not in ("recoredbox", "core", "macos", "vintage"):                                     # 1.5.0 (C267)
             self.ui_style = "recoredbox"
+        self.style_looks = {k: list(v)[:3] for k, v in self.style_looks.items()
+                            if k in ("recoredbox", "core", "macos", "vintage") and isinstance(v, (list, tuple)) and len(v) >= 3} \
+            if isinstance(self.style_looks, dict) else {}
         self.show_tooltips = bool(self.show_tooltips)                                              # 1.4.4 (C219)
         self.language = self.language if self.language in LANGUAGE_CODES else DEFAULT_LANGUAGE
         self.pdb_sync = self.pdb_sync if self.pdb_sync in ("auto", "off") else "auto"
@@ -266,6 +273,10 @@ class Settings:
         if self.settings_version < 2:      # 1.3.0-rc.3 (C32) : analyse après téléchargement activée pour tous
             self.analyze_after_download_usb = self.analyze_after_download_local = True
             self.settings_version = 2
+        if self.settings_version < 3:      # 1.5.0-rc.2 (C290) : le gris neutre de reCOREdbox devient un fond à part
+            if self.background == "default" and self.brightness == "dark" and self.ui_style == "recoredbox":
+                self.background = "neutral"    # même aspect qu'en 1.5.0-rc.1, mais le style ne change plus le fond
+            self.settings_version = 3
         self.audio_format = self.audio_format if self.audio_format in ("m4a", "mp3") else "m4a"
         if self.download_quality not in DOWNLOAD_QUALITIES:          # 1.4.1 (C143) : reprise, sans question
             self.download_quality = ("mp3_320" if self.audio_format == "mp3"
@@ -316,7 +327,7 @@ class Settings:
     KEEP_ALWAYS = ("geometry", "maximized", "last_tab", "table_layouts", "playlist_sorts", "feedback_id",
                    "diag_ignored", "genre_playlists", "local_hosts", "settings_section", "settings_version",
                    "last_update_check", "active_drive", "welcome_done", "start_menu_shortcut",
-                   "diag_tab", "auto_lists_open", "panels_folded", "library_views")
+                   "diag_tab", "auto_lists_open", "panels_folded", "library_views", "icons_version")
     # Gardés si l'utilisateur le souhaite (case cochée par défaut) : langue, dossiers et bibliothèques.
     KEEP_CHOICES = ("language", "forced_drive", "contents_dir", "ffmpeg_location", "local_db_dir", "local_music_dir")
 

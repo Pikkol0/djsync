@@ -48,7 +48,7 @@ def test_zoom_shortcuts_wheel_and_badge(light_restyle, demo):  # noqa: F811
     assert keys.badge.isVisible() and keys.badge.text() == "120 %"
     assert demo.ctrl.settings.zoom == 100                       # appliqué après une courte pause
     assert pump(demo, 2, lambda: demo.ctrl.settings.zoom == 120)
-    assert abs(theme.zoom() - 1.2) < 1e-6
+    assert pump(demo, 2, lambda: abs(theme.zoom() - 1.2) < 1e-6)       # 1.5.0-rc.2 (C291) : au tour suivant
     # Ctrl + molette sur une page ordinaire : zoom de l'interface
     lib = demo.views["library"]
     demo.show_view("library")

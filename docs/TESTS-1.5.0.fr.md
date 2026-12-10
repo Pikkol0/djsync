@@ -100,3 +100,57 @@ Tests automatiques : `tests/test_v150_style.py` (et les tests de l'accueil mis �
 | PRE-5 | Auteur | Windows | Sur une page du milieu, « Tout passer ». | Les pages restantes prennent leur valeur par défaut (celles déjà vues gardent les choix), pas de visite guidée, arrivée directe sur l'Accueil. |
 | PRE-6 | Auteur | Windows | Fenêtre étroite (860 × 600) et zoom 150 % pendant l'accueil. | Rien de coupé : la colonne défile, le pied (Retour, Passer, Tout passer, Suivant) reste visible. |
 | PRE-7 | Auteur | Windows | Mise à jour depuis la 1.4.5. | Pas d'accueil (seulement au tout premier lancement). |
+
+## rc.2 (retours de la rc.1)
+
+Fiches codées : B141, B142, B143, C288 à C300 (quatre styles : C297 reCOREdbox, C298 Core, C299 macOS, C300 Vintage ; Vibe devient Core).
+Tests automatiques : `tests/test_v150_rc2.py` (et les tests de l'accueil et du style mis à jour).
+
+### Icônes, ordre du démarrage (B141, B142)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| ICO-1 | Auteur | Windows | Remplacer l'ancien DJSync.exe (1.4.5 ou 1.5.0-rc.1) par la rc.2 au même endroit (bureau, clé), lancer une fois, regarder le fichier sur le bureau, la barre des tâches et le raccourci du menu Démarrer. | Nouveau logo partout (tuile violette, barres blanches), sans redémarrer Windows. Si une icône reste ancienne : la noter avec l'endroit. |
+| ICO-2 | Testeur Mac | macOS | Installer la rc.2, regarder le Dock, le Finder et Launchpad. | Nouveau logo. |
+| DEM-1 | Auteur | Windows | Premier lancement (réglages supprimés) sur un PC avec Rekordbox, clé débranchée. | Les pages d'accueil d'abord ; la question « Ouvrir la bibliothèque de cet ordinateur ? » seulement après « Commencer » (ou « Tout passer »). |
+
+### Accueil : Apparence et pages regroupées (C288, C290, C291, C292, C293, C294)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| PRE-8 | Auteur | Windows | Revoir l'accueil, parcours **Personnaliser**. | 7 pages : Langue, Parcours, **Apparence**, Taille, Qualité, Forme d'onde, **Presque prêt** (« Étape 2 sur 7 · encore 5 »). Parcours Rapide : Langue, Parcours, Apparence, Presque prêt. |
+| PRE-9 | Auteur | Windows | Page Apparence, fenêtre de 1280 × 720 environ. | Rien à faire défiler. Dans l'ordre : 1. Style (trois miniatures des vrais écrans : reCOREdbox, Core, macOS, chacune avec ses couleurs), 2. Thèmes prédéfinis, 3. Personnalisation : couleurs principales avec leur nom, « Toutes les couleurs » dans un tiroir replié, puis Fond et Luminosité (pastille de couleur devant chaque nom) sur une ligne. |
+| PRE-10 | Auteur | Windows | Sur Apparence : choisir Core, changer sa couleur ; passer à macOS, puis revenir à Core. | Chaque style propose ses couleurs (reCOREdbox : gris et bleu Rekordbox ; Core : graphite et violet ; macOS : gris et bleu système). En revenant à Core, la couleur choisie pour Core est retrouvée. Taille, qualité, forme d'onde ne bougent jamais. |
+| PRE-11 | Auteur | Windows | Sur Apparence : choisir un thème prédéfini, puis retoucher la couleur. | Le thème règle couleur, fond et luminosité d'un coup ; la couleur retouchée ensuite ne change ni le fond ni la luminosité. |
+| PRE-12 | Auteur | Windows | Page Taille : cliquer 3 fois « + ». | L'exemple d'interface grossit à chaque clic, sans attente ; l'application suit une fois, ≈ 0,6 s après le dernier clic, sans gel. |
+| PRE-13 | Auteur | Windows | Page Qualité. | « Autres qualités » déplié d'office ; le tableau « Ce que vous obtenez vraiment » est sous les choix. |
+| PRE-14 | Auteur | Windows | Page Forme d'onde. | Bleu, RVB et 3 bandes, chacun avec un même extrait dessiné dans son type ; un clic coche le type choisi (sans redessiner la page). |
+| PRE-15 | Auteur | Windows | Page Presque prêt. | Raccourci, bulles d'aide, mode léger (liste) et visite guidée sur une seule page, puis « Commencer ». |
+
+### Changer l'apparence sans gel (C289, C291)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| APP-1 | Auteur | Windows | Paramètres ▸ Accessibilité ▸ Couleurs : changer 3 fois de couleur, puis de fond, puis de langue (Paramètres ▸ Général). | Chaque changement prend environ un quart de seconde (avant : 2 à 3 s) ; un voile « Application… » avec le logo peut apparaître brièvement. |
+| APP-2 | Auteur | Windows | Après un changement de couleur, ouvrir chaque page (Rechercher, Bibliothèque, Téléchargements, Paramètres). | Chaque page s'ouvre dans la nouvelle couleur ; la première ouverture d'une page peut prendre un instant. Lecture, téléchargements et clé continuent. |
+| APP-3 | Auteur | Windows | Zoom : Ctrl + molette, puis − / + dans les Paramètres. | La valeur suit tout de suite ; l'interface suit après une courte pause, sans gel. |
+
+### reCOREdbox façon Rekordbox (C295)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| STY-6 | Auteur | Windows | Paramètres ▸ Accessibilité ▸ Couleurs : essayer les trois styles sur Bibliothèque, Rechercher, Paramètres. | **reCOREdbox** (copie de Rekordbox) : gris et bleu Rekordbox, angles droits, texte plus petit (Inter), tables denses à lignes alternées et traits de colonnes, tonalité en texte coloré, volet compact. **Core** (DJSync) : touches en relief, voyant d'accent sur l'entrée active, titres et en-têtes en Archivo (en-têtes en capitales), vu-mètres en segments (jauge de place, progression), faders à curseur rectangulaire, étiquettes carrées. **macOS** : grands arrondis, boutons en verre, sélection en pilule dans le volet, sélection bleue pleine, police du système. Les trois se distinguent au premier coup d'œil. |
+| STY-7 | Auteur | Windows | En reCOREdbox, colonnes BPM et Durée d'une longue liste. | Chiffres alignés (chasse fixe). |
+| STY-8 | Testeur Mac | macOS | STY-6. | Même rendu, police Inter (fournie avec l'app). |
+| STY-9 | Auteur | Windows | Mise à jour depuis la rc.1 (fond par défaut, style Vibe ou reCOREdbox). | reCOREdbox : fond « Gris neutre » (même aspect qu'en rc.1) ; Vibe devient Core avec vos couleurs ; l'ancien fond par défaut s'appelle « Presque noir ». |
+| STY-10 | Auteur | Windows 11 | Style macOS. | Barre de titre sombre en matériau Mica, coins de fenêtre arrondis ; en revenant à reCOREdbox, barre de titre normale. |
+| STY-11 | Testeur Mac | macOS | Les trois styles. | Même rendu ; en macOS, police du système (SF). |
+| STY-13 | Auteur | Windows | Style **Vintage** (C300) sur Accueil, Bibliothèque, Paramètres. | Chaîne hi-fi des années 70 : fond de bois sombre, touches en bakélite à liseré alu, titres et sections ambre, en-têtes de colonnes en alu brossé, cadres en relief, vu-mètres verts à rouges, boutons ronds argentés pour les curseurs. Tout reste lisible. |
+| STY-12 | Auteur | Windows | Premier lancement (réglages supprimés). | Style reCOREdbox avec les couleurs de Rekordbox (gris Rekordbox, bleu Rekordbox) ; modifiables ensuite. |
+
+### Accueil de l'app et Bibliothèque (C296, B143)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| ACC-7 | Auteur | Windows | Ouvrir l'Accueil. | Deux grandes tuiles côte à côte, même style : « Transférer et synchroniser » et « Mode live » ; l'une sous l'autre si la fenêtre est étroite. La tuile Transfert ouvre la page de transfert. |
+| LEC-4 | Auteur | Windows | Dans une longue liste (« Tous les titres », 500 sons et plus), lire un son du bas, aller sur l'Accueil, cliquer le titre dans le lecteur. | La Bibliothèque s'ouvre, la ligne du son est sélectionnée et amenée au milieu de l'écran, sans avoir à faire défiler. |

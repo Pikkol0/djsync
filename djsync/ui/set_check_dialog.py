@@ -212,7 +212,8 @@ class SetCheckDialog(BaseDialog):
         elif c.action == "no_cue":
             self._open_library("nocues")
         elif c.action == "grids":                         # 1.4.3 (C213) : ces sons, avec la colonne Analyse
-            view = getattr(win, "views", {}).get("library")
+            views = getattr(win, "views", {})
+            view = views["library"] if "library" in views else None      # 1.5.0-rc.2 : construite au besoin
             if view is not None and hasattr(view, "show_tracks"):
                 view.show_tracks(c.ids, c.text, view="prepare")
         elif c.action == "empty_playlists" and c.ids:

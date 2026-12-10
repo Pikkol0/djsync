@@ -46,6 +46,7 @@ if sys.platform == "darwin":
 hidden += ["_cffi_backend"]               # native part of cffi, used by miniaudio (player): not auto-detected
 datas += copy_metadata("yt-dlp")           # version of the built-in engine (djsync/core/engine.py)
 datas += [("../LICENSE", "."), ("../NOTICE.md", "."), ("../THIRD_PARTY_NOTICES.md", ".")]   # GPL-3.0, C258, components
+datas += [("../djsync/ui/fonts", "djsync/ui/fonts")]   # 1.5.0-rc.2 (C295): Inter (OFL-1.1), reCOREdbox style
 
 # Big packages that must never end up in the exe (pulled in by optional imports of dependencies).
 EXCLUDES = [

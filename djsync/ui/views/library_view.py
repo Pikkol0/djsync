@@ -1974,11 +1974,40 @@ class LibraryView(View):
             self.filter.clear()
             self.table.set_filter("")
         row = self.table.row(iid)
-        if row is None:
+        if row is None:                            # 1.5.0-rc.2 (B143) : tableau encore en remplissage : réessayé
+            self._reveal_iid = iid
+            for delay in (120, 400, 1000):
+                QTimer.singleShot(delay, self._scroll_to_revealed)
             return
         if self._harmonic is not None and self.table.row_filter and not self.table.row_filter(row):
             self._clear_harmonic()
         self.table.select([iid])
+        # 1.5.0-rc.2 (B143) : la ligne est amenée au milieu de l'écran une fois la Bibliothèque affichée et le
+        # tableau rempli (le défilement demandé pendant que la page était cachée était perdu : on restait en haut
+        # de « Tous les titres »)
+        self._reveal_iid = iid
+        for delay in (0, 120, 400):
+            QTimer.singleShot(delay, self._scroll_to_revealed)
+
+    def _row_visible(self, r: int) -> bool:
+        top = self.table.rowViewportPosition(r)
+        return top >= 0 and top + self.table.rowHeight(r) <= self.table.viewport().height()
+
+    def _scroll_to_revealed(self) -> None:
+        iid = getattr(self, "_reveal_iid", None)
+        if iid is None or not self.winfo_exists():
+            return
+        try:
+            r = self.table._index_of(iid)
+            if r < 0:
+                return
+            index = self.table.model().index(r, 0)
+            if not self.table.selectionModel().isSelected(index):
+                self.table.select([iid])
+            self.table.scrollTo(index, QAbstractItemView.EnsureVisible if self._row_visible(r)
+                                else QAbstractItemView.PositionAtCenter)
+        except RuntimeError:                       # vue reconstruite entre-temps
+            pass
 
     def _analysis_changed(self) -> None:
         if not self.winfo_exists():

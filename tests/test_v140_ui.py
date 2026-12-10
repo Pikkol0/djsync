@@ -19,10 +19,11 @@ def test_color_choice_is_one_button_with_a_menu(demo):  # noqa: F811
     btn = view.theme_btn
     assert isinstance(btn, QToolButton) and len(view._swatches) == len(PALETTES)   # 1.4.2 (C205) : en colonnes
     assert btn.height() <= theme.px(48)                       # une ligne, plus une grille de 2 × 10
+    red_text = view._swatches["red"].text()
     view._swatches["red"].trigger()
     pump(demo, 0.3)
     assert demo.ctrl.settings.theme == "red" and theme.ACCENT.upper() == PALETTES["red"].upper()
-    assert demo.views["settings"].theme_btn.text() == view._swatches["red"].text()   # vue reconstruite (B23)
+    assert demo.views["settings"].theme_btn.text() == red_text              # vue reconstruite (B23)
 
 
 # ------------------------------------------------------------------ C10.2 : Soulseek (client simulé)

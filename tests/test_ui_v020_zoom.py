@@ -18,12 +18,13 @@ def test_zoom_is_live_and_window_size_does_not_change_it(demo):  # noqa: F811
     lib = demo.views["library"]
     demo.show_view("library")
     assert pump(demo, 4, lambda: lib.table.total == 10)
-    views_before = dict(demo.views)
     demo.ctrl.settings.zoom = 150
     demo.ctrl._emit("restyle")
     pump(demo, 0.3)
-    assert theme.zoom() == 1.5 and demo.views == views_before          # pas de reconstruction
-    assert lib.table.total == 10
+    # 1.5.0-rc.2 (C291) : le zoom passe par la reconstruction rapide (seule la vue affichée est refaite)
+    lib = demo.views["library"]
+    assert theme.zoom() == 1.5 and not demo.views.is_built("settings")
+    assert pump(demo, 4, lambda: lib.table.total == 10)
     demo.ctrl.settings.zoom = 100
     demo.ctrl._emit("restyle")
     # petite fenêtre : barre latérale en icônes, le zoom ne bouge pas

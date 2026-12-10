@@ -13,7 +13,7 @@ def test_after_download_analysis_is_on_by_default_and_migrated(tmp_path):
     old = tmp_path / "old.json"           # réglages d'une 1.3.0-rc.2 : ancienne case décochée
     old.write_text(json.dumps({"analyze_on_add": False, "settings_version": 1}), encoding="utf-8")
     s = Settings.load(old)
-    assert s.analyze_after_download_usb and s.analyze_after_download_local and s.settings_version == 2
+    assert s.analyze_after_download_usb and s.analyze_after_download_local and s.settings_version >= 2   # 1.5.0-rc.2 : migration 3 (C290)
     chosen = tmp_path / "chosen.json"     # choix fait après la migration : respecté
     chosen.write_text(json.dumps({"analyze_after_download_usb": False, "settings_version": 2}), encoding="utf-8")
     s = Settings.load(chosen)

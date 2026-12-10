@@ -544,8 +544,10 @@ def test_c205_colour_families_side_by_side(demo):  # noqa: F811
     box.adjustSize()
     box.layout().activate()
     lefts = [col.itemAt(0).widget().geometry().left() for col in view._family_cols]
-    assert lefts == sorted(lefts) and len(set(lefts)) == 3                 # trois colonnes, dans l'ordre
-    assert [col.count() - 2 for col in view._family_cols] == [len(v) for v in FAMILIES.values()]
+    assert lefts == sorted(lefts) and len(set(lefts)) == 4      # trois familles + couleurs des styles (rc.2)
+    from djsync.ui.palettes import STYLE_COLORS
+
+    assert [col.count() - 2 for col in view._family_cols] == [len(v) for v in FAMILIES.values()] + [len(STYLE_COLORS)]
     view._swatches["teal"].trigger()
     pump(demo, 0.3)
     assert demo.ctrl.settings.theme == "teal"

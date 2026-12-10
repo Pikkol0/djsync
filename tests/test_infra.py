@@ -64,7 +64,7 @@ def test_model_labels_follow_the_language():
 # --------------------------------------------------------------- settings
 def test_settings_defaults_are_v11():
     s = Settings()
-    assert (s.language, s.theme, s.zoom) == ("en", "violet", 100)                  # 1.5.0 (C267)
+    assert (s.language, s.theme, s.zoom) == ("en", "rekordbox_blue", 100)          # 1.5.0 (C267) ; rc.2 (C297) : bleu Rekordbox
 
 
 def test_settings_load_validates_and_roundtrips(tmp_path):
@@ -95,10 +95,10 @@ def test_palettes():
     pytest.importorskip("PySide6")
     from djsync.ui import theme
 
-    assert len(theme.PALETTES) == 48 and theme.DEFAULT_THEME == "violet"     # 1.4.0 (C50), 1.4.4 (C226), 1.5.0 (C267)
-    from djsync.ui.palettes import FAMILIES, MIN_CONTRAST, SURFACE
+    assert len(theme.PALETTES) == 50 and theme.DEFAULT_THEME == "violet"     # 1.4.0 (C50), 1.4.4 (C226), 1.5.0 (C267)
+    from djsync.ui.palettes import FAMILIES, MIN_CONTRAST, STYLE_COLORS, SURFACE
 
-    assert sorted(n for names in FAMILIES.values() for n in names) == sorted(theme.PALETTES)
+    assert sorted([n for names in FAMILIES.values() for n in names] + list(STYLE_COLORS)) == sorted(theme.PALETTES)
     assert all(theme.contrast(c, SURFACE) >= MIN_CONTRAST for c in theme.PALETTES.values())
     for name, accent in theme.PALETTES.items():
         assert i18n.en.STRINGS[f"theme.{name}"] and i18n.fr.STRINGS[f"theme.{name}"]   # nom traduit
@@ -119,7 +119,7 @@ def test_zoom_is_fixed_by_the_setting_only():
     try:
         assert theme.set_zoom(100) == 1.0 and theme.px(32) == 32
         theme.set_zoom(150)
-        assert theme.px(32) == 48 and theme.font_pt() == theme.BASE_PT * 1.5
+        assert theme.px(32) == 48 and theme.font_pt() == (theme.BASE_PT - (1.0 if theme.is_recoredbox() else 0.0)) * 1.5   # 1.5.0-rc.2 (C295)
         assert theme.set_zoom(999) == 2.0 and theme.set_zoom(10) == 0.8   # bornes 80-200 %
         assert not hasattr(theme, "update_auto")
     finally:
@@ -136,7 +136,7 @@ def test_settings_migration_enables_pdb_growth(tmp_path):
     path = tmp_path / "settings.json"
     path.write_text(json.dumps({"pdb_allow_growth": False, "language": "fr"}), encoding="utf-8")
     s = Settings.load(path)
-    assert s.pdb_allow_growth and s.settings_version == 2 and s.language == "fr"   # 1.3.0-rc.3 : migration 2 (C32)
+    assert s.pdb_allow_growth and s.settings_version == 3 and s.language == "fr"   # 1.3.0-rc.3 : migration 2 (C32) ; 1.5.0-rc.2 : 3 (C290)
     s.pdb_allow_growth = False
     s.save(path)
     assert Settings.load(path).pdb_allow_growth is False

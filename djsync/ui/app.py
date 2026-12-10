@@ -14,7 +14,7 @@ import shutil
 import sys
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-from PySide6.QtCore import QByteArray, QEvent, QObject, QRect, QSize, Qt, QTimer
+from PySide6.QtCore import QByteArray, QCoreApplication, QEvent, QObject, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication, QFrame, QLabel, QLineEdit, QMainWindow, QPlainTextEdit, QProgressBar, QPushButton, QStackedWidget, QWidget,
@@ -214,9 +214,11 @@ class DJSyncApp(QMainWindow):
         self.ctrl.on("download_update", lambda _j: self._badge())
         self.ctrl.on("library", self._library_changed)
         self.ctrl.on("ejected", self._ejected)                                  # 1.5.0 (C269)
-        self.ctrl.on("rebuild_ui", self.rebuild_ui)
-        self.ctrl.on("restyle", self.restyle)
-        self.ctrl.on("zoom", self.restyle)
+        # 1.5.0-rc.2 (C289) : demandés depuis un widget (clic sur une couleur…) : voile tout de suite, interface
+        # refaite juste après, hors du clic (l'ancienne interface peut alors être détruite avant la feuille de style)
+        self.ctrl.on("rebuild_ui", lambda: self._soon(self.rebuild_ui))
+        self.ctrl.on("restyle", lambda: self._soon(self.restyle))
+        self.ctrl.on("zoom", lambda *_a: self._soon(self.restyle))
         self.ctrl.on("tasks", self._analysis_changed)                           # 1.4.1 (C145)
         self.ctrl.on("open_grid", self.open_grid_editor)
         self.ctrl.on("open_uniformize", self.open_uniformize)
@@ -237,9 +239,7 @@ class DJSyncApp(QMainWindow):
         self._listener_mark = self.ctrl.listener_mark()
         self._build()
         QTimer.singleShot(0, self._name_buttons)                 # 1.4.3 (A2-20)
-        self._built_accent = theme.ACCENT          # 1.3.0-rc.4 (B23)
-        self._built_background = (theme.CURRENT_BACKGROUND, theme.CURRENT_BRIGHTNESS,
-                                  theme.CURRENT_STYLE)      # 1.4.3 (C53), C238, 1.5.0 (C267)
+        self._remember_built()
         self._bind_shortcuts()
         self._place_window(settings)
 
@@ -424,7 +424,7 @@ class DJSyncApp(QMainWindow):
         self._message_action(t("light.notice_settings"), lambda: self._open_settings_section("general"))
 
     # ------------------------------------------------------------------ construction
-    def _build(self) -> None:
+    def _build(self, lazy: bool = False) -> None:
         central = QWidget()
         outer = vbox(central, spacing=0)
         self._outer = outer                                  # 1.4.0-rc.4 (C155) : bandeau de mise à jour
@@ -455,13 +455,23 @@ class DJSyncApp(QMainWindow):
         self.toast_close = icon_button("close", self._hide_toast, t("toast.close"))
         tl.addWidget(self.toast_close)
         self.toast.hide()
-        self.views = {}
         self.grid_editor: Any = None
         self._grid_return: Any = None                     # nom d'onglet, ou page d'origine (B29)
-        for key, _label, _icon, cls in TABS:
-            view = cls(self.stack, self.ctrl, self.loader)
-            self.stack.addWidget(view)
-            self.views[key] = view
+        # 1.5.0-rc.2 (C289) : vues construites à la demande (toutes au démarrage, seulement la vue affichée
+        # après un changement d'apparence ; les autres à leur ouverture)
+        from .lazy_views import LazyViews
+
+        classes = {key: cls for key, _label, _icon, cls in TABS}
+        stack = self.stack
+
+        def make(key: str) -> View:
+            view = classes[key](stack, self.ctrl, self.loader)
+            stack.addWidget(view)
+            return view
+
+        self.views = LazyViews([key for key, *_rest in TABS], make)
+        if not lazy:
+            self.views.build_all()
         self.player_bar = PlayerBar(central, self.ctrl, self.loader)
         outer.addWidget(self.player_bar)
         self.setCentralWidget(central)
@@ -471,7 +481,7 @@ class DJSyncApp(QMainWindow):
 
     def _build_sidebar(self) -> QWidget:
         bar = panel(role="sidebar")
-        lay = vbox(bar, margins=theme.px(10), spacing=theme.px(3))
+        lay = vbox(bar, margins=theme.gap(10), spacing=theme.gap(3))           # 1.5.0-rc.2 (C295) : plus serré
         head = hbox(spacing=theme.px(10))
         head.setContentsMargins(theme.px(6), theme.px(6), 0, 0)
         self.logo = label()
@@ -504,7 +514,7 @@ class DJSyncApp(QMainWindow):
                 b = button(t(text_key), lambda k=key: self._nav_go(k), kind="nav")
             b.setCheckable(True)
             b.setIcon(qicon(icon_name, 18, theme.DIM))
-            b.setIconSize(QSize(theme.px(18), theme.px(18)))
+            b.setIconSize(QSize(theme.px(theme.nav_icon()), theme.px(theme.nav_icon())))
             b._icon_name = icon_name  # type: ignore[attr-defined]
             nav_lay.addWidget(b)
             self._nav[key] = b
@@ -574,17 +584,17 @@ class DJSyncApp(QMainWindow):
         self.feedback_btn = button(t("tab.feedback"), lambda: self.show_view("feedback"), kind="nav")
         self.feedback_btn.setCheckable(True)
         self.feedback_btn.setIcon(qicon("chat", 18, theme.DIM))
-        self.feedback_btn.setIconSize(QSize(theme.px(18), theme.px(18)))
+        self.feedback_btn.setIconSize(QSize(theme.px(theme.nav_icon()), theme.px(theme.nav_icon())))
         self.feedback_btn._icon_name = "chat"  # type: ignore[attr-defined]
         self.help_btn = button("", self.open_help, kind="nav")          # C182 : icône « ? » seule (largeur du volet)
         self.help_btn.setIcon(qicon("help", 18, theme.DIM))
-        self.help_btn.setIconSize(QSize(theme.px(18), theme.px(18)))
+        self.help_btn.setIconSize(QSize(theme.px(theme.nav_icon()), theme.px(theme.nav_icon())))
         self.help_btn.setToolTip(t("help.button") + " (F1)")
         lay.addSpacing(theme.px(4))
         # 1.2.0-rc.4 (B09) : la barre se replie seule quand la fenêtre est étroite ; ce bouton la
         # déplie ou la replie à la demande (choix retenu dans les réglages).
         self.fold_btn = button("", self._toggle_sidebar, kind="nav")
-        self.fold_btn.setIconSize(QSize(theme.px(18), theme.px(18)))
+        self.fold_btn.setIconSize(QSize(theme.px(theme.nav_icon()), theme.px(theme.nav_icon())))
         # 1.4.1 (C140, socle) : Aide et Réduire sur une ligne (l'une sous l'autre en volet replié, faute de largeur)
         from PySide6.QtWidgets import QBoxLayout
 
@@ -607,59 +617,167 @@ class DJSyncApp(QMainWindow):
         self._update_compact()
 
     def rebuild_ui(self) -> None:
-        """Reconstruit toute l'interface (changement de langue), sans redémarrer.
-        La clé, la file de téléchargements et la lecture en cours sont conservées (contrôleur)."""
+        """Reconstruit toute l'interface (changement de langue, de couleur, de style, de fond ou de zoom), sans
+        redémarrer. La clé, la file de téléchargements et la lecture en cours sont conservées (contrôleur).
+        1.5.0-rc.2 (C289, C291) : un voile « Application… » s'affiche d'abord ; l'ancienne interface n'est plus
+        redessinée (elle part) ; seule la vue affichée est reconstruite, les autres à leur première ouverture."""
         current = self._current or "home"
-        i18n.set_language(self.ctrl.settings.language)
-        theme.apply_style(getattr(self.ctrl.settings, "ui_style", theme.DEFAULT_STYLE))   # 1.5.0 (C267)
-        theme.apply_background(getattr(self.ctrl.settings, "background", "default"),
-                               getattr(self.ctrl.settings, "brightness", "dark"))
-        theme.apply_palette(self.ctrl.settings.theme)
-        theme.apply(self.qapp, self.ctrl.settings.zoom)
-        from .widgets import InfoDot, set_tooltips_enabled
+        self._veil(True)
+        try:
+            i18n.set_language(self.ctrl.settings.language)
+            theme.apply_style(getattr(self.ctrl.settings, "ui_style", theme.DEFAULT_STYLE))   # 1.5.0 (C267)
+            theme.apply_background(getattr(self.ctrl.settings, "background", "default"),
+                                   getattr(self.ctrl.settings, "brightness", "dark"))
+            theme.apply_palette(self.ctrl.settings.theme)
+            from .widgets import InfoDot, set_tooltips_enabled
 
-        InfoDot.close_any()
-        set_tooltips_enabled(getattr(self.ctrl.settings, "show_tooltips", True))   # 1.4.4 (C219) : réglages remis à zéro
-        self.ctrl.reset_listeners(self._listener_mark)
-        old = self.centralWidget()
-        self._nav = {}
-        self._build()
-        QTimer.singleShot(0, self._name_buttons)                 # 1.4.3 (A2-20)
+            InfoDot.close_any()
+            set_tooltips_enabled(getattr(self.ctrl.settings, "show_tooltips", True))   # 1.4.4 (C219)
+            self.ctrl.reset_listeners(self._listener_mark)
+            old = self.centralWidget()
+            if old is not None:
+                self.takeCentralWidget()
+                old.hide()
+                old.deleteLater()
+                # C289 : détruite tout de suite quand on n'est pas dans un clic de cette interface (Qt s'en charge
+                # sinon au retour dans la boucle) : la feuille de style ne repasse plus sur l'ancienne interface
+                QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+            self._apply_theme()
+            self._nav = {}
+            self._build(lazy=True)
+            QTimer.singleShot(0, self._name_buttons)                 # 1.4.3 (A2-20)
+            self._remember_built()
+            self.setWindowIcon(QIcon(logo_pixmap(64, theme.ACCENT)))
+            self.show_view(current)
+            self._drive_changed()
+            self._badge()
+            self._analysis_changed()
+        finally:
+            self._veil(False)
+
+    def _soon(self, fn: Callable[[], None]) -> None:
+        """1.5.0-rc.2 (C289) : une reconstruction demandée par un évènement part au prochain tour de boucle
+        (plusieurs demandes rapprochées n'en font qu'une) ; le voile s'affiche tout de suite."""
+        pending = getattr(self, "_soon_fns", None)
+        if pending is None:
+            pending = self._soon_fns = []
+        if fn == self.rebuild_ui and self.restyle in pending:
+            pending.remove(self.restyle)
+        if fn == self.restyle and self.rebuild_ui in pending:
+            return
+        if fn not in pending:
+            pending.append(fn)
+        if len(pending) == 1 and fn == pending[0]:
+            if fn == self.rebuild_ui or self._restyle_needs_rebuild():
+                self._veil(True)
+            QTimer.singleShot(0, self._run_soon)
+
+    def _run_soon(self) -> None:
+        fns, self._soon_fns = list(getattr(self, "_soon_fns", None) or []), []
+        try:
+            for fn in fns:
+                fn()
+        finally:
+            self._veil(False)
+
+    def _look_key(self) -> tuple:
+        s = self.ctrl.settings
+        return (getattr(s, "ui_style", ""), getattr(s, "background", ""), getattr(s, "brightness", ""), s.theme,
+                s.zoom, s.language)
+
+    def _restyle_needs_rebuild(self) -> bool:
+        return self._look_key() != getattr(self, "_built_key", None)
+
+    def _window_chrome(self) -> None:
+        """1.5.0-rc.2 (C299) : barre de titre native accordée au style (Windows 11)."""
+        from .glass import apply_window_chrome
+
+        apply_window_chrome(self, theme.CURRENT_STYLE, theme.luminance(theme.BG) < 0.5)
+
+    def _remember_built(self) -> None:
         self._built_accent = theme.ACCENT          # 1.3.0-rc.4 (B23)
         self._built_background = (theme.CURRENT_BACKGROUND, theme.CURRENT_BRIGHTNESS,
                                   theme.CURRENT_STYLE)      # 1.4.3 (C53), C238, 1.5.0 (C267)
-        if old is not None:
-            old.deleteLater()
-        self.show_view(current)
-        self._drive_changed()
-        self._badge()
-        self._analysis_changed()
+        self._built_zoom = self.ctrl.settings.zoom          # 1.5.0-rc.2 (C291)
+        self._built_key = self._look_key()
+        try:
+            self._window_chrome()
+        except Exception:  # noqa: BLE001
+            log.debug("window chrome", exc_info=True)
+
+    def _apply_theme(self) -> None:
+        """Feuille de style et police de l'application. 1.5.0-rc.2 (C289) : le filtre de la molette (zoom) est
+        retiré le temps que Qt repasse sur chaque widget (≈ 120 000 appels Python évités)."""
+        from . import zoom as _zoom
+
+        flt = getattr(_zoom._AppFilter, "_instance", None)
+        if flt is not None:
+            self.qapp.removeEventFilter(flt)
+        try:
+            theme.apply(self.qapp, self.ctrl.settings.zoom)
+        finally:
+            if flt is not None:
+                self.qapp.installEventFilter(flt)
+
+    def _veil(self, on: bool) -> None:
+        """1.5.0-rc.2 (C289) : voile « Application… » (logo et texte) pendant que l'interface se refait."""
+        veil = getattr(self, "_veil_w", None)
+        if not on:
+            if veil is not None:
+                try:
+                    veil.hide()
+                except RuntimeError:
+                    pass
+            return
+        if not self.isVisible():
+            return
+        if veil is None:
+            from PySide6.QtWidgets import QLabel
+
+            veil = self._veil_w = QFrame(self)
+            veil.setObjectName("busyVeil")
+            lay = vbox(veil, spacing=theme.px(10))
+            lay.addStretch(1)
+            veil._logo = QLabel()                              # type: ignore[attr-defined]
+            veil._logo.setAlignment(Qt.AlignCenter)            # type: ignore[attr-defined]
+            lay.addWidget(veil._logo)                          # type: ignore[attr-defined]
+            veil._text = QLabel()                              # type: ignore[attr-defined]
+            veil._text.setAlignment(Qt.AlignCenter)            # type: ignore[attr-defined]
+            lay.addWidget(veil._text)                          # type: ignore[attr-defined]
+            lay.addStretch(1)
+        veil.setStyleSheet(f"QFrame#busyVeil {{ background: {theme.BG}; }} "
+                           f"QLabel {{ background: transparent; color: {theme.DIM}; font-size: {theme.font_pt(1):.1f}pt; }}")
+        veil._logo.setPixmap(logo_pixmap(theme.px(48), theme.ACCENT))   # type: ignore[attr-defined]
+        veil._text.setText(t("app.applying"))                            # type: ignore[attr-defined]
+        veil.setGeometry(self.rect())
+        veil.show()
+        veil.raise_()
+        page = getattr(self, "_welcome_page", None)            # l'accueil reste devant (il se redessine seul)
+        if page is not None:
+            try:
+                page.raise_()
+            except RuntimeError:
+                pass
+        veil.repaint()
 
     def restyle(self) -> None:
-        """Couleur d'accent, zoom ou barre latérale changés : nouvelle feuille de style, sans
-        reconstruire les vues."""
+        """Couleur d'accent, style, fond, zoom ou barre latérale changés. 1.5.0-rc.2 (C291) : le zoom passe lui
+        aussi par la reconstruction rapide (vue affichée seulement) : repasser la feuille de style sur toutes les
+        vues prenait plus d'une seconde."""
         s = self.ctrl.settings
         theme.apply_style(getattr(s, "ui_style", theme.DEFAULT_STYLE))                  # 1.5.0 (C267)
         theme.apply_background(getattr(s, "background", "default"), getattr(s, "brightness", "dark"))
         theme.apply_palette(s.theme)
         now = (theme.CURRENT_BACKGROUND, theme.CURRENT_BRIGHTNESS, theme.CURRENT_STYLE)
         if theme.ACCENT != getattr(self, "_built_accent", theme.ACCENT) or \
-                now != getattr(self, "_built_background", now):
-            # 1.3.0-rc.4 (B23) : nouvelle couleur -> toutes les vues sont reconstruites, comme pour un
-            # changement de langue. Icônes, pastilles, formes d'onde, logo… sont dessinés à leur création
-            # dans la couleur du moment : les reprendre une à une en oubliait (Outils de l'Accueil).
-            self.setWindowIcon(QIcon(logo_pixmap(64, theme.ACCENT)))
+                now != getattr(self, "_built_background", now) or \
+                s.zoom != getattr(self, "_built_zoom", s.zoom):
+            # 1.3.0-rc.4 (B23) : nouvelle couleur -> les vues sont reconstruites, comme pour un changement de
+            # langue. Icônes, pastilles, formes d'onde, logo… sont dessinés à leur création dans la couleur du
+            # moment : les reprendre une à une en oubliait (Outils de l'Accueil).
             self.rebuild_ui()
             return
-        theme.apply(self.qapp, s.zoom)
-        self.setWindowIcon(QIcon(logo_pixmap(64, theme.ACCENT)))
-        self.logo.setPixmap(logo_pixmap(theme.px(24), theme.ACCENT))
-        for b in list(self._nav.values()) + [self.help_btn, self.feedback_btn]:
-            b.setIconSize(QSize(theme.px(18), theme.px(18)))
-        for view in self.views.values():
-            view.on_scale()
-        self.player_bar.on_scale()
-        self._compact = None
+        self._compact = None                                 # barre latérale seulement
         self._update_compact()
         if self._current:
             self.show_view(self._current)
@@ -1646,8 +1764,14 @@ class DJSyncApp(QMainWindow):
         QDesktopServices.openUrl(QUrl(url))
 
     def _local_offer(self, local: Any, host: str) -> None:
+        # 1.5.0-rc.2 (B142) : passe par la file des fenêtres de démarrage, donc après l'accueil
+        self.queue_startup("local_offer", lambda: self._show_local_offer(local, host))
+
+    def _show_local_offer(self, local: Any, host: str) -> None:
         from .dialogs import ConfirmDialog
 
+        if self.ctrl.library is not None:          # ouverte entre-temps (accueil, clé branchée) : plus de question
+            return
         ConfirmDialog(self, t("local.offer_title"), t("local.offer_msg", host=host), self.ctrl.connect_local,
                       confirm_text=t("local.offer_ok"), detail=t("local.offer_detail"))
 

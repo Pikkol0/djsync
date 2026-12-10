@@ -89,6 +89,7 @@ def test_b85_playlist_bar_never_squeezes_a_button(demo, width, zoom):  # noqa: F
     try:
         demo.ctrl.settings.zoom = zoom
         demo.restyle()
+        lib = demo.views["library"]                # 1.5.0-rc.2 (C291) : vue refaite au changement de zoom
         demo.resize(width, 800)
         demo.show_view("library")
         editable = next((p for p in lib.playlists if p.is_editable and not p.is_folder), None)
@@ -111,6 +112,7 @@ def test_b85_playlist_bar_never_squeezes_a_button(demo, width, zoom):  # noqa: F
     finally:
         demo.ctrl.settings.zoom = 100
         demo.restyle()
+        lib = demo.views["library"]
         lib._dirty = False
         lib._refresh_buttons()
 

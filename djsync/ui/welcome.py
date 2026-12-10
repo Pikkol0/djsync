@@ -2,13 +2,15 @@
 
 1.5.0 (C272) : en PLEINE PAGE (par-dessus toute la fenêtre, pas une fenêtre à part), une seule chose montrée à
 la fois, aperçu en direct (chaque choix est appliqué tout de suite et la page se redessine dans ses couleurs).
-1) Langue. 2) Parcours : « Rapide » (style reCOREdbox / Vibe, puis couleur d'accent) ou « Personnaliser » (une
-page par réglage : style, couleur, fond et luminosité, taille, qualité de téléchargement, forme d'onde,
-raccourci, infobulles, mode léger). 3) « C'est prêt » : visite guidée (case) et « Commencer ».
-Navigation : « Étape 3 sur 9 · encore 6 » (recalculé selon le parcours), Retour, « Passer cette page » (valeur
+1.5.0-rc.2 (C290, C294) : 1) Langue. 2) Parcours : « Rapide » (Apparence) ou « Personnaliser » (Apparence, taille,
+qualité de téléchargement, forme d'onde). « Apparence » : le style (miniatures des vrais écrans, C288), les thèmes
+prédéfinis, puis la personnalisation (couleur, fond, luminosité). 3) « Presque prêt » : raccourci, bulles d'aide,
+mode léger, visite guidée (case) et « Commencer ». Chaque choix ne change que son propre réglage.
+Navigation : « Étape 3 sur 7 · encore 4 » (recalculé selon le parcours), Retour, « Passer cette page » (valeur
 par défaut de la page, puis la suivante), « Tout passer » (valeurs par défaut pour toutes les pages restantes,
 pas de visite guidée : arrivée directe sur l'Accueil). Tout reste modifiable dans les Paramètres ; « revoir
-l'accueil » (Paramètres ▸ Aide) relance le parcours.
+l'accueil » (Paramètres ▸ Aide) relance le parcours. Anciens noms de pages (style, color, background, shortcut,
+help, light) : `go()` mène à la page qui les contient.
 
 Noms gardés pour la compatibilité (tests, appels) : `lang_buttons`, `theme_tiles`, `yt_buttons`, `more_toggle`,
 `more_box`, `yt_warn`, `mp3_warn`, `zoom_lbl`, `shortcut`, `tour_box`, `star_btn`, `skip_btn` (« Tout passer »),
@@ -33,9 +35,14 @@ MP3_KEYS = ("mp3_320", "mp3_256", "mp3_192", "mp3_128")
 QUALITY_OF = {"m4a": "original", "best": "yt_best", **{k: k for k in MP3_KEYS}}   # tuile → réglage
 
 REPO = "https://github.com/Pikkol0/djsync"
+ZOOM_APPLY_MS = 600                 # 1.5.0-rc.2 (C291) : taille appliquée à l'app après cette pause
 
-QUICK = ("style", "color")
-CUSTOM = ("style", "color", "background", "size", "quality", "waveform", "shortcut", "help", "light")
+# 1.5.0-rc.2 (C290, C294) : Style, Couleur et Fond réunis en « Apparence » ; Raccourci, Aide, Mode léger et
+# « C'est prêt » réunis en une page finale (« Presque prêt »)
+QUICK = ("appearance",)
+CUSTOM = ("appearance", "size", "quality", "waveform")
+ALIASES = {"style": "appearance", "color": "appearance", "background": "appearance",
+           "shortcut": "ready", "help": "ready", "light": "ready"}
 
 
 def system_language() -> str:
@@ -44,6 +51,13 @@ def system_language() -> str:
     except Exception:  # noqa: BLE001
         log.debug("Handled error in system_language", exc_info=True)  # 1.4.3 (A3-4)
         return "en"
+
+
+def _set_scroll(area: Any, value: int) -> None:
+    try:
+        area.verticalScrollBar().setValue(value)
+    except RuntimeError:
+        pass
 
 
 class _Follow(QObject):
@@ -112,7 +126,9 @@ class WelcomeDialog(QFrame):
 
     def go(self, key: str) -> None:
         self._remember()
+        key = ALIASES.get(key, key)
         self._key = key if key in self.keys() else self.keys()[0]
+        self._scroll_to = 0
         self._build()
 
     def next_page(self) -> None:
@@ -164,15 +180,12 @@ class WelcomeDialog(QFrame):
                 self._apply_language(code, rebuild=False)
         elif key == "path":
             self._path = "quick"
-        elif key == "style":
-            changed_look = s.ui_style != fresh.ui_style
-            s.ui_style = fresh.ui_style
-        elif key == "color":
-            changed_look = s.theme != fresh.theme
-            s.theme = fresh.theme
-        elif key == "background":
-            changed_look = (s.background, s.brightness) != (fresh.background, fresh.brightness)
-            s.background, s.brightness = fresh.background, fresh.brightness
+        elif key == "appearance":                            # 1.5.0-rc.2 (C290) : style, couleur, fond, luminosité
+            from .looks import reset
+
+            changed_look = (s.ui_style, s.theme, s.background, s.brightness) != \
+                (fresh.ui_style, fresh.theme, fresh.background, fresh.brightness)
+            reset(s, fresh.ui_style)
         elif key == "size":
             changed_look = s.zoom != fresh.zoom
             s.zoom = fresh.zoom
@@ -183,13 +196,10 @@ class WelcomeDialog(QFrame):
         elif key == "waveform":
             s.waveform_style = fresh.waveform_style
             self.ctrl._emit("waveform_style")
-        elif key == "shortcut":
+        elif key == "ready":                                 # 1.5.0-rc.2 (C294) : raccourci, aide, mode léger, visite
             self._shortcut_pref = None                       # pas de raccourci sans l'avoir choisi
-        elif key == "help":
             self._set_tooltips(fresh.show_tooltips)
-        elif key == "light":
             self._set_light(fresh.light_mode)
-        elif key == "ready":
             self._tour_pref = None
         s.save()
         if changed_look and restyle:
@@ -247,11 +257,12 @@ class WelcomeDialog(QFrame):
                     drop(item.layout())
 
         drop(self.outer)
-        for name in ("lang_buttons", "theme_tiles", "style_tiles", "yt_buttons", "color_buttons"):
+        for name in ("lang_buttons", "theme_tiles", "style_tiles", "yt_buttons", "color_buttons", "wave_buttons",
+                     "light_buttons"):
             setattr(self, name, {})
         for name in ("more_toggle", "more_box", "yt_warn", "mp3_warn", "zoom_lbl", "shortcut", "tour_box",
                      "tooltips_box", "light_menu", "wave_menu", "bg_menu", "brightness_menu", "start_btn",
-                     "validate_btn", "star_btn"):
+                     "validate_btn", "star_btn", "quality_table", "zoom_preview", "scroll", "more_colors", "colors_box"):
             setattr(self, name, None)
 
     def _build(self) -> None:
@@ -288,13 +299,14 @@ class WelcomeDialog(QFrame):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
+        self.scroll = scroll
         holder = QWidget()
         hl = hbox(holder, margins=theme.px(24))
         hl.addStretch(1)
         col = QWidget()
         col.setMaximumWidth(theme.px(680))
         col.setMinimumWidth(min(theme.px(420), max(theme.px(280), self.width() - theme.px(80))))
-        self.body = vbox(col, spacing=theme.px(12))
+        self.body = vbox(col, spacing=theme.px(8))           # 1.5.0-rc.2 : pages sans défilement
         hl.addWidget(col, 3)
         hl.addStretch(1)
         scroll.setWidget(holder)
@@ -329,6 +341,9 @@ class WelcomeDialog(QFrame):
         self.next_btn.setDefault(True)
         foot.addWidget(self.next_btn)
         self.outer.addWidget(foot_w)
+        back_to = getattr(self, "_scroll_to", 0)             # 1.5.0-rc.2 (C290) : la page longue reste où elle était
+        if back_to:
+            QTimer.singleShot(0, lambda v=back_to, sc=scroll: _set_scroll(sc, v))
 
     def _title(self, key: str, sub: str = "") -> None:
         self.body.addWidget(label(t(key), "title", wrap=True))
@@ -376,35 +391,64 @@ class WelcomeDialog(QFrame):
             self.body.addWidget(b)
             self.path_buttons[key] = b
 
-    def _page_style(self) -> None:
-        self._title("welcome.style_title", "welcome.style_sub")
-        from .views.settings_view import style_tiles
-        from .widgets import FlowLayout
+    def _section(self, key: str) -> None:
+        """Titre d'une partie de page (petites capitales)."""
+        self.body.addSpacing(theme.px(6))
+        self.body.addWidget(label(t(key).upper(), "section"))
 
-        flow = FlowLayout(spacing=theme.px(8))
-        self.style_tiles = style_tiles(flow, self._pick_style, self.ctrl.settings.ui_style)
-        for b in self.style_tiles.values():
-            b.setIconSize(QSize(int(theme.px(56) * 1.6), theme.px(56)))
-            from .views.settings_view import style_preview
-
-            b.setIcon(style_preview([k for k, v in self.style_tiles.items() if v is b][0], theme.px(56)))
-            b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
-        self.body.addLayout(flow)
-        self.body.addWidget(label(t("welcome.style_more"), "faint", wrap=True))
-
-    def _page_color(self) -> None:
-        self._title("welcome.color_title", "welcome.color_sub")
+    def _page_appearance(self) -> None:
+        """1.5.0-rc.2 (C290) : une seule page, sans défilement : 1) le style (chacun propose ses couleurs, C297),
+        2) les thèmes prédéfinis, 3) la personnalisation (couleur, fond, luminosité) ; « Toutes les couleurs » dans
+        un tiroir replié. Couleurs retenues par style (ui/looks.py)."""
+        self._title("welcome.appearance_title", "welcome.appearance_sub")
+        s = self.ctrl.settings
         from .logo import swatch_pixmap
-        from .palettes import FAMILIES, FEATURED, PALETTES
+        from .looks import look_of
+        from .palettes import FAMILIES, FEATURED, PALETTES, THEMES
+        from .previews import screen_preview, tint_icon
+        from .views.settings_view import theme_tiles
         from .widgets import FlowLayout
 
-        def swatch(name: str, size: int) -> QToolButton:
+        # 1) style : miniatures des vrais écrans, chacune avec les couleurs de son style (C288, C297)
+        self._section("welcome.part_style")
+        row = hbox(spacing=theme.px(10))
+        self.style_tiles = {}
+        w = theme.px(150)
+        for key in theme.STYLES:
+            b = QToolButton()
+            b.setCheckable(True)
+            b.setChecked(key == s.ui_style)
+            b.setProperty("kind", "tile")
+            b.setCursor(Qt.PointingHandCursor)
+            b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+            b.setIcon(screen_preview(key, 560, 330, out_width=w, look=look_of(s, key)))
+            b.setIconSize(QSize(w, int(w * 330 / 560)))
+            b.setText(t(f"style.{key}"))
+            b.setToolTip(t(f"style.{key}_tip"))
+            b.setAccessibleName(t(f"style.{key}"))
+            b.clicked.connect(lambda _c=False, k=key: self._pick_style(k))
+            row.addWidget(b, 1)
+            self.style_tiles[key] = b
+        self.body.addLayout(row)
+        self.body.addWidget(label(t(f"style.{s.ui_style}_tip"), "faint", wrap=True))
+        # 2) thèmes prédéfinis
+        self._section("welcome.part_themes")
+        tiles = FlowLayout(spacing=theme.px(6))
+        self.theme_tiles = theme_tiles(tiles, self._pick_theme, list(THEMES)[:6])
+        self.body.addLayout(tiles)
+        # 3) personnalisation : couleurs principales (avec leur nom), tiroir « Toutes les couleurs », fond, luminosité
+        self._section("welcome.part_custom")
+
+        def swatch(name: str, size: int, named: bool) -> QToolButton:
             b = QToolButton()
             b.setIcon(swatch_pixmap(theme.px(size), PALETTES[name]))
             b.setIconSize(QSize(theme.px(size), theme.px(size)))
             b.setAutoRaise(True)
             b.setCheckable(True)
             b.setChecked(name == theme.CURRENT_THEME)
+            if named:
+                b.setText(t(f"theme.{name}"))
+                b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
             b.setToolTip(t(f"theme.{name}"))
             b.setAccessibleName(t(f"theme.{name}"))
             b.setCursor(Qt.PointingHandCursor)
@@ -412,112 +456,150 @@ class WelcomeDialog(QFrame):
             self.color_buttons.setdefault(name, b)
             return b
 
-        flow = FlowLayout(spacing=theme.px(4))
-        for name in FEATURED:
-            flow.addWidget(swatch(name, 34))
+        flow = FlowLayout(spacing=theme.px(2))
+        style_color = theme.STYLE_LOOKS.get(s.ui_style, ("", "", ""))[2]
+        for name in ((style_color,) if style_color and style_color not in FEATURED else ()) + tuple(FEATURED):
+            flow.addWidget(swatch(name, 18, True))
         self.body.addLayout(flow)
-        self.body.addWidget(label(t(f"theme.{theme.CURRENT_THEME}"), "accent"))
-        self.body.addWidget(label(t("welcome.color_all").upper(), "section"))
+        self.more_colors = QToolButton()                   # tiroir replié : la page tient sans défiler
+        self.more_colors.setText(t("welcome.color_all"))
+        self.more_colors.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.more_colors.setAutoRaise(True)
+        self.more_colors.setCheckable(True)
+        self.more_colors.setCursor(Qt.PointingHandCursor)
+        self.colors_box = QWidget()
+        box = vbox(self.colors_box, spacing=theme.px(2))
         for fam in FAMILIES.values():
             f = FlowLayout(spacing=theme.px(2))
             for name in fam:
                 if name not in FEATURED:
-                    f.addWidget(swatch(name, 20))
-            self.body.addLayout(f)
-
-    def _page_background(self) -> None:
-        self._title("welcome.background_title", "welcome.background_sub")
-        from .palettes import THEMES
-        from .views.settings_view import theme_tiles
-        from .widgets import FlowLayout
-
-        self.body.addWidget(label(t("settings.themes"), "dim"))
-        tiles = FlowLayout(spacing=theme.px(6))
-        self.theme_tiles = theme_tiles(tiles, self._pick_theme, list(THEMES)[:6])
-        self.body.addLayout(tiles)
-        s = self.ctrl.settings
+                    f.addWidget(swatch(name, 18, False))
+            box.addLayout(f)
+        opened = bool(getattr(self, "_colors_open", False))
+        self.more_colors.setChecked(opened)
+        self.more_colors.setArrowType(Qt.DownArrow if opened else Qt.RightArrow)
+        self.colors_box.setVisible(opened)
+        self.more_colors.toggled.connect(self._fold_colors)
+        self.body.addWidget(self.more_colors)
+        self.body.addWidget(self.colors_box)
         self._bg_labels = {k: t(f"settings.background_{k}") for k in theme.TINTS}
         self.bg_menu = ShrinkCombo()
-        self.bg_menu.addItems(list(self._bg_labels.values()))
-        self.bg_menu.setCurrentText(self._bg_labels.get(s.background, self._bg_labels["default"]))
+        for k, text in self._bg_labels.items():
+            self.bg_menu.addItem(tint_icon(k, s.brightness), text)
+        self.bg_menu.setIconSize(QSize(theme.px(14), theme.px(14)))
+        self.bg_menu.setCurrentText(self._bg_labels.get(s.background, self._bg_labels["neutral"]))
         self.bg_menu.currentTextChanged.connect(self._pick_tint)
         self._bright_labels = {k: t(f"settings.brightness_{k}") for k in theme.BRIGHTNESSES}
         self.brightness_menu = ShrinkCombo()
-        self.brightness_menu.addItems(list(self._bright_labels.values()))
+        for k, text in self._bright_labels.items():
+            self.brightness_menu.addItem(tint_icon(s.background, k), text)
+        self.brightness_menu.setIconSize(QSize(theme.px(14), theme.px(14)))
         self.brightness_menu.setCurrentText(self._bright_labels.get(s.brightness, self._bright_labels["dark"]))
         self.brightness_menu.currentTextChanged.connect(self._pick_brightness)
-        for text, w in ((t("settings.background"), self.bg_menu), (t("settings.brightness"), self.brightness_menu)):
-            row = hbox(spacing=theme.px(8))
+        row = hbox(spacing=theme.px(8))
+        for text, wdg in ((t("settings.background"), self.bg_menu), (t("settings.brightness"), self.brightness_menu)):
             row.addWidget(label(text, "dim"))
-            row.addWidget(w)
-            row.addStretch(1)
-            self.body.addLayout(row)
+            row.addWidget(wdg)
+            row.addSpacing(theme.px(10))
+        row.addStretch(1)
+        self.body.addLayout(row)
+
+    def _fold_colors(self, shown: bool) -> None:
+        self._colors_open = bool(shown)
+        try:
+            self.more_colors.setArrowType(Qt.DownArrow if shown else Qt.RightArrow)
+            self.colors_box.setVisible(shown)
+        except RuntimeError:
+            pass
 
     def _page_size(self) -> None:
+        """1.5.0-rc.2 (C291) : un exemple d'interface qui suit la taille tout de suite ; l'application, elle, suit
+        une fois le choix arrêté (pas de gel à chaque clic)."""
         self._title("welcome.size_title", "welcome.size_sub")
         from .widgets import icon_button
 
         row = hbox(spacing=theme.px(8))
         row.addWidget(label(t("settings.zoom"), "dim"))
         row.addWidget(icon_button("minus", lambda: self._zoom(-1), t("settings.zoom_out")))
-        self.zoom_lbl = label(f"{self.ctrl.settings.zoom} %", "accent")
+        self.zoom_lbl = label(f"{self._zoom_target()} %", "accent")
         row.addWidget(self.zoom_lbl)
         row.addWidget(icon_button("plus", lambda: self._zoom(1), t("settings.zoom_in")))
         row.addStretch(1)
         self.body.addLayout(row)
-        self.body.addWidget(label(t("welcome.size_sample"), "", wrap=True))
+        from PySide6.QtWidgets import QLabel
+
+        self.zoom_preview = QLabel()
+        self.zoom_preview.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        self.body.addWidget(self.zoom_preview)
+        self._show_zoom_preview()
 
     def _page_quality(self) -> None:
         self._title("welcome.yt_title", "welcome.yt_sub")
         self._build_quality()
 
     def _page_waveform(self) -> None:
+        """1.5.0-rc.2 (C293) : chaque type avec un même extrait dessiné dans ce type."""
         self._title("welcome.wave_title", "settings.waveform_style_hint")
+        from PySide6.QtWidgets import QLabel
+
+        from .previews import wave_preview
+
         self.wave_buttons = {}
         for key in ("blue", "rgb", "3band"):
-            b = self._choice(t(f"settings.waveform_{key}"), key == self.ctrl.settings.waveform_style,
-                             lambda k=key: self._pick_wave(k), height=44)
+            b = button("", lambda k=key: self._pick_wave(k), kind="tile")
+            b.setCheckable(True)
+            b.setChecked(key == self.ctrl.settings.waveform_style)
+            b.setMinimumHeight(theme.px(64))
+            lay = hbox(b, margins=theme.px(10), spacing=theme.px(12))
+            name = label(t(f"settings.waveform_{key}"))
+            name.setAttribute(Qt.WA_TransparentForMouseEvents)
+            name.setMinimumWidth(theme.px(110))
+            lay.addWidget(name)
+            pic = QLabel()
+            pic.setAttribute(Qt.WA_TransparentForMouseEvents)
+            pic.setPixmap(wave_preview(key, theme.px(300), theme.px(40)))
+            lay.addWidget(pic, 1)
+            b.setAccessibleName(t(f"settings.waveform_{key}"))
             self.body.addWidget(b)
             self.wave_buttons[key] = b
 
-    def _page_shortcut(self) -> None:
-        self._title("welcome.shortcut_title")
+    def _page_ready(self) -> None:
+        """1.5.0-rc.2 (C294) : dernière page : raccourci, bulles d'aide, mode léger, visite guidée, Commencer."""
+        self._title("welcome.ready_title", "welcome.ready_sub")
         from ..core import shortcut
+        from ..core.machine import MODES, machine_info
 
+        self._section("welcome.shortcut_title")
         self.shortcut = WrapCheckBox(t("welcome.shortcut"))        # A2-3 : texte à la ligne, plus coupé
         self.shortcut.setEnabled(shortcut.target() is not None)
         self.shortcut.setChecked(shortcut.target() is not None if self._shortcut_pref is None
                                  else self._shortcut_pref)
         self.shortcut.toggled.connect(lambda v: setattr(self, "_shortcut_pref", v))
         self.body.addWidget(self.shortcut)
-
-    def _page_help(self) -> None:
-        self._title("welcome.help_title", "welcome.help_sub")
+        self._section("welcome.help_title")
         self.tooltips_box = WrapCheckBox(t("settings.show_tooltips"))
         self.tooltips_box.setChecked(bool(self.ctrl.settings.show_tooltips))
         self.tooltips_box.toggled.connect(self._set_tooltips)
         self.body.addWidget(self.tooltips_box)
         self.body.addWidget(label(t("welcome.help_more"), "faint", wrap=True))
-
-    def _page_light(self) -> None:
-        self._title("welcome.light_title", "settings.light_tip")
-        from ..core.machine import MODES, machine_info
-
-        self.light_buttons = {}
-        for m in MODES:
-            b = self._choice(t(f"settings.light_{m}"), m == self.ctrl.settings.light_mode,
-                             lambda k=m: self._set_light(k, rebuild=True), height=40)
-            self.body.addWidget(b)
-            self.light_buttons[m] = b
+        self._section("welcome.light_title")
+        self._light_labels = {m: t(f"settings.light_{m}") for m in MODES}
+        self.light_menu = ShrinkCombo()
+        self.light_menu.addItems(list(self._light_labels.values()))
+        self.light_menu.setCurrentText(self._light_labels.get(self.ctrl.settings.light_mode, self._light_labels["auto"]))
+        self.light_menu.currentTextChanged.connect(
+            lambda text: self._set_light(next((m for m, v in self._light_labels.items() if v == text), "auto")))
+        row = hbox(spacing=theme.px(8))
+        row.addWidget(self.light_menu)
+        row.addStretch(1)
+        self.body.addLayout(row)
         try:
-            self.body.addWidget(label(machine_info().describe_ui(), "faint", wrap=True))
+            self.body.addWidget(label(machine_info().describe_ui() + " · " + t("settings.light_tip"), "faint", wrap=True))
         except Exception:  # noqa: BLE001
             log.debug("machine_info", exc_info=True)
-
-    def _page_ready(self) -> None:
-        self._title("welcome.ready_title", "welcome.ready_sub")
         from . import tour
 
+        self._section("welcome.start_title")
         self.tour_box = None
         if tour.should_offer(self.ctrl.settings):
             self.tour_box = WrapCheckBox(t("welcome.tour"))
@@ -535,7 +617,7 @@ class WelcomeDialog(QFrame):
                                 ("best", t("welcome.yt_best"), t("welcome.yt_best_sub"))):
             b = button(f"{title}\n{sub}", lambda k=key: self._pick_yt(k), kind="tile")
             b.setCheckable(True)
-            b.setMinimumHeight(theme.px(64))
+            b.setMinimumHeight(theme.px(50))
             self.body.addWidget(b)
             self.yt_buttons[key] = b
         from .views.settings_view import QUALITY_KBPS
@@ -549,13 +631,17 @@ class WelcomeDialog(QFrame):
         self.more_toggle.setCursor(Qt.PointingHandCursor)
         self.body.addWidget(self.more_toggle)
         self.more_box = QWidget()
-        more_lay = vbox(self.more_box, spacing=theme.px(6))
-        for key in MP3_KEYS:
+        from PySide6.QtWidgets import QGridLayout
+
+        more_lay = QGridLayout(self.more_box)                # 1.5.0-rc.2 : 2 × 2, la page tient sans défiler
+        more_lay.setContentsMargins(0, 0, 0, 0)
+        more_lay.setSpacing(theme.px(6))
+        for i, key in enumerate(MP3_KEYS):
             per_min = t("settings.quality_per_min", mb=num(QUALITY_KBPS[key] * 60 / 8 / 1000, ".1f"))
             b = button(f"{t('settings.quality_' + key)}\n{per_min}", lambda k=key: self._pick_yt(k), kind="tile")
             b.setCheckable(True)
-            b.setMinimumHeight(theme.px(52))
-            more_lay.addWidget(b)
+            b.setMinimumHeight(theme.px(46))
+            more_lay.addWidget(b, i // 2, i % 2)
             self.yt_buttons[key] = b
         self.body.addWidget(self.more_box)
         self.more_toggle.toggled.connect(self._fold_more)
@@ -565,11 +651,17 @@ class WelcomeDialog(QFrame):
         self.mp3_warn = label(t("quality.mp3_warning"), "dim", wrap=True)
         self.mp3_warn.setStyleSheet(f"color: {theme.WARN};")
         self.body.addWidget(self.mp3_warn)
-        self.body.addWidget(label(t("welcome.yt_later"), "faint", wrap=True))
+        # 1.5.0-rc.2 : « modifiable plus tard » retiré (dit sur la page Apparence) : la page tient sans défiler
         current = self._yt or {v: k for k, v in QUALITY_OF.items()}.get(self.ctrl.settings.download_quality, "m4a")
-        self.more_toggle.setChecked(current in MP3_KEYS)
-        self._fold_more(current in MP3_KEYS)
+        self.more_toggle.setChecked(True)                    # 1.5.0-rc.2 (C292) : dépliées par défaut
+        self._fold_more(True)
         self._pick_yt(current)
+        # 1.5.0-rc.2 (C292) : le tableau des qualités réelles (le même que dans les Paramètres)
+        from .views.settings_view import quality_grid
+
+        self.body.addWidget(label(t("welcome.real_quality"), "section"))
+        self.quality_table = quality_grid(t("quality.real_rows"))
+        self.body.addWidget(self.quality_table)
 
     def _fold_more(self, shown: bool) -> None:
         if self.more_toggle is None:
@@ -593,8 +685,13 @@ class WelcomeDialog(QFrame):
 
     # ------------------------------------------------------------------ choix
     def _restyle(self) -> None:
-        """Choix d'apparence appliqué tout de suite : l'application et cette page se redessinent."""
+        """Choix d'apparence appliqué tout de suite : l'application et cette page se redessinent (1.5.0-rc.2, C290 :
+        à la même hauteur de défilement)."""
         self._remember()
+        try:
+            self._scroll_to = self.scroll.verticalScrollBar().value() if self.scroll is not None else 0
+        except RuntimeError:
+            self._scroll_to = 0
         self.ctrl._emit("restyle")
         self._build()
         self.fit_window()
@@ -633,9 +730,11 @@ class WelcomeDialog(QFrame):
         self._build()
 
     def _pick_style(self, key: str) -> None:
+        """1.5.0-rc.2 (C297) : le style propose ses couleurs (ou reprend celles qu'on y avait choisies)."""
+        from .looks import switch
+
         s = self.ctrl.settings
-        if s.ui_style != key:
-            s.ui_style = key
+        if switch(s, key):
             s.save()
         self._restyle()
 
@@ -670,16 +769,52 @@ class WelcomeDialog(QFrame):
             self.ctrl.settings.save()
             self._restyle()
 
+    def _zoom_target(self) -> int:
+        pending = getattr(self, "_zoom_pending", None)
+        return int(pending if pending is not None else self.ctrl.settings.zoom)
+
     def _zoom(self, delta: int) -> None:
+        """1.5.0-rc.2 (C291) : l'exemple suit chaque clic tout de suite ; l'application (et cette page) suivent
+        une fois le choix arrêté (0,6 s sans clic), en une fois."""
         from ..settings import ZOOM_STEP
         from .zoom import clamp
 
+        z = clamp(self._zoom_target() + delta * ZOOM_STEP)
+        if z == self._zoom_target():
+            return
+        self._zoom_pending = z
+        if self.zoom_lbl is not None:
+            self.zoom_lbl.setText(f"{z} %")
+        self._show_zoom_preview()
+        timer = getattr(self, "_zoom_timer", None)
+        if timer is None:
+            timer = self._zoom_timer = QTimer(self)
+            timer.setSingleShot(True)
+            timer.setInterval(ZOOM_APPLY_MS)
+            timer.timeout.connect(self._zoom_apply)
+        timer.start()
+
+    def _zoom_apply(self) -> None:
+        z = getattr(self, "_zoom_pending", None)
+        self._zoom_pending = None
+        if z is None or self._closed:
+            return
         s = self.ctrl.settings
-        z = clamp(s.zoom + delta * ZOOM_STEP)
         if z != s.zoom:
             s.zoom = z
             s.save()
             self._restyle()
+
+    def _show_zoom_preview(self) -> None:
+        if self.zoom_preview is None:
+            return
+        from .previews import screen_preview
+
+        try:
+            width = max(theme.px(320), min(theme.px(640), self.width() - theme.px(120)))
+            self.zoom_preview.setPixmap(screen_preview(None, width, int(width * 0.5), zoom_percent=self._zoom_target()))
+        except RuntimeError:
+            pass
 
     def _pick_wave(self, key: str) -> None:
         s = self.ctrl.settings
@@ -687,7 +822,8 @@ class WelcomeDialog(QFrame):
             s.waveform_style = key
             s.save()
             self.ctrl._emit("waveform_style")
-        self._build()
+        for k, b in self.wave_buttons.items():               # 1.5.0-rc.2 : sans redessiner la page
+            b.setChecked(k == key)
 
     def _set_tooltips(self, on: bool) -> None:
         from .widgets import set_tooltips_enabled
@@ -731,6 +867,9 @@ class WelcomeDialog(QFrame):
 
     def _finish(self, go_home: bool = False) -> None:
         s = self.ctrl.settings
+        if getattr(self, "_zoom_pending", None) is not None:   # 1.5.0-rc.2 (C291) : taille pas encore appliquée
+            s.zoom, self._zoom_pending = self._zoom_pending, None
+            self.ctrl._emit("restyle")
         s.welcome_done = True
         self._remember()
         from ..core import shortcut

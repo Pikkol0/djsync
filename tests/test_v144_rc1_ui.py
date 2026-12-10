@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import pytest
 
+from .qt_util import pump
 from .test_v122 import demo, usb  # noqa: F401  (fixtures)
 
 
@@ -118,7 +119,7 @@ def test_c226_palettes_backgrounds_and_themes(demo):  # noqa: F811
 
     from .qt_util import pump
 
-    assert all(len(v) == 16 for v in FAMILIES.values()) and len(PALETTES) == 48
+    assert all(len(v) == 16 for v in FAMILIES.values()) and len(PALETTES) == 50   # rc.2 : + bleus des styles
     for names in FAMILIES.values():                        # rangées par teinte, pas deux couleurs identiques
         assert len({PALETTES[n].upper() for n in names}) == 16
     assert {"navy", "brown", "fir", "prune"} <= set(theme.BACKGROUNDS)
@@ -131,7 +132,7 @@ def test_c226_palettes_backgrounds_and_themes(demo):  # noqa: F811
         assert t(key) != key
     demo.show_view("settings")
     view = demo.views["settings"]
-    assert set(view.theme_tiles) == set(THEMES) and len(view._featured) == 7
+    assert set(view.theme_tiles) == set(THEMES) and len(view._featured) == 8   # rc.2 : + couleur du style
     view.theme_tiles["night"].click()
     pump(demo, 0.3)
     s = demo.ctrl.settings
@@ -160,7 +161,7 @@ def test_c227_welcome_single_screen(demo, monkeypatch):  # noqa: F811
     w.go("size")
     assert w.zoom_lbl is not None
     w._zoom(1)
-    assert demo.ctrl.settings.zoom > z
+    assert pump(demo, 3, lambda: demo.ctrl.settings.zoom > z)      # 1.5.0-rc.2 (C291) : appliqué après une pause
     quality = demo.ctrl.settings.download_quality
     w._yt = None
     w.skip_btn.click()                                      # Tout passer : valeurs par défaut, rien d'autre
