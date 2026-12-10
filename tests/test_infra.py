@@ -119,7 +119,7 @@ def test_zoom_is_fixed_by_the_setting_only():
     try:
         assert theme.set_zoom(100) == 1.0 and theme.px(32) == 32
         theme.set_zoom(150)
-        assert theme.px(32) == 48 and theme.font_pt() == theme.BASE_PT * 1.5
+        assert theme.px(32) == 48 and theme.font_pt() == (theme.BASE_PT - (1.0 if theme.is_recoredbox() else 0.0)) * 1.5   # 1.5.0-rc.2 (C295)
         assert theme.set_zoom(999) == 2.0 and theme.set_zoom(10) == 0.8   # bornes 80-200 %
         assert not hasattr(theme, "update_auto")
     finally:
@@ -136,7 +136,7 @@ def test_settings_migration_enables_pdb_growth(tmp_path):
     path = tmp_path / "settings.json"
     path.write_text(json.dumps({"pdb_allow_growth": False, "language": "fr"}), encoding="utf-8")
     s = Settings.load(path)
-    assert s.pdb_allow_growth and s.settings_version == 2 and s.language == "fr"   # 1.3.0-rc.3 : migration 2 (C32)
+    assert s.pdb_allow_growth and s.settings_version == 3 and s.language == "fr"   # 1.3.0-rc.3 : migration 2 (C32) ; 1.5.0-rc.2 : 3 (C290)
     s.pdb_allow_growth = False
     s.save(path)
     assert Settings.load(path).pdb_allow_growth is False
