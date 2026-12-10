@@ -158,12 +158,15 @@ def style_tiles(layout: Any, on_pick: Any, current: str = "") -> Dict[str, Any]:
     """1.5.0 (C267) : une tuile par style (reCOREdbox, Vibe) ; la tuile du style en cours est cochée."""
     out = {}
     current = current or theme.CURRENT_STYLE
+    from ..previews import screen_preview
+
     for key in theme.STYLES:
         b = QToolButton()
-        b.setIcon(style_preview(key, theme.px(26)))
-        b.setIconSize(QSize(int(theme.px(26) * 1.6), theme.px(26)))
+        w = theme.px(150)                                   # 1.5.0-rc.2 (C288) : miniature des vrais écrans
+        b.setIcon(screen_preview(key, 560, 330, out_width=w))
+        b.setIconSize(QSize(w, int(w * 330 / 560)))
         b.setText(t(f"style.{key}"))
-        b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
         b.setCheckable(True)
         b.setChecked(key == current)
         b.setProperty("kind", "tile")
@@ -229,7 +232,7 @@ class SettingsView(View):
         self.sections.setIconSize(QSize(theme.px(16), theme.px(16)))
         self.sections.setSpacing(theme.px(2))
         self._sections_css = (f"#settingsSections::item {{ padding: {theme.px(7)}px {theme.px(6)}px; "
-                              f"border-radius: {theme.px(6)}px; }}")
+                              f"border-radius: {0 if theme.is_recoredbox() else theme.px(6)}px; }}")   # C295
         self.sections.setStyleSheet(self._sections_css)
         for key, icon in SECTIONS:
             item = QListWidgetItem(qicon(icon, 16, theme.FAINT if key == "advanced" else theme.ACCENT),
@@ -416,6 +419,7 @@ class SettingsView(View):
         tiles = FlowLayout(spacing=theme.px(6))
         self.theme_tiles = theme_tiles(tiles, self._apply_theme_preset)
         self._row(card, t("settings.themes"), tiles, grow=True)
+        card.addWidget(label(t("settings.part_custom").upper(), "section"))      # 1.5.0-rc.2 (C290)
         # 1.4.4 (C226) : 7 couleurs à portée de clic ; la pastille de la couleur actuelle ouvre « Toutes… »
         self._featured = {}
         colors = FlowLayout(spacing=theme.px(2))           # à la ligne si la fenêtre est étroite (A2-1)
@@ -423,6 +427,8 @@ class SettingsView(View):
             b = QToolButton()
             b.setIcon(swatch_pixmap(theme.px(20), PALETTES[name]))
             b.setIconSize(QSize(theme.px(20), theme.px(20)))
+            b.setText(t(f"theme.{name}"))                    # 1.5.0-rc.2 (C290) : le nom à côté de la couleur
+            b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
             b.setAutoRaise(True)
             b.setCheckable(True)
             b.setChecked(name == theme.CURRENT_THEME)
@@ -449,16 +455,22 @@ class SettingsView(View):
         self._row(card, t("settings.theme"), colors, grow=True)
         self.theme_name = label(t(f"theme.{theme.CURRENT_THEME}"), "dim")
         self.theme_name.hide()
+        from ..previews import tint_icon
+
         self._bg_labels = {k: t(f"settings.background_{k}") for k in theme.TINTS}     # 1.4.3 (C53) : fond
         self.bg_menu = ShrinkCombo()
-        self.bg_menu.addItems(list(self._bg_labels.values()))
-        self.bg_menu.setCurrentText(self._bg_labels.get(getattr(s, "background", "default"), self._bg_labels["default"]))
+        for k, text in self._bg_labels.items():          # 1.5.0-rc.2 (C290) : pastille du fond à côté du nom
+            self.bg_menu.addItem(tint_icon(k, getattr(s, "brightness", "dark")), text)
+        self.bg_menu.setIconSize(QSize(theme.px(14), theme.px(14)))
+        self.bg_menu.setCurrentText(self._bg_labels.get(getattr(s, "background", "neutral"), self._bg_labels["neutral"]))
         self.bg_menu.currentTextChanged.connect(self._background_changed)
         self._row(card, t("settings.background"), self.bg_menu)
         # 1.4.4 (C238) : luminosité à part (Sombre, OLED noir pur, Clair), pour toutes les teintes
         self._light_labels = {k: t(f"settings.brightness_{k}") for k in theme.BRIGHTNESSES}
         self.light_menu = ShrinkCombo()
-        self.light_menu.addItems(list(self._light_labels.values()))
+        for k, text in self._light_labels.items():
+            self.light_menu.addItem(tint_icon(getattr(s, "background", "neutral"), k), text)
+        self.light_menu.setIconSize(QSize(theme.px(14), theme.px(14)))
         self.light_menu.setCurrentText(self._light_labels.get(getattr(s, "brightness", "dark"),
                                                               self._light_labels["dark"]))
         self.light_menu.currentTextChanged.connect(self._brightness_changed)
@@ -586,8 +598,13 @@ class SettingsView(View):
 
         card = self._card(t("settings.card_display"), "wave", key="display")
         self.wave_style = ShrinkCombo()                                             # 1.4.1 (C77)
-        for key in ("blue", "rgb", "3band"):
-            self.wave_style.addItem(t(f"settings.waveform_{key}"), key)
+        from PySide6.QtGui import QIcon
+
+        from ..previews import wave_preview
+
+        for key in ("blue", "rgb", "3band"):                # 1.5.0-rc.2 (C293) : un extrait dans chaque type
+            self.wave_style.addItem(QIcon(wave_preview(key, theme.px(64), theme.px(14))), t(f"settings.waveform_{key}"), key)
+        self.wave_style.setIconSize(QSize(theme.px(64), theme.px(14)))
         self.wave_style.setCurrentIndex(max(0, self.wave_style.findData(s.waveform_style)))
         self._row(card, t("settings.waveform_style"), self.wave_style, info=t("settings.waveform_style_hint"))
         self._notation_labels = {k: t(f"settings.notation_{k}") for k in KEY_NOTATIONS}

@@ -134,14 +134,22 @@ def _qcolor(hexa: str) -> QColor:
     return c
 
 
-def _cell_colors() -> Tuple[QColor, QColor, QColor]:
-    """(survol, sélection, ligne alternée) du thème courant."""
-    key = (theme.SURFACE, theme.TEXT, theme.SELECT, theme.BG)
+def _cell_colors() -> Tuple[QColor, QColor, QColor, Any]:
+    """(survol, sélection, ligne alternée, trait de colonne ou None) du thème courant. 1.5.0-rc.2 (C295) :
+    reCOREdbox, lignes alternées un peu plus claires et un trait fin entre les colonnes (comme Rekordbox)."""
+    rec = theme.is_recoredbox()
+    key = (theme.SURFACE, theme.TEXT, theme.SELECT, theme.BG, rec)
     c = _CELL_COLORS.get(key)
     if c is None:
         _CELL_COLORS.clear()
-        c = _CELL_COLORS[key] = (QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.045)), QColor(theme.SELECT),
-                                 QColor(theme.mix(theme.SURFACE, theme.BG, 0.35)))
+        if rec:
+            rc = theme.rec_colors()
+            c = (QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.06)), QColor(theme.SELECT), QColor(rc["alt"]),
+                 QColor(rc["grid"]))
+        else:
+            c = (QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.045)), QColor(theme.SELECT),
+                 QColor(theme.mix(theme.SURFACE, theme.BG, 0.35)), None)
+        _CELL_COLORS[key] = c
     return c
 
 
@@ -151,7 +159,7 @@ def cell_option(painter: QPainter, option: Any, index: QModelIndex) -> Any:
     global _STATE_OFF
     if _STATE_OFF is None:
         _STATE_OFF = ~(QStyle.State_Selected | QStyle.State_MouseOver | QStyle.State_HasFocus)
-    hover_c, sel_c, alt_c = _cell_colors()
+    hover_c, sel_c, alt_c, grid_c = _cell_colors()
     st = option.state
     r = option.rect
     if st & QStyle.State_Selected:
@@ -164,6 +172,8 @@ def cell_option(painter: QPainter, option: Any, index: QModelIndex) -> Any:
             painter.fillRect(r, bg)
         elif option.features & QStyleOptionViewItem.Alternate:
             painter.fillRect(r, alt_c)
+    if grid_c is not None:                                   # 1.5.0-rc.2 (C295) : trait de colonne
+        painter.fillRect(r.right(), r.top(), 1, r.height(), grid_c)
     opt = QStyleOptionViewItem(option)
     opt.state = st & _STATE_OFF
     opt.features = opt.features & ~QStyleOptionViewItem.Alternate
@@ -508,13 +518,18 @@ class _KeyDelegate(_CellMixin, QStyledItemDelegate):
         box = QRectF(r.center().x() - w / 2 + 0.5, r.center().y() - h / 2 + 0.5, w, h)
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
+        f = opt.font
+        f.setBold(True)
+        painter.setFont(f)
+        if theme.is_recoredbox():                  # 1.5.0-rc.2 (C295) : texte coloré, comme la colonne Key de Rekordbox
+            painter.setPen(QColor(color))
+            painter.drawText(box, Qt.AlignCenter, code)
+            painter.restore()
+            return
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(color))
         painter.drawRoundedRect(box, h / 2, h / 2)
         painter.setPen(QColor(theme.on_color(color)))
-        f = opt.font
-        f.setBold(True)
-        painter.setFont(f)
         painter.drawText(box, Qt.AlignCenter, code)
         painter.restore()
 
@@ -656,7 +671,7 @@ class TrackTable(QTableView):
     def apply_metrics(self) -> None:
         """Hauteur de ligne et largeurs au zoom courant (appelé aussi après un changement de zoom)."""
         h = self.fontMetrics().height()
-        row_h = int(h * 2.0)
+        row_h = int(h * (1.45 if theme.is_recoredbox() else 2.0))      # 1.5.0-rc.2 (C295) : table dense (Rekordbox)
         if self.show_covers:
             row_h = max(row_h, theme.px(self.COVER_PX) + theme.px(8))
         self.verticalHeader().setDefaultSectionSize(row_h)

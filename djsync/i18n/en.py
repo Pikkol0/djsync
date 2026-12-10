@@ -917,9 +917,9 @@ STRINGS = {
     "settings.section_privacy": "Feedback and privacy",
     "settings.section_djsync": "DJSync",
     "settings.language": "Language",
-    "settings.theme": "Theme and logo colour",
+    "settings.theme": "Accent colour",  # 1.5.0-rc.2
     "settings.background": "Background",          # 1.4.3 (C53)
-    "settings.background_default": "Neutral (default)",
+    "settings.background_default": "Near black",  # 1.5.0-rc.2 (C290) : the default is now "Neutral grey"
     "settings.background_high_contrast": "High contrast",
     "settings.background_bright": "Bright",
     "settings.background_oled": "OLED (pure black)",
@@ -2642,8 +2642,8 @@ STRINGS = {
     "settings.style_tip": "reCOREdbox: neutral greys and a dense table, close to what DJs already know. Vibe: the previous look (near-black background, rounded corners). Colour and background stay yours in both.",  # 1.5.0
     "style.recoredbox": "reCOREdbox",  # 1.5.0
     "style.vibe": "Vibe",  # 1.5.0
-    "style.recoredbox_tip": "Neutral greys, dense table, full selection",  # 1.5.0
-    "style.vibe_tip": "Near-black background, rounded corners (previous look)",  # 1.5.0
+    "style.recoredbox_tip": "Like Rekordbox: square, dense tables, compact sidebar",  # 1.5.0 1.5.0-rc.2 (C295)
+    "style.vibe_tip": "Rounded and airy (the previous look)",  # 1.5.0 1.5.0-rc.2 (C295)
     "welcome.progress": "Step {i} of {n} · {left} to go",  # 1.5.0
     "welcome.back": "Back",  # 1.5.0
     "welcome.skip_page": "Skip this page",  # 1.5.0
@@ -2673,7 +2673,20 @@ STRINGS = {
     "welcome.help_sub": "Tooltips explain each button when you hover it.",  # 1.5.0
     "welcome.help_more": "The ⓘ marks always stay available. More in Settings ▸ Accessibility.",  # 1.5.0
     "welcome.light_title": "Light mode",  # 1.5.0
-    "welcome.ready_title": "You're ready",  # 1.5.0
+    "welcome.ready_title": "Almost ready",  # 1.5.0 ; 1.5.0-rc.2 (C294)
     "welcome.ready_sub": "Plug in your USB drive or open your computer's library, then search for your first tracks.",  # 1.5.0
     "welcome.again": "Settings ▸ Accessibility ▸ \"Show the welcome again\" restarts these pages.",  # 1.5.0
+    "app.applying": "Applying…",  # 1.5.0-rc.2
+    "settings.background_neutral": "Neutral grey (default)",  # 1.5.0-rc.2
+    "preview.analyse": "Analyse",  # 1.5.0-rc.2
+    "welcome.appearance_title": "Appearance",  # 1.5.0-rc.2
+    "welcome.appearance_sub": "The whole app changes as you choose. Everything stays editable in Settings.",  # 1.5.0-rc.2
+    "welcome.part_style": "1. Style",  # 1.5.0-rc.2
+    "welcome.part_themes": "2. Ready-made themes",  # 1.5.0-rc.2
+    "welcome.part_custom": "3. Customise",  # 1.5.0-rc.2
+    "welcome.themes_hint": "A theme sets the colour, background and brightness at once; you can fine-tune them below.",  # 1.5.0-rc.2
+    "welcome.color_current": "Colour: {name}",  # 1.5.0-rc.2
+    "welcome.real_quality": "What you really get",  # 1.5.0-rc.2
+    "welcome.start_title": "Get started",  # 1.5.0-rc.2
+    "settings.part_custom": "Customise",  # 1.5.0-rc.2
 }

@@ -3,6 +3,7 @@
     python tools/export_logos.py            -> docs/logos/djsync.png (512 px ; 1.5.0, C267 : un seul logo, violet fixe)
                                                + packaging/djsync.ico (icône de l'exe)
                                                + packaging/splash.png (écran de démarrage de l'exe)
+                                               + packaging/djsync_icon.png (1024 px : app Mac, Linux ; 1.5.0-rc.2, B141)
 """
 from __future__ import annotations
 
@@ -58,6 +59,7 @@ def main() -> int:
     logo_image(256).save(
         ROOT / "packaging" / "djsync.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     make_splash(ROOT / "packaging" / "splash.png", PALETTES[DEFAULT_THEME])
+    logo_image(1024).save(ROOT / "packaging" / "djsync_icon.png")      # 1.5.0-rc.2 (B141) : oublié en C267
     print(f"logo -> {out / 'djsync.png'}; icon -> packaging/djsync.ico; splash -> packaging/splash.png")
     return 0
 

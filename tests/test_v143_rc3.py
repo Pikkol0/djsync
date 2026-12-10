@@ -283,16 +283,18 @@ def test_c53_background_setting_rebuilds_the_window(import_demo):
     try:
         w.ctrl.settings.background = "bright"
         w.ctrl._emit("restyle")
+        __import__("tests.qt_util", fromlist=["pump"]).pump(w, 2, lambda: theme.CURRENT_BRIGHTNESS == "light")          # 1.5.0-rc.2 (C289) : au tour suivant
         # 1.4.4 (C238) : l'ancien fond « bright » devient la luminosité Claire de la teinte neutre
         assert theme.CURRENT_BACKGROUND == "default" and theme.CURRENT_BRIGHTNESS == "light"
         assert w._built_background[:2] == ("default", "light") and not w.errors   # 1.5.0 : + style
         w.show_view("settings")
         page = w.views["settings"]
-        assert page.bg_menu.count() == len(theme.TINTS) == 16             # 1.4.4 (C238) : 16 teintes
+        assert page.bg_menu.count() == len(theme.TINTS) == 17   # 1.4.4 (C238) : 16 teintes ; 1.5.0-rc.2 (C290) : + Gris neutre
         assert page.light_menu.count() == 3
     finally:
         w.ctrl.settings.background, w.ctrl.settings.brightness = "default", "dark"
         w.ctrl._emit("restyle")
+    __import__("tests.qt_util", fromlist=["pump"]).pump(w, 2, lambda: theme.CURRENT_BRIGHTNESS == "dark")
     assert theme.CURRENT_BACKGROUND == "default" and theme.CURRENT_BRIGHTNESS == "dark"
 
 

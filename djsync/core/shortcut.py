@@ -65,6 +65,7 @@ def create(dest: Optional[Path] = None, exe: Optional[Path] = None, icon: Option
     dest = dest or location(platform)
     dest.parent.mkdir(parents=True, exist_ok=True)
     if platform == "win32":
+        remove(dest, platform)                             # 1.5.0-rc.2 (B141) : refait à neuf (icône relue)
         script = (f"$s=(New-Object -ComObject WScript.Shell).CreateShortcut({_ps_quote(str(dest))});"
                   f"$s.TargetPath={_ps_quote(str(exe))};$s.WorkingDirectory={_ps_quote(str(exe.parent))};"
                   f"$s.IconLocation={_ps_quote(str(exe) + ',0')};$s.Description='DJSync';$s.Save()")
@@ -105,6 +106,27 @@ def remove(dest: Optional[Path] = None, platform: str = sys.platform) -> bool:
     except OSError as exc:
         log.info("Shortcut not removed (%s): %s", dest, exc)
     return False
+
+
+def refresh_icons(paths: tuple = (), platform: str = sys.platform) -> bool:
+    """1.5.0-rc.2 (B141) : après une mise à jour, Windows garde l'ancienne icône d'un exécutable remplacé au même
+    chemin (cache de l'Explorateur : bureau, barre des tâches, menu Démarrer). On lui signale les fichiers changés,
+    puis un changement d'associations, ce qui lui fait relire les icônes. Rien à faire ailleurs."""
+    if platform != "win32":
+        return False
+    try:
+        import ctypes
+
+        shell32 = ctypes.windll.shell32                    # type: ignore[attr-defined]
+        SHCNE_UPDATEITEM, SHCNE_ASSOCCHANGED, SHCNF_PATHW, SHCNF_IDLIST = 0x2000, 0x08000000, 0x0005, 0x0000
+        for path in paths:
+            if path:
+                shell32.SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW, ctypes.c_wchar_p(str(path)), None)
+        shell32.SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None)
+        return True
+    except Exception as exc:  # noqa: BLE001 - simple confort visuel
+        log.info("Icons not refreshed: %s", exc)
+        return False
 
 
 def exists(platform: str = sys.platform) -> bool:

@@ -283,8 +283,9 @@ def test_c217_no_transfer_button_on_the_cards(demo):  # noqa: F811
 
     home = demo.views["home"]
     demo.show_view("home")
-    assert "transfer" not in home.actions                     # 1.5.0 (C275) : tuile retirée (Bibliothèque, volet)
-    assert not home.findChildren(QPushButton, "transfer_sync")
+    # 1.5.0-rc.2 (C296) : la grande tuile revient à côté du Mode live, jamais sur les cartes des bibliothèques
+    assert not home.cards.findChildren(QPushButton, "transfer_sync")
+    assert not any(b is home.transfer_card for b in home.cards.findChildren(QPushButton))
 
 
 def test_c224_texts():

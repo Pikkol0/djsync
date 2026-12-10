@@ -915,9 +915,9 @@ STRINGS = {
     "settings.section_privacy": "Retours et confidentialité",
     "settings.section_djsync": "DJSync",
     "settings.language": "Langue",
-    "settings.theme": "Couleur du thème et du logo",
+    "settings.theme": "Couleur d'accent",  # 1.5.0-rc.2
     "settings.background": "Fond",          # 1.4.3 (C53)
-    "settings.background_default": "Neutre (par défaut)",
+    "settings.background_default": "Presque noir",  # 1.5.0-rc.2 (C290) : le défaut devient « Gris neutre »
     "settings.background_high_contrast": "Haut contraste",
     "settings.background_bright": "Lumineux",
     "settings.background_oled": "OLED (noir pur)",
@@ -2642,8 +2642,8 @@ STRINGS = {
     "settings.style_tip": "reCOREdbox : gris neutres et table dense, proches de ce que les DJ connaissent. Vibe : le style d'avant (fond presque noir, coins arrondis). La couleur et le fond restent les vôtres dans les deux.",  # 1.5.0
     "style.recoredbox": "reCOREdbox",  # 1.5.0
     "style.vibe": "Vibe",  # 1.5.0
-    "style.recoredbox_tip": "Gris neutres, table dense, sélection pleine",  # 1.5.0
-    "style.vibe_tip": "Fond presque noir, coins arrondis (style d'avant)",  # 1.5.0
+    "style.recoredbox_tip": "Façon Rekordbox : angles droits, tables denses, volet compact",  # 1.5.0 1.5.0-rc.2 (C295)
+    "style.vibe_tip": "Arrondi et aéré (le style d'avant)",  # 1.5.0 1.5.0-rc.2 (C295)
     "welcome.progress": "Étape {i} sur {n} · encore {left}",  # 1.5.0
     "welcome.back": "Retour",  # 1.5.0
     "welcome.skip_page": "Passer cette page",  # 1.5.0
@@ -2673,7 +2673,20 @@ STRINGS = {
     "welcome.help_sub": "Les infobulles expliquent chaque bouton au survol.",  # 1.5.0
     "welcome.help_more": "Les ⓘ restent toujours disponibles. Plus de réglages dans Paramètres ▸ Accessibilité.",  # 1.5.0
     "welcome.light_title": "Mode léger",  # 1.5.0
-    "welcome.ready_title": "C'est prêt",  # 1.5.0
+    "welcome.ready_title": "Presque prêt",  # 1.5.0 ; 1.5.0-rc.2 (C294)
     "welcome.ready_sub": "Branchez votre clé USB ou ouvrez la bibliothèque de l'ordinateur, puis cherchez vos premiers sons.",  # 1.5.0
     "welcome.again": "Paramètres ▸ Accessibilité ▸ « Revoir l'accueil » relance ces pages.",  # 1.5.0
+    "app.applying": "Application…",  # 1.5.0-rc.2
+    "settings.background_neutral": "Gris neutre (par défaut)",  # 1.5.0-rc.2
+    "preview.analyse": "Analyser",  # 1.5.0-rc.2
+    "welcome.appearance_title": "Apparence",  # 1.5.0-rc.2
+    "welcome.appearance_sub": "Toute l'application change à chaque choix. Tout reste modifiable dans les Paramètres.",  # 1.5.0-rc.2
+    "welcome.part_style": "1. Style",  # 1.5.0-rc.2
+    "welcome.part_themes": "2. Thèmes prédéfinis",  # 1.5.0-rc.2
+    "welcome.part_custom": "3. Personnalisation",  # 1.5.0-rc.2
+    "welcome.themes_hint": "Un thème règle d'un coup la couleur, le fond et la luminosité ; vous pouvez les retoucher dessous.",  # 1.5.0-rc.2
+    "welcome.color_current": "Couleur : {name}",  # 1.5.0-rc.2
+    "welcome.real_quality": "Ce que vous obtenez vraiment",  # 1.5.0-rc.2
+    "welcome.start_title": "Pour commencer",  # 1.5.0-rc.2
+    "settings.part_custom": "Personnalisation",  # 1.5.0-rc.2
 }

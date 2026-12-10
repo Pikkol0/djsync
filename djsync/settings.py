@@ -70,7 +70,7 @@ class Settings:
     # ---- V1.1
     language: str = DEFAULT_LANGUAGE   # "en" (défaut) | "fr"
     theme: str = DEFAULT_THEME         # identifiant de palette (voir ui/theme.PALETTES)
-    background: str = "default"        # 1.4.3 (C53) ; 1.4.4 (C238) : teinte du fond (ui/theme.TINTS)
+    background: str = "neutral"        # 1.4.3 (C53) ; 1.4.4 (C238) : teinte du fond (ui/theme.TINTS) ; 1.5.0-rc.2 (C290) : gris neutre
     brightness: str = "dark"           # 1.4.4 (C238) : dark | oled | light (séparé de la teinte)
     write_tags: bool = False           # 1.4.3 (S05) : BPM et tonalité écrits dans les fichiers après l'analyse
     energy_comment: bool = False       # 1.4.4 (C108) : énergie (« E7 ») devant le commentaire du son
@@ -196,6 +196,7 @@ class Settings:
     playlists_width: int = 0           # C278 : largeur choisie du panneau des playlists (0 : par défaut)
     playlists_folded: bool = False     # C278 : panneau des playlists replié
     ui_style: str = "recoredbox"       # C267 : recoredbox (gris neutres, dense) | vibe (style d'avant)
+    icons_version: str = ""            # 1.5.0-rc.2 (B141) : version pour laquelle les icônes du système ont été rafraîchies
 
     @classmethod
     def path(cls) -> Path:
@@ -266,6 +267,10 @@ class Settings:
         if self.settings_version < 2:      # 1.3.0-rc.3 (C32) : analyse après téléchargement activée pour tous
             self.analyze_after_download_usb = self.analyze_after_download_local = True
             self.settings_version = 2
+        if self.settings_version < 3:      # 1.5.0-rc.2 (C290) : le gris neutre de reCOREdbox devient un fond à part
+            if self.background == "default" and self.brightness == "dark" and self.ui_style == "recoredbox":
+                self.background = "neutral"    # même aspect qu'en 1.5.0-rc.1, mais le style ne change plus le fond
+            self.settings_version = 3
         self.audio_format = self.audio_format if self.audio_format in ("m4a", "mp3") else "m4a"
         if self.download_quality not in DOWNLOAD_QUALITIES:          # 1.4.1 (C143) : reprise, sans question
             self.download_quality = ("mp3_320" if self.audio_format == "mp3"
@@ -316,7 +321,7 @@ class Settings:
     KEEP_ALWAYS = ("geometry", "maximized", "last_tab", "table_layouts", "playlist_sorts", "feedback_id",
                    "diag_ignored", "genre_playlists", "local_hosts", "settings_section", "settings_version",
                    "last_update_check", "active_drive", "welcome_done", "start_menu_shortcut",
-                   "diag_tab", "auto_lists_open", "panels_folded", "library_views")
+                   "diag_tab", "auto_lists_open", "panels_folded", "library_views", "icons_version")
     # Gardés si l'utilisateur le souhaite (case cochée par défaut) : langue, dossiers et bibliothèques.
     KEEP_CHOICES = ("language", "forced_drive", "contents_dir", "ffmpeg_location", "local_db_dir", "local_music_dir")
 

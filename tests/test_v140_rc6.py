@@ -85,6 +85,7 @@ def test_b85_repeated_resizes_do_not_oscillate(demo, zoom):  # noqa: F811
     try:
         demo.ctrl.settings.zoom = zoom
         demo.restyle()
+        lib = demo.views["library"]                # 1.5.0-rc.2 (C291) : vue refaite au changement de zoom
         demo.show_view("library")
         editable = next((p for p in lib.playlists if p.is_editable and not p.is_folder), None)
         if editable is not None:

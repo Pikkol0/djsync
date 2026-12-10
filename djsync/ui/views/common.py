@@ -57,7 +57,7 @@ class View(QWidget):
     def __init__(self, parent: Any, controller: Any, loader: Any) -> None:
         super().__init__(parent)
         self.ctrl, self.loader = controller, loader
-        self.root = vbox(self, margins=theme.px(18), spacing=theme.px(8))
+        self.root = vbox(self, margins=theme.gap(18), spacing=theme.gap(8))      # 1.5.0-rc.2 (C295)
 
     def on_show(self) -> None:
         pass

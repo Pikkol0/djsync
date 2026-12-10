@@ -337,7 +337,7 @@ def test_c178_home_actions_and_tour(demo, monkeypatch):
     home = demo.views["home"]
     demo.show_view("home")
     # 1.5.0 (C275) : seule reste la carte « Mode live », sous les cartes des bibliothèques
-    assert list(home.actions) == ["live"]
+    assert list(home.actions) == ["live", "transfer"]              # 1.5.0-rc.2 (C296) : + Transférer et synchroniser
     assert home.cards.mapTo(home, home.cards.rect().topLeft()).y() < home.live_card.mapTo(home, home.live_card.rect().topLeft()).y()
     home.act_download()
     assert demo.current == "search"

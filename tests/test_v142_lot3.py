@@ -157,7 +157,10 @@ def test_c187_welcome_more_choices_opens_download_settings(demo, monkeypatch):  
     w._to_quality()
     assert w.current_key() == "quality"                                 # 1.5.0 (C272) : une page à soi
     assert len(w.yt_buttons) == 6 and w.yt_buttons["m4a"].isChecked()
-    assert w.more_box.isHidden() and not w.more_toggle.isChecked()       # les 2 recommandées en tête
+    # 1.5.0-rc.2 (C292) : autres qualités dépliées d'office, repliables
+    assert not w.more_box.isHidden() and w.more_toggle.isChecked()
+    w.more_toggle.click()
+    assert w.more_box.isHidden()
     w.more_toggle.click()
     assert not w.more_box.isHidden()
     w.yt_buttons["mp3_256"].click()

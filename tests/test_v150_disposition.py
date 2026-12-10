@@ -23,7 +23,7 @@ def test_c275_home_without_action_tiles_and_diagnostic_button(demo):  # noqa: F8
 
     home = demo.views["home"]
     demo.show_view("home")
-    assert not hasattr(home, "actions_title") and list(home.actions) == ["live"]
+    assert not hasattr(home, "actions_title") and list(home.actions) == ["live", "transfer"]   # rc.2 (C296)
     texts = [b.text() for b in home.findChildren(QPushButton)]
     assert t("diag.button") not in texts
     assert home.todo_row is not None and home.omnibar is not None                # restent : recherche, À régler

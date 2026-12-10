@@ -43,6 +43,10 @@ INK = "#0E0E10"           # 1.4.3 (C53) : texte sombre posé sur une couleur cla
 # 1.4.4 (C238) : teinte du fond × luminosité (Sombre, OLED noir pur, Clair), choisies à part. Le tableau donne la
 # version Sombre de chaque teinte ; OLED et Clair en sont tirées (`background_colors`), sauf exceptions écrites.
 TINTS = {
+    # 1.5.0-rc.2 (C290) : gris neutre (celui de reCOREdbox en 1.5.0-rc.1), devenu un fond à part entière : le style
+    # ne change plus le fond
+    # 1.5.0-rc.2 (C295) : gris purs, comme Rekordbox (plus de reflet violet)
+    "neutral": ("#19191A", "#1E1E1F", "#2A2A2C", "#343436", "#E3E3E4", "#9D9D9F", "#6D6D70"),
     "default": ("#0E0E10", "#151518", "#1C1C21", "#2A2A31", "#E6E6EA", "#9A9AA5", "#62626C"),
     "high_contrast": ("#000000", "#0A0A0A", "#161616", "#8A8A8A", "#FFFFFF", "#DADADA", "#ABABAB"),
     # 1.4.4 (C226) : fonds foncés teintés (toute couleur d'accent reste lisible)
@@ -80,7 +84,7 @@ STYLES = ("recoredbox", "vibe")
 DEFAULT_STYLE = "recoredbox"
 CURRENT_STYLE = DEFAULT_STYLE
 # fond par défaut (sombre) du style reCOREdbox : (BG, SURFACE, ELEV, BORDER, TEXT, DIM, FAINT)
-RECOREDBOX_DARK = ("#1B1A20", "#1F1E25", "#2D2C34", "#36343E", "#E6E7E9", "#9A9DA3", "#6E7178")
+RECOREDBOX_DARK = ("#19191A", "#1E1E1F", "#2A2A2C", "#343436", "#E3E3E4", "#9D9D9F", "#6D6D70")   # = TINTS["neutral"]
 
 
 def apply_style(name: str) -> str:
@@ -94,11 +98,19 @@ def is_recoredbox() -> bool:
     return CURRENT_STYLE == "recoredbox"
 
 
+def gap(n: float) -> int:
+    """1.5.0-rc.2 (C295) : marge ou espacement d'une page au zoom courant ; reCOREdbox serre tout (×0,6)."""
+    return px(n * 0.6 if CURRENT_STYLE == "recoredbox" else n)
+
+
+def nav_icon() -> int:
+    """1.5.0-rc.2 (C295) : taille des icônes du volet (plus petites en reCOREdbox, volet compact)."""
+    return 15 if CURRENT_STYLE == "recoredbox" else 18
+
+
 def background_colors(tint: str, brightness: str = "dark", style: Optional[str] = None) -> Tuple[str, ...]:
     """1.4.4 (C238) : (BG, SURFACE, ELEV, BORDER, TEXT, DIM, FAINT) d'une teinte à une luminosité.
-    1.5.0 (C267) : en style reCOREdbox, le fond sombre par défaut prend les gris neutres du style."""
-    if tint == "default" and brightness == "dark" and (style or CURRENT_STYLE) == "recoredbox":
-        return RECOREDBOX_DARK
+    1.5.0-rc.2 (C290) : le style n'y est plus pour rien (`style` gardé pour la compatibilité, ignoré)."""
     dark = TINTS.get(tint) or TINTS["default"]
     fixed = _FIXED.get((tint, brightness))
     if fixed is not None:
@@ -228,8 +240,10 @@ def px(n: float) -> int:
 
 
 def font_pt(rel: float = 0.0) -> float:
-    """Taille de police (points) : base x zoom, + `rel` points (titres)."""
-    return (BASE_PT + rel) * _ZOOM
+    """Taille de police (points) : base x zoom, + `rel` points (titres). 1.5.0-rc.2 (C295) : reCOREdbox est plus
+    dense (texte de base à 9 pt, comme une table de Rekordbox) ; Vibe garde 10 pt."""
+    base = BASE_PT - 1.0 if CURRENT_STYLE == "recoredbox" else BASE_PT
+    return (base + rel) * _ZOOM
 
 
 # ---- roue Camelot (1 -> 12) : teinte par position, comme Mixed In Key / Rekordbox
@@ -280,8 +294,8 @@ def stylesheet() -> str:
     """Feuille de style de toute l'application (couleurs + marges au zoom courant)."""
     p = px
     rec = CURRENT_STYLE == "recoredbox"
-    # coins arrondis : boutons et champs / listes / cartes ; 1.5.0 (C267) : presque droits en reCOREdbox
-    r6, r8, r10 = (p(3), p(4), p(6)) if rec else (p(6), p(8), p(10))
+    # coins arrondis : boutons et champs / listes / cartes ; 1.5.0-rc.2 (C295) : droits en reCOREdbox
+    r6, r8, r10 = (p(2), 0, p(2)) if rec else (p(6), p(8), p(10))
     hover = mix(ELEV, TEXT, 0.07)
     row_hover = mix(SURFACE, TEXT, 0.045)
     accent_hover = mix(ACCENT, "#FFFFFF", 0.15)
@@ -353,6 +367,7 @@ QPushButton[kind="tab"]:checked {{ color: {TEXT}; border-bottom-color: {ACCENT};
 QPushButton[kind="tile"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: {r10}px;
               padding: {p(12)}px {p(14)}px; text-align: left; font-weight: 600; }}
 QPushButton[kind="tile"]:hover {{ border-color: {ACCENT}; background: {mix(SURFACE, ACCENT, 0.06)}; }}
+QPushButton[kind="tile"]:checked {{ border: 2px solid {ACCENT}; background: {mix(SURFACE, ACCENT, 0.14)}; }}
 QPushButton[kind="live"] {{ background: {mix(SURFACE, ACCENT, 0.14)}; border: 1px solid {ACCENT}; color: {TEXT};
               font-weight: 600; }}
 QPushButton[kind="live"]:hover {{ background: {mix(SURFACE, ACCENT, 0.24)}; }}
@@ -437,41 +452,145 @@ QToolButton[kind="primary"]:hover, QFrame[role="bar"] QToolButton[kind="primary"
 """ + (_recoredbox_rules() if rec else "")
 
 
+def rec_colors() -> dict:
+    """1.5.0-rc.2 (C295) : teintes propres au style reCOREdbox, tirées du fond choisi (le style ne choisit pas
+    les couleurs : il les dispose autrement)."""
+    dark = luminance(BG) < 0.5
+    shade = "#000000"
+    return {
+        "browser": mix(SURFACE, shade, 0.28) if dark else mix(SURFACE, shade, 0.03),      # volet (arborescence)
+        "field": mix(BG, shade, 0.35) if dark else "#FFFFFF",                              # champs creusés
+        "head": mix(ELEV, SURFACE, 0.35),                                                   # en-têtes de colonnes
+        "grid": mix(SURFACE, BORDER, 0.55),                                                 # traits entre colonnes
+        "alt": mix(SURFACE, TEXT, 0.028) if dark else mix(SURFACE, shade, 0.03),           # ligne alternée
+        "bar": mix(BG, shade, 0.5) if dark else mix(BG, shade, 0.05),                      # lecteur
+        "button": mix(ELEV, SURFACE, 0.25),
+        "button_border": mix(BORDER, shade, 0.25) if dark else BORDER,
+    }
+
+
 def _recoredbox_rules() -> str:
-    """1.5.0 (C267) : style reCOREdbox, ajouté après la feuille commune (les règles suivantes l'emportent) :
-    plus dense, entrée du volet en gris neutre, en-têtes de table et barre du lecteur plus marqués."""
+    """1.5.0 (C267) ; 1.5.0-rc.2 (C295) : style reCOREdbox, façon Rekordbox, ajouté après la feuille commune (les
+    règles suivantes l'emportent). Même avec les mêmes couleurs que Vibe, il se reconnaît à sa FORME : angles droits,
+    tout plus serré, volet en arborescence compacte (bande pleine et trait d'accent sur l'entrée active), tables
+    denses à lignes alternées et traits de colonnes, en-têtes petits, boutons plats et rectangulaires,
+    étiquettes carrées, champs creusés, lecteur en bandeau sombre."""
     p = px
-    nav_on = mix(ELEV, TEXT, 0.06)
-    head = mix(SURFACE, TEXT, 0.035)
-    bar = mix(BG, "#000000", 0.45) if luminance(BG) < 0.5 else mix(BG, "#000000", 0.04)
+    c = rec_colors()
+    hover = mix(c["button"], TEXT, 0.08)
+    small = f"{font_pt(-1.5):.1f}pt"
+    chip = f"border-radius: {p(2)}px; padding: {p(1)}px {p(6)}px;"
     return f"""
-QPushButton {{ padding: {p(4)}px {p(10)}px; min-height: {p(16)}px; }}
-QPushButton[kind="nav"] {{ padding: {p(6)}px {p(10)}px; }}
-QPushButton[kind="nav"]:checked {{ color: {TEXT}; background: {nav_on}; font-weight: 600; }}
-QFrame[role="sidebar"] QPushButton[kind="nav"]:checked {{ background: {nav_on}; }}
-QHeaderView::section {{ background: {head}; color: {DIM}; padding: {p(4)}px {p(8)}px; }}
-QTableCornerButton::section {{ background: {head}; }}
-QTreeWidget::item, QListWidget::item {{ padding: {p(3)}px {p(4)}px; }}
-QFrame[role="bar"] {{ background: {bar}; }}
-QFrame[role="bar"] QWidget {{ background: {bar}; }}
-QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ padding: {p(4)}px {p(7)}px; }}
+QLabel[role="title"] {{ font-size: {font_pt(2.5):.1f}pt; font-weight: 600; }}
+QLabel[role="h2"] {{ font-size: {font_pt(1):.1f}pt; font-weight: 600; }}
+QLabel[role="section"] {{ font-size: {small}; color: {DIM}; }}
+QLabel[role="chip"], QFrame[role="panel"] QLabel[role="chip"], QLabel[role="chip_warn"], QFrame[role="panel"] QLabel[role="chip_warn"],
+QLabel[role="chip_ok"], QFrame[role="panel"] QLabel[role="chip_ok"], QLabel[role="chip_good"], QFrame[role="panel"] QLabel[role="chip_good"],
+QLabel[role="chip_gold"], QFrame[role="panel"] QLabel[role="chip_gold"], QLabel[role="chip_silver"], QFrame[role="panel"] QLabel[role="chip_silver"],
+QLabel[role="chip_fair"], QFrame[role="panel"] QLabel[role="chip_fair"], QLabel[role="chip_bad"], QFrame[role="panel"] QLabel[role="chip_bad"] {{ {chip} }}
+QFrame[role="panel"] {{ border-radius: 0; }}
+QFrame[role="tile"] {{ border-radius: 0; }}
+QFrame[role="toast"] {{ border-radius: {p(2)}px; }}
+QFrame[role="banner"] {{ border-radius: 0; border-width: 0 0 0 {p(3)}px; }}
+
+QFrame[role="sidebar"] {{ background: {c["browser"]}; border-right: 1px solid {c["button_border"]}; }}
+QFrame[role="sidebar"] QWidget {{ background: {c["browser"]}; }}
+QFrame[role="sidebar"] QFrame[role="panel"] {{ background: {SURFACE}; border: 1px solid {BORDER}; }}
+QPushButton[kind="nav"], QFrame[role="sidebar"] QPushButton[kind="nav"] {{ background: transparent; border: 0;
+              border-left: {p(3)}px solid transparent; border-radius: 0; padding: {p(3)}px {p(8)}px; color: {DIM};
+              font-size: {font_pt(-0.5):.1f}pt; }}
+QPushButton[kind="nav"]:hover, QFrame[role="sidebar"] QPushButton[kind="nav"]:hover {{ background: {mix(c["browser"], TEXT, 0.06)}; color: {TEXT}; }}
+QPushButton[kind="nav"]:checked, QFrame[role="sidebar"] QPushButton[kind="nav"]:checked {{ background: {SELECT};
+              border-left: {p(3)}px solid {ACCENT}; color: {TEXT}; font-weight: 600; }}
+
+QFrame[role="bar"] {{ background: {c["bar"]}; border-top: 1px solid {c["button_border"]}; }}
+QFrame[role="bar"] QWidget {{ background: {c["bar"]}; }}
+
+QPushButton {{ background: {c["button"]}; border: 1px solid {c["button_border"]}; border-radius: {p(2)}px;
+              padding: {p(3)}px {p(9)}px; min-height: {p(15)}px; }}
+QPushButton:hover {{ background: {hover}; }}
+QPushButton:pressed {{ background: {BORDER}; }}
+QPushButton[kind="primary"] {{ background: {ACCENT}; color: {ON_ACCENT}; border-color: {ACCENT}; }}
+QPushButton[kind="flat"] {{ background: transparent; border: 0; }}
+QPushButton[kind="flat"]:hover {{ background: {c["button"]}; }}
+QPushButton[kind="tab"] {{ padding: {p(4)}px {p(10)}px; border-bottom: {p(2)}px solid transparent; }}
+QPushButton[kind="tab"]:checked {{ background: {mix(SURFACE, TEXT, 0.05)}; border-bottom-color: {ACCENT}; }}
+QPushButton[kind="tile"] {{ border-radius: 0; padding: {p(8)}px {p(10)}px; background: {SURFACE}; }}
+QPushButton[kind="live_tile"] {{ border-radius: 0; border-width: 1px 1px 1px {p(4)}px; padding: {p(10)}px {p(12)}px; }}
+QToolButton {{ border-radius: {p(2)}px; padding: {p(3)}px; }}
+QToolButton:checked {{ background: {SELECT}; border-color: {ACCENT}; }}
+
+QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ background: {c["field"]}; border: 1px solid {c["button_border"]};
+              border-radius: {p(2)}px; padding: {p(3)}px {p(6)}px; }}
+QLineEdit[role="big"], QPlainTextEdit[role="big"] {{ padding: {p(6)}px {p(8)}px; font-size: {font_pt(1):.1f}pt; border-radius: {p(2)}px; }}
+QComboBox QAbstractItemView {{ border-radius: 0; }}
+QCheckBox::indicator, QRadioButton::indicator {{ border-radius: {p(1)}px; width: {p(13)}px; height: {p(13)}px; }}
+QRadioButton::indicator {{ border-radius: {(p(13) + 2) // 2}px; }}
+
+QTableView, QTreeWidget, QListWidget {{ border-radius: 0; alternate-background-color: {c["alt"]};
+              border: 1px solid {c["button_border"]}; }}
+QTreeWidget::item, QListWidget::item {{ padding: {p(2)}px {p(4)}px; }}
+QTreeWidget, QListWidget {{ padding: {p(2)}px; }}
+QListWidget#settingsSections::item {{ border-radius: 0; }}
+QHeaderView::section {{ background: {c["head"]}; color: {DIM}; border: 0; border-bottom: 1px solid {c["button_border"]};
+              padding: {p(3)}px {p(6)}px; font-weight: 600; font-size: {small}; }}
+QHeaderView::section:horizontal {{ border-right: 1px solid {c["grid"]}; }}
+QHeaderView::section:horizontal:first, QHeaderView::section:horizontal:last {{ border-radius: 0; }}
+QTableCornerButton::section {{ background: {c["head"]}; }}
+
+QProgressBar {{ border-radius: 0; max-height: {p(4)}px; min-height: {p(4)}px; }}
+QProgressBar::chunk {{ border-radius: 0; }}
+QSlider::groove:horizontal {{ border-radius: 0; height: {p(3)}px; }}
+QSlider::sub-page:horizontal {{ border-radius: 0; }}
+QSlider::handle:horizontal {{ border-radius: {p(1)}px; width: {p(8)}px; }}
+QScrollBar:vertical {{ width: {p(8)}px; }}
+QScrollBar:horizontal {{ height: {p(8)}px; }}
+QScrollBar::handle {{ border-radius: 0; margin: {p(1)}px; }}
+QMenu {{ border-radius: 0; padding: {p(2)}px; }}
+QMenu::item {{ border-radius: 0; padding: {p(4)}px {p(16)}px {p(4)}px {p(8)}px; }}
+QMenu::item:selected {{ background: {SELECT}; }}
+QTabWidget::pane {{ border-radius: 0; }}
+QTabBar::tab {{ padding: {p(4)}px {p(10)}px; }}
 """
 
 
 _SYSTEM_FAMILY: Optional[str] = None
 
 
+FONT_DIR = __import__("pathlib").Path(__file__).resolve().parent / "fonts"
+_FONTS_LOADED: Optional[bool] = None
+
+
+def load_fonts() -> bool:
+    """1.5.0-rc.2 (C295) : Inter (OFL-1.1) fournie avec l'app (normal, demi-gras, gras ; sous-ensemble latin)."""
+    global _FONTS_LOADED
+    if _FONTS_LOADED is None:
+        _FONTS_LOADED = False
+        try:
+            from PySide6.QtGui import QFontDatabase
+
+            for name in ("Inter-Regular.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf"):
+                path = FONT_DIR / name
+                if path.is_file() and QFontDatabase.addApplicationFont(str(path)) >= 0:
+                    _FONTS_LOADED = True
+        except Exception:  # noqa: BLE001 - sans la police : celle du système
+            _FONTS_LOADED = False
+    return bool(_FONTS_LOADED)
+
+
 def style_family() -> str:
-    """1.5.0 (C267) : police du style. reCOREdbox : Inter si elle est installée, sinon celle du système ; Vibe :
-    celle du système (retrouvée si on revient de reCOREdbox)."""
+    """1.5.0 (C267) : police du style. reCOREdbox : Inter (fournie depuis la 1.5.0-rc.2, C295), sinon celle du
+    système ; Vibe : celle du système (retrouvée si on revient de reCOREdbox)."""
     global _SYSTEM_FAMILY
     try:
         from PySide6.QtGui import QFontDatabase, QGuiApplication
 
         if _SYSTEM_FAMILY is None:
             _SYSTEM_FAMILY = QGuiApplication.font().family()
-        if CURRENT_STYLE == "recoredbox" and "Inter" in QFontDatabase.families():
-            return "Inter"
+        if CURRENT_STYLE == "recoredbox":
+            load_fonts()
+            if "Inter" in QFontDatabase.families():
+                return "Inter"
         return _SYSTEM_FAMILY or ""
     except Exception:  # noqa: BLE001 - sans application Qt : rien à changer
         return ""
@@ -488,5 +607,39 @@ def apply(app: object, zoom_percent: Optional[float] = None) -> None:
     if family:
         f.setFamily(family)
     f.setPointSizeF(font_pt())
+    try:                                        # 1.5.0-rc.2 (C295) : chiffres à chasse fixe (BPM, durées alignés)
+        if CURRENT_STYLE == "recoredbox":
+            f.setFeature(QFont.Tag("tnum"), 1)
+        else:
+            f.unsetFeature(QFont.Tag("tnum"))
+    except (AttributeError, TypeError):
+        pass
     app.setFont(f)                              # type: ignore[attr-defined]
     app.setStyleSheet(stylesheet())             # type: ignore[attr-defined]
+
+
+# ------------------------------------------------------------------ aperçus (1.5.0-rc.2, C288, C291)
+_STATE_NAMES = ("BG", "SURFACE", "ELEV", "BORDER", "TEXT", "DIM", "FAINT", "ACCENT", "ON_ACCENT", "ACCENT_DIM",
+                "SELECT", "CURRENT_THEME", "CURRENT_STYLE", "CURRENT_BACKGROUND", "CURRENT_BRIGHTNESS", "_ZOOM")
+
+
+def snapshot() -> dict:
+    """État complet du thème (couleurs, style, zoom), pour dessiner un aperçu dans un autre style puis revenir."""
+    g = globals()
+    return {name: g[name] for name in _STATE_NAMES}
+
+
+def restore(state: dict) -> None:
+    globals().update({k: v for k, v in state.items() if k in _STATE_NAMES})
+
+
+def use(style: Optional[str] = None, background: Optional[str] = None, brightness: Optional[str] = None,
+        palette: Optional[str] = None, zoom_percent: Optional[float] = None) -> None:
+    """Applique d'un coup un style, un fond, une luminosité, une couleur et un zoom (aperçus) ; None : inchangé."""
+    if style is not None:
+        apply_style(style)
+    apply_background(background if background is not None else CURRENT_BACKGROUND,
+                     brightness if brightness is not None else CURRENT_BRIGHTNESS)
+    apply_palette(palette if palette is not None else CURRENT_THEME)
+    if zoom_percent is not None:
+        set_zoom(zoom_percent)
