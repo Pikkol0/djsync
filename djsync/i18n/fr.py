@@ -2660,7 +2660,7 @@ STRINGS = {
     "welcome.style_sub": "Toute l'application change aussitôt.",  # 1.5.0
     "welcome.style_more": "Paramètres ▸ Accessibilité ▸ Couleurs pour revenir dessus à tout moment.",  # 1.5.0
     "welcome.color_title": "Choisissez votre couleur",  # 1.5.0
-    "welcome.color_sub": "Boutons, sélection, logo et curseur de lecture la suivent.",  # 1.5.0
+    "welcome.color_sub": "Boutons, sélection et curseur de lecture la suivent.",  # 1.5.0
     "welcome.color_all": "Toutes les couleurs",  # 1.5.0
     "welcome.background_title": "Fond et luminosité",  # 1.5.0
     "welcome.background_sub": "Un thème prêt, ou une teinte de fond et une luminosité (sombre, noir pur OLED, clair).",  # 1.5.0

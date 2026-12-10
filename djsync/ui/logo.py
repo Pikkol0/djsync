@@ -4,8 +4,7 @@
 site, README) : tuile pleine violet #7C5CE0, barres blanches (contraste 4,7:1). La couleur choisie ne change plus le
 logo, seulement l'interface (des barres blanches sur une tuile à la couleur choisie se lisaient mal sur 30 couleurs sur
 48). Le paramètre `accent` des fonctions est gardé pour la compatibilité et ignoré. Les pastilles de choix de couleur
-(Paramètres, accueil, thèmes prêts) gardent l'ancien dessin (`swatch_image`, `swatch_pixmap` : tuile sombre, barres à
-la couleur).
+(Paramètres, accueil, thèmes prêts) sont de simples carrés de la couleur (`swatch_image`, `swatch_pixmap`).
 1.5.0 (C268) : `draw_logo` (QPainter) dessine le logo avec une hauteur par barre ; `AnimatedLogo` fait passer
 une onde dans les 6 barres pendant un vrai chargement (démarrage, transfert), coupée en mode léger et quand le
 système réduit les animations.
@@ -98,27 +97,27 @@ def logo_image(size: int, accent: str = BRAND, background: str = "#1A1A20", tran
     return img.resize((size, size), Image.LANCZOS)
 
 
-def swatch_image(size: int, accent: str, background: str = "#1A1A20") -> "Image.Image":
-    """Pastille d'une couleur (dessin d'avant la 1.5.0) : tuile sombre, barres à la couleur, léger halo."""
+def swatch_image(size: int, accent: str, background: str = "") -> "Image.Image":
+    """Pastille d'une couleur (choix de couleur, thèmes prêts) : un simple carré arrondi de la couleur (décision de
+    l'auteur, 10/12 : des carrés, pas des logos). `background` : liseré du fond du thème prêt."""
     from PIL import Image, ImageDraw
 
     k = 4
     big = size * k
     img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    tile, bars = geometry(big)
-    d.rounded_rectangle(tile, radius=TILE_RADIUS * big, fill=background)
-    glow = _mix(accent, background, 0.55)
-    for i, (x0, y0, x1, y1) in enumerate(bars):
-        color = accent if i % 2 == 1 else _mix(accent, "#FFFFFF", 0.18)
-        r = (x1 - x0) / 2
-        d.rounded_rectangle((x0 - r * 0.6, y0 - r * 0.6, x1 + r * 0.6, y1 + r * 0.6), radius=r * 1.6, fill=glow)
-        d.rounded_rectangle((x0, y0, x1, y1), radius=r, fill=color)
+    r = big * 0.18
+    if background:
+        d.rounded_rectangle((0, 0, big - 1, big - 1), radius=r, fill=background)
+        m = big * 0.2
+        d.rounded_rectangle((m, m, big - 1 - m, big - 1 - m), radius=r * 0.6, fill=accent)
+    else:
+        d.rounded_rectangle((0, 0, big - 1, big - 1), radius=r, fill=accent)
     return img.resize((size, size), Image.LANCZOS)
 
 
-def swatch_pixmap(size: int, accent: str, background: str = "#1A1A20") -> Any:
-    """Pastille d'une couleur en QPixmap (choix de couleur, thèmes prêts), nette en x2."""
+def swatch_pixmap(size: int, accent: str, background: str = "") -> Any:
+    """Pastille d'une couleur en QPixmap, nette en x2."""
     from .icons import to_qpixmap
 
     pm = to_qpixmap(swatch_image(size * 2, accent, background))

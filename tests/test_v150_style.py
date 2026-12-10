@@ -86,15 +86,14 @@ def test_c267_logo_is_a_fixed_violet_tile():
     assert bar_color("#7C5CE0") == bar_color("#F5FF3D") == "#FFFFFF"     # logo de l'app : toujours blanches
 
 
-def test_c267_color_swatches_keep_the_old_drawing():
-    """Décision de l'auteur (10/12) : les pastilles de choix de couleur gardent l'ancien logo (tuile sombre,
-    barres à la couleur), lisible pour toutes les couleurs."""
+def test_c267_color_swatches_are_plain_squares():
+    """Décision de l'auteur (10/12) : pour choisir une couleur, de simples carrés de la couleur, pas des logos."""
     from djsync.ui.logo import swatch_image
 
-    img = swatch_image(100, "#F5FF3D", "#1A1A20").convert("RGB")
-    assert img.getpixel((6, 50)) == (0x1A, 0x1A, 0x20)                   # tuile sombre
-    r, g, b = img.getpixel((56, 50))
-    assert r > 200 and g > 200 and b < 120                               # barre jaune
+    img = swatch_image(100, "#F5FF3D").convert("RGBA")
+    assert img.getpixel((50, 50))[:3] == img.getpixel((20, 80))[:3] == (0xF5, 0xFF, 0x3D)
+    framed = swatch_image(100, "#F5FF3D", "#0B0F1A").convert("RGB")
+    assert framed.getpixel((8, 50)) == (0x0B, 0x0F, 0x1A) and framed.getpixel((50, 50)) == (0xF5, 0xFF, 0x3D)
 
 
 def test_c267_settings_style_tiles_restyle_the_app(demo):  # noqa: F811

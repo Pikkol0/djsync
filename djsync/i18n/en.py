@@ -2660,7 +2660,7 @@ STRINGS = {
     "welcome.style_sub": "The whole app changes at once.",  # 1.5.0
     "welcome.style_more": "Settings ▸ Accessibility ▸ Colours to switch back any time.",  # 1.5.0
     "welcome.color_title": "Pick your colour",  # 1.5.0
-    "welcome.color_sub": "Buttons, selection, logo and waveform cursor follow it.",  # 1.5.0
+    "welcome.color_sub": "Buttons, selection and playhead follow it.",  # 1.5.0
     "welcome.color_all": "All colours",  # 1.5.0
     "welcome.background_title": "Background and brightness",  # 1.5.0
     "welcome.background_sub": "A ready-made theme, or a background tint and a brightness (dark, pure black OLED, light).",  # 1.5.0
