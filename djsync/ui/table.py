@@ -714,6 +714,20 @@ class TrackTable(QTableView):
         self.apply_metrics()
 
     # ------------------------------------------------------------------ échelle
+    bottom_inset = 0                          # 1.5.0-rc.3 (C299) : marge de fin de liste (lecteur flottant)
+
+    def set_bottom_inset(self, px_: int) -> None:
+        """1.5.0-rc.3 (C299) : la liste défile sous le lecteur flottant ; `px_` pixels de plus en fin de liste
+        pour amener la dernière ligne au-dessus de lui (comme le « content inset » d'iOS)."""
+        self.bottom_inset = max(0, int(px_))
+        self.updateGeometries()
+
+    def updateGeometries(self) -> None:           # noqa: N802 (API Qt)
+        super().updateGeometries()
+        if self.bottom_inset and getattr(self, "_shown", None):
+            sb = self.verticalScrollBar()
+            sb.setRange(0, sb.maximum() + self.bottom_inset)
+
     def apply_metrics(self) -> None:
         """Hauteur de ligne et largeurs au zoom courant (appelé aussi après un changement de zoom)."""
         h = self.fontMetrics().height()

@@ -154,8 +154,13 @@ def _shoot(width: int, height: int) -> QPixmap:
     wave = QLabel()
     wave.setPixmap(wave_preview("3band", theme.px(220), theme.px(26), mirrored=True))
     bl.addWidget(wave, 1)
-    if theme.is_ios():                                 # 1.5.0-rc.3 (C299) : lecteur flottant en capsule
+    if theme.is_ios():                                 # 1.5.0-rc.3 (C299) : lecteur flottant en capsule de verre
         bl.setContentsMargins(theme.px(16), theme.px(6), theme.px(16), theme.px(6))
+        bar.setObjectName("previewBar")
+        bar.setStyleSheet(f"#previewBar {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, "
+                          f"stop:0 {theme.rgba(theme.mix(theme.BG, theme.TEXT, 0.22), 0.75)}, "
+                          f"stop:1 {theme.rgba(theme.mix(theme.BG, theme.TEXT, 0.12), 0.85)}); "
+                          f"border: 1px solid rgba(255, 255, 255, 0.25); border-radius: {theme.px(20)}px; }}")
         holder = hbox(margins=0)
         holder.setContentsMargins(theme.px(10), theme.px(2), theme.px(10), theme.px(8))
         holder.addWidget(bar)

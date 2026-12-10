@@ -274,9 +274,7 @@ def test_c295_same_colours_different_shape():
         assert rec != vibe and rec_pt < vibe_pt and ios not in (rec, vibe)
         assert 'QFrame[role="panel"] { border-radius: 0; }' in rec and 'QFrame[role="panel"] { border-radius: 0; }' not in vibe
         assert f"border-radius: {theme.px(12)}px" in ios and "rgba(255, 255, 255" in ios      # iOS : encarts, verre
-        assert theme.FONT_DIR.joinpath("Inter-Regular.ttf").is_file()
-        assert theme.FONT_DIR.joinpath("OFL-Inter.txt").is_file()
-        assert not theme.FONT_DIR.joinpath("Archivo-Bold.ttf").exists()                         # rc.3 : Core retiré
+        assert not (ROOT / "djsync" / "ui" / "fonts").exists()          # rc.3 : Archivo (Core) et Inter retirées
     finally:
         theme.restore(state)
 
@@ -304,10 +302,11 @@ def test_c295_table_dense_with_column_lines(quiet):
 
 
 def test_c295_font_shipped_in_the_build():
+    """rc.3 : plus aucune police fournie (Archivo partie avec Core, Inter inutile : polices du système)."""
     spec = (ROOT / "packaging" / "DJSync.spec").read_text(encoding="utf-8")
-    assert '("../djsync/ui/fonts", "djsync/ui/fonts")' in spec
+    assert "djsync/ui/fonts" not in spec
     notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
-    assert "Inter" in notices and "OFL-1.1" in notices
+    assert "Inter" not in notices and "Archivo" not in notices
 
 
 # ------------------------------------------------------------------ C296

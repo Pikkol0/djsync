@@ -20,7 +20,7 @@ from ..models import format_duration
 from . import theme
 from .covers import CoverLoader, CoverRef, file_cover, url_cover
 from .icons import qicon, to_qpixmap
-from .widgets import CamelotPill, hbox, icon_button, label, panel, popup_menu, vbox
+from .widgets import CamelotPill, hbox, icon_button, label, popup_menu, vbox
 
 log = logging.getLogger(__name__)
 
@@ -247,10 +247,13 @@ class PlayerBar(QWidget):
         self._wave_token = 0
 
         outer = hbox(self)
-        box = panel(role="bar")
+        # 1.5.0-rc.3 (C299) : cadre en verre ; en LiquiDJ, la fenêtre fait flotter le lecteur sur le contenu (capsule
+        # de verre, contenu flouté derrière, voir app._float_player) ; ailleurs, un bandeau ordinaire
+        from .glass import glass_frame
+
+        box = self.box = glass_frame()
+        box.setProperty("role", "bar")
         outer.addWidget(box)
-        if theme.is_ios():                 # 1.5.0-rc.3 (C299) : capsule de verre détachée des bords (lecteur flottant)
-            outer.setContentsMargins(theme.px(14), theme.px(4), theme.px(14), theme.px(12))
         pad_x = theme.px(22) if theme.is_ios() else theme.px(8)
         col = vbox(box, margins=theme.px(8), spacing=theme.px(6))
         col.setContentsMargins(pad_x, theme.px(8), pad_x, theme.px(8))

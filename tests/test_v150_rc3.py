@@ -172,24 +172,67 @@ def test_c297_recoredbox_like_rekordbox(quiet):
     assert not quiet.errors
 
 
-def test_c299_ios_floating_player_and_lists(quiet):
+def test_c299_liquidj_floating_glass_player_and_lists(quiet):
+    """LiquiDJ (clé « ios ») : capsule de verre flottante (contenu flouté derrière), place gardée en bas des pages,
+    table de la Bibliothèque qui défile dessous avec une marge de fin de liste ; listes en encart."""
+    from djsync.i18n import t
     from djsync.ui import theme
     from djsync.ui.table import _cell_colors, _cell_extras
 
+    assert t("style.ios") == "LiquiDJ"
     _use(quiet, "ios")
-    sheet = theme.stylesheet()
-    assert f"border-radius: {theme.px(33)}px" in sheet                                 # lecteur en capsule
-    assert f"font-size: {theme.font_pt(15):.1f}pt" in sheet                           # grand titre
-    m = quiet.player_bar.layout().contentsMargins()
-    assert m.left() > 0 and m.right() > 0 and m.bottom() > 0                          # détaché des bords
-    _library(quiet)
+    bar = quiet.player_bar
+    assert pump(quiet, 3, lambda: bar.box.source is quiet.stack and bar.box._backdrop is not None)
+    assert quiet._outer.indexOf(bar) == -1                                          # hors de la mise en page
+    g = bar.geometry()
+    central = bar.parentWidget()
+    assert g.bottom() < central.height() - 1 and g.left() > quiet.sidebar.width()   # détachée des bords, sur les pages
+    assert bar.isVisible() and bar.mapTo(central, bar.rect().topLeft()).y() > 0
+    space = quiet._float_space
+    assert space > g.height()
+    home = quiet.views["home"]
+    quiet.show_view("home")
+    assert home.layout().contentsMargins().bottom() >= space                         # rien de caché sous la capsule
+    lib = _library(quiet)
+    assert lib.table.bottom_inset == space
+    sb = lib.table.verticalScrollBar()
+    sb.setValue(sb.maximum())                                                        # fin de liste : la dernière
+    pump(quiet, 0.2, lambda: False)                                                  # ligne remonte au-dessus
+    last = lib.table.displayed_rows()[-1]
+    rect = lib.table.visualRect(lib.table.model().index(len(lib.table.displayed_rows()) - 1, 0))
+    bottom = lib.table.viewport().mapTo(central, rect.bottomLeft()).y()
+    assert last is not None and bottom <= g.top()
     hover, sel, alt, grid = _cell_colors()
-    assert grid is None and alt.name().upper() == theme.SURFACE.upper()                # pas de traits ni d'alternance
-    assert _cell_extras()[1] is not None                                               # séparateurs en retrait
-    assert theme.nav_active_icon() == theme.ON_ACCENT
+    assert grid is None and alt.name().upper() == theme.SURFACE.upper()             # pas de traits ni d'alternance
+    assert _cell_extras()[1] is not None                                             # séparateurs en retrait
     _use(quiet, "recoredbox")
-    m = quiet.player_bar.layout().contentsMargins()
-    assert (m.left(), m.bottom()) == (0, 0)
+    assert quiet._outer.indexOf(quiet.player_bar) >= 0 and quiet.player_bar.box.source is None
+    assert not quiet.errors
+
+
+def test_c299_liquidj_menus_and_tooltips_in_glass(quiet):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QMenu
+
+    from djsync.ui import theme
+    from djsync.ui.glass import blurred
+
+    _use(quiet, "ios")
+    assert "rgba(" in theme.stylesheet().rsplit("QMenu {", 1)[1].split("}", 1)[0]       # verre translucide
+    menu = QMenu(quiet)
+    menu.addAction("x")
+    menu.ensurePolished()                                       # comme QMenu.popup, avant la création de la fenêtre
+    assert menu.testAttribute(Qt.WA_TranslucentBackground)
+    _use(quiet, "vibe")
+    other = QMenu(quiet)
+    other.addAction("x")
+    other.ensurePolished()
+    assert not other.testAttribute(Qt.WA_TranslucentBackground)
+    from PySide6.QtGui import QPixmap
+
+    pm = QPixmap(60, 20)
+    pm.fill(Qt.white)
+    assert blurred(pm).size() == pm.size()
     assert not quiet.errors
 
 

@@ -157,7 +157,8 @@ Tests automatiques : `tests/test_v150_rc2.py` (et les tests de l'accueil et du s
 
 ## rc.3 (quatre styles d'après le moodboard, retours de la rc.2)
 
-Fiches codées : C297 (reCOREdbox), C299 (iOS Liquid Glass, remplace macOS), C300 (Vintage, années 2000), C301 (Vibe,
+Fiches codées : C297 (reCOREdbox), C299 (**LiquiDJ**, façon iOS / iPadOS en Liquid Glass, remplace macOS ; clé
+interne `ios`), C300 (Vintage, années 2000), C301 (Vibe,
 le style initial, rétabli tel quel) ; Core (C298) retiré avec la police Archivo et les en-têtes en capitales.
 Retours de la rc.2 : B144 (DEM-1), C302 (LEC-4), C303 (PRE-12).
 Règle : un style change la matière (couleurs, formes, densité, police), jamais la place ni le fonctionnement d'une
@@ -171,13 +172,15 @@ emplacements dans les quatre styles), et les tests de la rc.2 et du style mis à
 |---|---|---|---|---|
 | STY-14 | Auteur | Windows | Style **reCOREdbox**, Bibliothèque : lire un son, en sélectionner un autre. | Look de Rekordbox : fond noir, texte de 11 px (Arial), lignes de 17 px, lignes alternées et traits de colonnes, en-têtes gris, sélection bleue pleine (#1F6FE5) en texte blanc, son chargé en vert sur toute la ligne, dossiers orange, entrée active du volet en bleu plein, petits boutons gris carrés. Disposition de DJSync (volet, arborescence, table, lecteur en bas). |
 | STY-15 | Auteur | Windows | Style **Vibe**, comparer avec la 1.4.5 (ou une capture). | Le style d'origine de DJSync, tel quel : fond « Presque noir », violet, coins arrondis, police du système, sélection discrète, pastilles de tonalité rondes. |
-| STY-16 | Auteur | Windows | Style **iOS**, sur Accueil, Bibliothèque, Paramètres. | App d'iPad : entrée active du volet en pilule bleue, grand titre gras, listes et table en encart arrondi (séparateurs en retrait, sans traits verticaux), boutons en capsule de verre, champs arrondis, lecteur flottant en capsule détachée des bords. L'arborescence des playlists reste dans sa colonne, les boutons à leur place. |
+| STY-16 | Auteur | Windows | Style **LiquiDJ**, sur Accueil, Bibliothèque, Paramètres. | App d'iPad : entrée active du volet en pilule bleue, grand titre gras, listes et table en encart arrondi (séparateurs en retrait, sans traits verticaux), boutons en capsule de verre, champs arrondis, lecteur en capsule de verre flottant sur les pages. L'arborescence des playlists reste dans sa colonne, les boutons à leur place. |
 | STY-17 | Auteur | Windows | Style **Vintage**, sur Accueil, Bibliothèque, Paramètres, en lisant un son. | Logiciel des années 2000, sombre : volet et lecteur en métal brossé, boutons brillants en relief (reflet sur la moitié haute), listes et champs creusés, en-têtes de colonnes brillants, sélection en dégradé, bouton Lecture en bille de verre, titre du son dans un afficheur LCD vert (pochette gardée), jauge de place en segments verts, curseurs ronds argentés. Tout reste lisible. |
 | STY-18 | Auteur | Windows | Dans chaque style : volet (chaque entrée), Bibliothèque (filtre, playlist, sélection, Ajouter à…, Colonnes, Essentiel, Transférer, ☰, Supprimer), lecteur (Lecture, Précédent, Suivant, grille, menu du son, volume), Paramètres. | Les mêmes fonctions, au même endroit, et elles marchent dans les quatre styles. |
-| STY-19 | Auteur | Windows | Paramètres ▸ Accessibilité ▸ Couleurs : changer la couleur en iOS, passer à reCOREdbox, revenir à iOS. | Chaque style propose ses couleurs (reCOREdbox : noir et bleu Rekordbox ; Vibe : presque noir et violet ; iOS : noir et bleu système ; Vintage : métal brossé et bleu) ; la couleur choisie pour iOS est retrouvée. Quatre miniatures de style. |
-| STY-20 | Auteur | Windows | Mise à jour depuis la rc.2 avec le style Core, puis avec macOS. | Core devient **Vibe**, macOS devient **iOS**, avec les couleurs que vous y aviez. |
-| STY-21 | Auteur | Windows 11 | Style iOS, puis reCOREdbox. | En iOS : barre de titre sombre en matériau Mica, coins arrondis ; en reCOREdbox : barre de titre normale. |
-| STY-22 | Testeur Mac | macOS | Les quatre styles. | Même rendu ; en iOS, police du système (SF Pro) ; en reCOREdbox, Helvetica ou Arial. |
+| STY-19 | Auteur | Windows | Paramètres ▸ Accessibilité ▸ Couleurs : changer la couleur en LiquiDJ, passer à reCOREdbox, revenir à LiquiDJ. | Chaque style propose ses couleurs (reCOREdbox : noir et bleu Rekordbox ; Vibe : presque noir et violet ; LiquiDJ : noir et bleu système ; Vintage : métal brossé et bleu) ; la couleur choisie pour LiquiDJ est retrouvée. Quatre miniatures de style. |
+| STY-20 | Auteur | Windows | Mise à jour depuis la rc.2 avec le style Core, puis avec macOS. | Core devient **Vibe**, macOS devient **LiquiDJ**, avec les couleurs que vous y aviez. |
+| STY-21 | Auteur | Windows 11 | Style LiquiDJ, puis reCOREdbox. | En LiquiDJ : barre de titre sombre en matériau Mica, coins arrondis ; en reCOREdbox : barre de titre normale. |
+| STY-22 | Testeur Mac | macOS | Les quatre styles. | Même rendu ; en LiquiDJ, police du système (SF Pro) ; en reCOREdbox, Helvetica ou Arial. |
+| STY-23 | Auteur | Windows 11 | Style LiquiDJ : clic droit sur un son, ouvrir une liste déroulante (Paramètres), survoler un bouton (bulle). | Menus, listes déroulantes et bulles en verre : translucides, fond flouté derrière (Acrylic de Windows 11), coins arrondis. Sous Windows 10 : translucides sans flou. |
+| STY-24 | Auteur | Windows | Style LiquiDJ, Bibliothèque « Tous les sons » (longue liste) : faire défiler, puis aller tout en bas ; ouvrir Accueil, Paramètres, Grille et cues. | Le lecteur flotte en capsule de verre au-dessus de la table : les lignes passent dessous, floutées ; tout en bas, la dernière ligne remonte au-dessus de la capsule. Sur les autres pages, rien n'est caché sous la capsule. Défilement horizontal de la table à la molette (Maj) ou au pavé. En mode léger : verre figé (pas de flou en direct). |
 
 ### Retours de la rc.2 (B144, C302, C303)
 

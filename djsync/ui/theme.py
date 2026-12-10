@@ -93,8 +93,8 @@ LEGACY_BACKGROUNDS = {"oled": ("default", "oled"), "bright": ("default", "light"
 #   « reCOREdbox » (défaut, C297) : le look de Rekordbox 6/7 (noir, Arial 11 px, lignes de 17 px, sélection
 #     bleue pleine, sons chargés en vert), disposition de DJSync ;
 #   « Vibe » (C301) : le style initial de DJSync (jusqu'à la 1.4.5), gardé tel quel : la feuille de base seule ;
-#   « iOS » (C299) : Liquid Glass d'iPadOS 26 (barre latérale à pilule bleue, grand titre, listes en encart,
-#     boutons en capsule de verre, lecteur flottant en capsule) ;
+#   « LiquiDJ » (clé « ios », C299) : Liquid Glass d'iPadOS 26 (barre latérale à pilule bleue, grand titre, listes en encart,
+#     boutons et menus en verre, lecteur en capsule de verre flottant sur le contenu flouté) ;
 #   « Vintage » (C300) : logiciels des années 2000, version sombre (métal brossé, boutons métallisés en 3D,
 #     listes creusées, en-têtes brillants, bille de verre, afficheur LCD, vu-mètre).
 # Chaque style propose ses couleurs (fond, luminosité, couleur), modifiables ensuite et retenues par style.
@@ -219,6 +219,12 @@ def luminance(color: str) -> float:
         return v_ / 12.92 if v_ <= 0.03928 else ((v_ + 0.055) / 1.055) ** 2.4
     r, g, b = (lin(v) for v in _rgb(color))
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def rgba(color: str, alpha: float) -> str:
+    """1.5.0-rc.3 (C299) : « rgba(r, g, b, a) » d'une couleur « #RRGGBB » (verre translucide)."""
+    r, g, b = _rgb(color)
+    return f"rgba({r}, {g}, {b}, {alpha:.2f})"
 
 
 def contrast(a: str, b: str) -> float:
@@ -675,9 +681,7 @@ QPushButton[kind="nav"], QFrame[role="sidebar"] QPushButton[kind="nav"] {{ borde
 QPushButton[kind="nav"]:hover, QFrame[role="sidebar"] QPushButton[kind="nav"]:hover {{ background: {mix(SURFACE, TEXT, 0.07)}; color: {TEXT}; }}
 QPushButton[kind="nav"]:checked, QFrame[role="sidebar"] QPushButton[kind="nav"]:checked {{ background: {ACCENT}; color: {ON_ACCENT};
               font-weight: 600; }}
-QFrame[role="bar"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(BG, TEXT, 0.20 if dark else 0.02)},
-              stop:1 {mix(BG, TEXT, 0.11 if dark else 0.06)}); border: 1px solid {rim}; border-bottom-color: {rim_low};
-              border-radius: {p(33)}px; }}
+QFrame[role="bar"] {{ background: transparent; border: 0; }}
 QFrame[role="bar"] QWidget {{ background: transparent; }}
 
 QPushButton {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {glass_top}, stop:1 {glass_bottom});
@@ -707,7 +711,7 @@ QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ background: {f
 QLineEdit:hover, QComboBox:hover {{ border-color: {field}; }}
 QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus {{ border: 1px solid {ACCENT}; }}
 QLineEdit[role="big"], QPlainTextEdit[role="big"] {{ border-radius: {p(12)}px; }}
-QComboBox QAbstractItemView {{ border-radius: {p(10)}px; }}
+QComboBox QAbstractItemView {{ border-radius: {p(10)}px; background: {rgba(ELEV, 0.85)}; border: 1px solid {rim}; }}
 QCheckBox::indicator {{ border-radius: {p(5)}px; }}
 
 QTableView, QTreeWidget, QListWidget {{ background: {SURFACE}; border: 0; border-radius: {p(12)}px;
@@ -734,10 +738,10 @@ QSlider::handle:horizontal:hover {{ background: #FFFFFF; }}
 QScrollBar:vertical {{ width: {p(8)}px; }}
 QScrollBar:horizontal {{ height: {p(8)}px; }}
 QScrollBar::handle {{ border-radius: {p(3)}px; background: {mix(BG, TEXT, 0.3)}; margin: {p(2)}px; }}
-QMenu {{ background: {ELEV}; border-radius: {p(14)}px; border: 1px solid {rim}; padding: {p(6)}px; }}
+QMenu {{ background: {rgba(ELEV, 0.80)}; border-radius: {p(14)}px; border: 1px solid {rim}; padding: {p(6)}px; }}
 QMenu::item {{ border-radius: {p(8)}px; padding: {p(7)}px {p(20)}px {p(7)}px {p(12)}px; }}
 QMenu::item:selected {{ background: {ACCENT}; color: {ON_ACCENT}; }}
-QToolTip {{ border-radius: {p(10)}px; }}
+QToolTip {{ border-radius: {p(10)}px; background: {rgba(ELEV, 0.85)}; border: 1px solid {rim}; }}
 QTabWidget::pane {{ border: 0; border-radius: {p(12)}px; background: {SURFACE}; }}
 QTabBar::tab {{ border-radius: {p(8)}px; padding: {p(5)}px {p(13)}px; border: 0; }}
 QTabBar::tab:selected {{ background: {pill}; border: 0; }}
@@ -903,39 +907,18 @@ QTabBar::tab:selected {{ background: {accent_gloss}; color: {on_acc}; border: 1p
 _SYSTEM_FAMILY: Optional[str] = None
 
 
-FONT_DIR = __import__("pathlib").Path(__file__).resolve().parent / "fonts"
-_FONTS_LOADED: Optional[bool] = None
-
-
-def load_fonts() -> bool:
-    """1.5.0-rc.2 (C295) : Inter (OFL-1.1) fournie avec l'app (normal, demi-gras, gras ; sous-ensemble latin).
-    1.5.0-rc.3 : Inter ne sert plus qu'au style iOS hors Mac et Windows (Archivo, police de Core, retirée)."""
-    global _FONTS_LOADED
-    if _FONTS_LOADED is None:
-        _FONTS_LOADED = False
-        try:
-            from PySide6.QtGui import QFontDatabase
-
-            for name in ("Inter-Regular.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf"):
-                path = FONT_DIR / name
-                if path.is_file() and QFontDatabase.addApplicationFont(str(path)) >= 0:
-                    _FONTS_LOADED = True
-        except Exception:  # noqa: BLE001 - sans la police : celle du système
-            _FONTS_LOADED = False
-    return bool(_FONTS_LOADED)
-
-
 # 1.5.0-rc.3 : police de chaque style, par ordre de préférence (la première installée ; sinon celle du système)
 STYLE_FONTS = {
     "recoredbox": ("Arial", "Helvetica", "Liberation Sans", "Arimo", "Helvetica Neue"),     # C297 : Rekordbox
-    "ios": ("Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Inter"),           # C299 (SF Pro sur Mac)
+    "ios": ("Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI"),                    # C299 (SF Pro sur Mac)
     "vintage": ("Tahoma", "Verdana", "DejaVu Sans", "Bitstream Vera Sans"),                 # C300
 }
 
 
 def style_family() -> str:
     """1.5.0 (C267) : police du style. Vibe (C301) : celle du système (comme en 1.4.5). reCOREdbox : Arial /
-    Helvetica ; iOS : SF Pro (police du système) sur Mac, Segoe UI Variable sous Windows, Inter ailleurs ;
+    Helvetica ; LiquiDJ : SF Pro (police du système) sur Mac, Segoe UI Variable sous Windows, celle du système
+    ailleurs (1.5.0-rc.3 : Inter n'est plus fournie) ;
     Vintage : Tahoma / Verdana. Aucune trouvée : celle du système."""
     global _SYSTEM_FAMILY
     try:
@@ -948,8 +931,6 @@ def style_family() -> str:
         wanted = STYLE_FONTS.get(CURRENT_STYLE, ())
         if not wanted:
             return _SYSTEM_FAMILY or ""
-        if "Inter" in wanted:
-            load_fonts()
         families = set(QFontDatabase.families())
         for name in wanted:
             if name in families:

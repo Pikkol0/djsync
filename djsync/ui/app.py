@@ -241,6 +241,10 @@ class DJSyncApp(QMainWindow):
         QTimer.singleShot(0, self._name_buttons)                 # 1.4.3 (A2-20)
         self._remember_built()
         self._bind_shortcuts()
+        from .glass import make_popup_filter                  # 1.5.0-rc.3 (C299) : menus et bulles en verre
+
+        self._popup_glass = make_popup_filter(theme.is_ios)
+        self.qapp.installEventFilter(self._popup_glass)
         self._place_window(settings)
 
         self.show_view("home")
@@ -493,7 +497,11 @@ class DJSyncApp(QMainWindow):
         if not lazy:
             self.views.build_all()
         self.player_bar = PlayerBar(central, self.ctrl, self.loader)
-        outer.addWidget(self.player_bar)
+        self._float_space = 0
+        if theme.is_ios():                         # 1.5.0-rc.3 (C299) : lecteur flottant sur le contenu (LiquiDJ)
+            self._float_player(central)
+        else:
+            outer.addWidget(self.player_bar)
         self.setCentralWidget(central)
         self._compact = None
         self._card_lines = None                              # 1.4.1 (C140) : décidé de nouveau
@@ -625,6 +633,73 @@ class DJSyncApp(QMainWindow):
         self.bottom_row.addWidget(self.fold_btn)
         lay.addLayout(self.bottom_row)
         return bar
+
+    # ------------------------------------------------------- 1.5.0-rc.3 (C299) : lecteur flottant (LiquiDJ)
+    FLOAT_MARGIN = 14                       # écart de la capsule aux bords (pixels à 100 %)
+    FLOAT_BOTTOM = 12
+
+    def _float_player(self, central: QWidget) -> None:
+        """La capsule du lecteur flotte au-dessus du bas des pages, contenu flouté derrière (verre) ; chaque page
+        garde en bas la place de la capsule (rien n'est caché dessous), sauf la table de la Bibliothèque qui défile
+        sous la capsule avec une marge de fin de liste (on peut toujours amener la dernière ligne au-dessus)."""
+        from PySide6.QtCore import QEvent, QObject
+
+        bar = self.player_bar
+        bar.layout().setContentsMargins(0, 0, 0, 0)
+        bar.box.set_source(self.stack, radius=theme.px(33))
+        dark = theme.luminance(theme.BG) < 0.5
+        from PySide6.QtGui import QColor
+
+        bar.box.tint_top = QColor(theme.mix(theme.BG, theme.TEXT, 0.22 if dark else 0.02))
+        bar.box.tint_bottom = QColor(theme.mix(theme.BG, theme.TEXT, 0.12 if dark else 0.08))
+        bar.box.tint_top.setAlpha(150 if dark else 170)
+        bar.box.tint_bottom.setAlpha(185 if dark else 200)
+        bar.box.rim = QColor(255, 255, 255, 64) if dark else QColor(0, 0, 0, 30)
+        self._float_space = bar.sizeHint().height() + theme.px(self.FLOAT_BOTTOM) + theme.px(6)
+
+        class _Follow(QObject):
+            def eventFilter(self_, _obj: Any, e: Any) -> bool:  # noqa: N802,N805 (API Qt)
+                if e.type() == QEvent.Resize:
+                    self._place_player()
+                return False
+
+        self._float_follow = _Follow(central)
+        central.installEventFilter(self._float_follow)
+        self.stack.installEventFilter(self._float_follow)            # volet replié ou déplié
+        self.stack.widgetAdded.connect(lambda i: self._reserve_float(self.stack.widget(i)))
+        for i in range(self.stack.count()):
+            self._reserve_float(self.stack.widget(i))
+        bar.raise_()
+        QTimer.singleShot(0, self._place_player)
+
+    def _reserve_float(self, page: Any) -> None:
+        """Place de la capsule en bas d'une page (ou, pour la Bibliothèque, marge de fin de liste)."""
+        space = self._float_space
+        if page is None or not space or page.property("floatReserved"):
+            return
+        page.setProperty("floatReserved", True)
+        if hasattr(page, "float_under"):
+            page.float_under(space)
+            return
+        lay = page.layout()
+        if lay is not None:
+            m = lay.contentsMargins()
+            lay.setContentsMargins(m.left(), m.top(), m.right(), m.bottom() + space)
+
+    def _place_player(self) -> None:
+        bar = getattr(self, "player_bar", None)
+        if bar is None or not self._float_space:
+            return
+        try:
+            central = bar.parentWidget()
+            top_left = self.stack.mapTo(central, self.stack.rect().topLeft())
+            m = theme.px(self.FLOAT_MARGIN)
+            h = bar.sizeHint().height()
+            bar.setGeometry(top_left.x() + m, central.height() - h - theme.px(self.FLOAT_BOTTOM),
+                            max(theme.px(300), self.stack.width() - 2 * m), h)
+            bar.box.refresh()
+        except RuntimeError:
+            pass
 
     def _toggle_sidebar(self) -> None:
         s = self.ctrl.settings
@@ -1885,7 +1960,7 @@ class DJSyncApp(QMainWindow):
 
         area = self.stack.rect()
         page = self.stack.currentWidget()
-        limit = area.bottom() - theme.px(16)
+        limit = area.bottom() - theme.px(16) - getattr(self, "_float_space", 0)   # 1.5.0-rc.3 : au-dessus du lecteur
         if page is None:
             return limit
         band = area.bottom() - theme.px(160)

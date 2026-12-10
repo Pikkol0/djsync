@@ -2639,7 +2639,7 @@ STRINGS = {
     "lib.selection_clear": "Cliquer pour retirer la sélection",
     "import.spotify_links_streaming": "Lecture des liens Spotify : {read}/{total} sons lus · correspondances {done}/{read}…",  # 1.4.5 (C286)
     "settings.style": "Style",  # 1.5.0
-    "settings.style_tip": "reCOREdbox : le look de Rekordbox. Vibe : le style d'origine de DJSync. iOS : une app d'iPad (Liquid Glass). Vintage : les logiciels des années 2000, boutons métallisés. Chaque fonction reste au même endroit ; la couleur et le fond restent les vôtres (retenus par style).",  # 1.5.0-rc.3
+    "settings.style_tip": "reCOREdbox : le look de Rekordbox. Vibe : le style d'origine de DJSync. LiquiDJ : une app d'iPad en Liquid Glass. Vintage : les logiciels des années 2000, boutons métallisés. Chaque fonction reste au même endroit ; la couleur et le fond restent les vôtres (retenus par style).",  # 1.5.0-rc.3
     "style.recoredbox": "reCOREdbox",  # 1.5.0
     "style.vibe": "Vibe",  # 1.5.0
     "style.recoredbox_tip": "Le look de Rekordbox : noir, petit texte, lignes serrées, sélection bleue, son chargé en vert",  # 1.5.0-rc.3
@@ -2696,7 +2696,7 @@ STRINGS = {
     "style.vintage": "Vintage",  # 1.5.0-rc.2
     "style.vintage_tip": "Les logiciels des années 2000, en sombre : métal brossé, boutons brillants en relief, bille de verre, afficheur LCD",  # 1.5.0-rc.3
     "settings.background_vintage": "Métal brossé (Vintage)",  # 1.5.0-rc.3
-    "style.ios": "iOS",  # 1.5.0-rc.3 (C299)
-    "style.ios_tip": "Une app d'iPad (Liquid Glass) : barre latérale, grand titre, listes arrondies, boutons en verre, lecteur flottant",  # 1.5.0-rc.3 (C299)
-    "settings.background_ios": "Noir iOS",  # 1.5.0-rc.3 (C299)
+    "style.ios": "LiquiDJ",  # 1.5.0-rc.3 (C299)
+    "style.ios_tip": "Comme une app d'iPad (Liquid Glass) : barre latérale, grand titre, listes arrondies, boutons et menus en verre, lecteur en verre flottant sur le contenu",  # 1.5.0-rc.3 (C299)
+    "settings.background_ios": "Noir LiquiDJ",  # 1.5.0-rc.3 (C299)
 }
