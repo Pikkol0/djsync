@@ -922,6 +922,8 @@ class LibraryView(View):
                 watch = self._is_watch_playlist(p)                        # 1.4.0-rc.5 (C160)
                 it = item(parent, iid, p.name, icon="folder" if p.is_folder else "watch" if watch else "playlist",
                           count="" if p.is_folder else p.track_count)
+                if p.is_folder and theme.folder_color():                  # 1.5.0-rc.3 (C297) : dossier orange
+                    it.setIcon(0, qicon("folder", 16, theme.folder_color()))
                 if watch:                                                  # 1.4.0-rc.6 : œil en couleur, bulle
                     it.setIcon(0, qicon("watch", 16, theme.ACCENT))
                     it.setToolTip(0, t("watch.empty_title"))

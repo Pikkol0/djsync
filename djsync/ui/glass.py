@@ -1,4 +1,4 @@
-"""1.5.0-rc.2 (C299) : cadre de fenêtre natif pour le style macOS.
+"""1.5.0-rc.2 (C299) : cadre de fenêtre natif pour le style iOS (macOS en rc.2).
 
 Windows 11 : barre de titre sombre (si le fond l'est), matériau Mica sur la barre de titre et coins arrondis, par
 l'API DWM (sans dépendance). Ailleurs, et sous Windows 10 : rien (macOS a déjà son cadre natif ; Linux : celui du
@@ -44,7 +44,7 @@ def apply_window_chrome(window: Any, style: str, dark: bool) -> bool:
             v = ctypes.c_int(value)
             dwm.DwmSetWindowAttribute(hwnd, ctypes.c_uint(attr), ctypes.byref(v), ctypes.sizeof(v))
 
-        mac = style == "macos"
+        mac = style == "ios"                                  # 1.5.0-rc.3 : iOS remplace macOS
         set_attr(DWMWA_USE_IMMERSIVE_DARK_MODE, 1 if dark else 0)
         set_attr(DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_MAINWINDOW if mac else DWMSBT_NONE)
         set_attr(DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND if mac else DWMWCP_DEFAULT)

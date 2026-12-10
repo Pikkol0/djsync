@@ -37,6 +37,7 @@ LEVELS = {"good": GOOD, "fair": FAIR, "warn": WARN, "bad": ERR, "neutral": DIM, 
 
 ACCENT = ON_ACCENT = ACCENT_DIM = ""
 SELECT = ""               # 1.5.0 (C267) : fond d'une ligne sélectionnée (pleine en reCOREdbox)
+SELECT_TEXT = ""          # 1.5.0-rc.3 (C297) : texte d'une ligne sélectionnée (blanc sur la sélection pleine)
 CURRENT_THEME = DEFAULT_THEME
 INK = "#0E0E10"           # 1.4.3 (C53) : texte sombre posé sur une couleur claire (quel que soit le fond)
 
@@ -49,11 +50,12 @@ TINTS = {
     # 1.5.0-rc.2 (C295) : gris purs, comme Rekordbox (plus de reflet violet)
     "neutral": ("#19191A", "#1E1E1F", "#2A2A2C", "#343436", "#E3E3E4", "#9D9D9F", "#6D6D70"),
     "default": ("#0E0E10", "#151518", "#1C1C21", "#2A2A31", "#E6E6EA", "#9A9AA5", "#62626C"),
-    # 1.5.0-rc.2 (C297, C298, C299) : fonds proposés par chaque style
-    "rekordbox": ("#131313", "#1A1A1A", "#252525", "#303030", "#D9D9D9", "#9B9B9B", "#696969"),
-    "core": ("#111214", "#17181B", "#202227", "#2E3037", "#ECEDEF", "#A1A4AC", "#6C6F77"),
-    "macos": ("#1E1E1E", "#262627", "#303032", "#3A3A3C", "#F2F2F7", "#9D9DA3", "#69696E"),
-    "vintage": ("#15100C", "#1E1712", "#2A2018", "#3D3024", "#F0E4CC", "#BBA98B", "#857559"),      # rc.2 : bois sombre
+    # 1.5.0-rc.3 : fonds proposés par les styles. Rekordbox (C297) : fenêtre #0E0E0E, lignes #151515 / #1C1C1C,
+    # en-têtes #262626, texte secondaire #A0A0A0 ; iOS sombre (C299) : #000000, #1C1C1E, #2C2C2E, séparateurs,
+    # #98989D ; Vintage (C300) : métal brossé sombre (#3A3F46 -> #1C1F23), listes creusées plus sombres
+    "rekordbox": ("#0E0E0E", "#151515", "#262626", "#3A3A3A", "#DADADA", "#A0A0A0", "#6A6A6A"),
+    "ios": ("#000000", "#1C1C1E", "#2C2C2E", "#38383A", "#FFFFFF", "#98989D", "#636366"),
+    "vintage": ("#2A2E33", "#15171A", "#3A3F46", "#0E1012", "#E6E8EB", "#A3AAB3", "#6E757E"),
     "high_contrast": ("#000000", "#0A0A0A", "#161616", "#8A8A8A", "#FFFFFF", "#DADADA", "#ABABAB"),
     # 1.4.4 (C226) : fonds foncés teintés (toute couleur d'accent reste lisible)
     "navy": ("#0B0F1A", "#111727", "#182036", "#283353", "#E6E9F2", "#97A0B8", "#5F6884"),
@@ -81,25 +83,30 @@ _FIXED = {
     ("high_contrast", "light"): ("#FFFFFF", "#FFFFFF", "#F0F0F0", "#3A3A3A", "#000000", "#1E1E1E", "#4A4A4A"),
 }
 # fonds d'avant (réglages 1.4.3) : nom -> (teinte, luminosité)
-LEGACY_BACKGROUNDS = {"oled": ("default", "oled"), "bright": ("default", "light")}
+LEGACY_BACKGROUNDS = {"oled": ("default", "oled"), "bright": ("default", "light"),
+                      # 1.5.0-rc.3 : fonds des styles provisoires de la rc.2
+                      "core": ("default", "dark"), "macos": ("ios", "dark")}
 
 
-# 1.5.0 (C267) : styles au choix. 1.5.0-rc.2 : trois styles (Vibe, le style d'avant, au look « app générique »,
-# devient Core) :
-#   « reCOREdbox » (défaut, C297) : copie de Rekordbox (gris, bleu, tables denses, angles droits) ;
-#   « Core » (C298) : l'identité de DJSync, inspirée du matériel DJ (touches en relief, voyant, vu-mètres en
-#     segments, faders, titres en Archivo) ;
-#   « macOS » (C299) : arrondis, verre (dégradés translucides), pilules, police du système, bleu système ;
-#   « Vintage » (C300) : chaîne hi-fi des années 70 (touches en alu brossé, afficheurs ambre, cadres en relief, bois).
+# 1.5.0 (C267) : styles au choix ; 1.5.0-rc.3 : quatre styles (moodboard validé le 10/12). Un style change la
+# matière (formes, densité, polices, reliefs), jamais l'emplacement ni le fonctionnement d'une fonction :
+#   « reCOREdbox » (défaut, C297) : le look de Rekordbox 6/7 (noir, Arial 11 px, lignes de 17 px, sélection
+#     bleue pleine, sons chargés en vert), disposition de DJSync ;
+#   « Vibe » (C301) : le style initial de DJSync (jusqu'à la 1.4.5), gardé tel quel : la feuille de base seule ;
+#   « iOS » (C299) : Liquid Glass d'iPadOS 26 (barre latérale à pilule bleue, grand titre, listes en encart,
+#     boutons en capsule de verre, lecteur flottant en capsule) ;
+#   « Vintage » (C300) : logiciels des années 2000, version sombre (métal brossé, boutons métallisés en 3D,
+#     listes creusées, en-têtes brillants, bille de verre, afficheur LCD, vu-mètre).
 # Chaque style propose ses couleurs (fond, luminosité, couleur), modifiables ensuite et retenues par style.
-STYLES = ("recoredbox", "core", "macos", "vintage")
-LEGACY_STYLES = {"vibe": "core"}
+STYLES = ("recoredbox", "vibe", "ios", "vintage")
+LEGACY_STYLES = {"core": "vibe", "macos": "ios"}          # styles provisoires de la rc.2
 DEFAULT_STYLE = "recoredbox"
-STYLE_LOOKS = {"recoredbox": ("rekordbox", "dark", "rekordbox_blue"), "core": ("core", "dark", "violet"),
-               "macos": ("macos", "dark", "apple_blue"), "vintage": ("vintage", "dark", "amber")}
+STYLE_LOOKS = {"recoredbox": ("rekordbox", "dark", "rekordbox_blue"), "vibe": ("default", "dark", "violet"),
+               "ios": ("ios", "dark", "apple_blue"), "vintage": ("vintage", "dark", "electric_blue")}
 CURRENT_STYLE = DEFAULT_STYLE
-# fond par défaut (sombre) du style reCOREdbox : (BG, SURFACE, ELEV, BORDER, TEXT, DIM, FAINT)
+# fond par défaut (sombre) du style reCOREdbox en 1.5.0-rc.2 : (BG, SURFACE, ELEV, BORDER, TEXT, DIM, FAINT)
 RECOREDBOX_DARK = ("#19191A", "#1E1E1F", "#2A2A2C", "#343436", "#E3E3E4", "#9D9D9F", "#6D6D70")   # = TINTS["neutral"]
+LOADED = "#3DCB4A"        # 1.5.0-rc.3 (C297) : son chargé dans le lecteur, en vert comme dans Rekordbox
 
 
 def apply_style(name: str) -> str:
@@ -114,27 +121,37 @@ def is_recoredbox() -> bool:
     return CURRENT_STYLE == "recoredbox"
 
 
-def is_core() -> bool:
-    return CURRENT_STYLE == "core"
+def is_ios() -> bool:
+    return CURRENT_STYLE == "ios"
 
 
-def is_macos() -> bool:
-    return CURRENT_STYLE == "macos"
+def is_vintage() -> bool:
+    return CURRENT_STYLE == "vintage"
 
 
 def row_factor() -> float:
-    """Hauteur d'une ligne de table, en hauteurs de texte : Rekordbox très dense, Core et macOS un peu aérés."""
-    return {"recoredbox": 1.45, "core": 1.75, "macos": 1.8, "vintage": 1.85}.get(CURRENT_STYLE, 2.0)
+    """Hauteur d'une ligne de table, en hauteurs de texte (Vibe : 2,0 comme en 1.4.5). reCOREdbox : voir
+    `row_height` (17 px comme Rekordbox) ; iOS : lignes de liste d'iPad (≈ 44 px) ; Vintage : un peu serré."""
+    return {"recoredbox": 1.3, "ios": 2.5, "vintage": 1.6}.get(CURRENT_STYLE, 2.0)
+
+
+def row_height(text_height: int) -> int:
+    """1.5.0-rc.3 (C297) : hauteur d'une ligne de table au zoom courant. reCOREdbox : 17 px (Rekordbox), jamais
+    moins que le texte + 3 px ; ailleurs : `row_factor` hauteurs de texte."""
+    if CURRENT_STYLE == "recoredbox":
+        return max(px(17), text_height + px(3))
+    return int(text_height * row_factor())
 
 
 def gap(n: float) -> int:
-    """1.5.0-rc.2 (C295) : marge ou espacement d'une page au zoom courant ; reCOREdbox serre tout (×0,6)."""
-    return px(n * 0.6 if CURRENT_STYLE == "recoredbox" else n)
+    """1.5.0-rc.2 (C295) : marge ou espacement d'une page au zoom courant ; reCOREdbox serre tout (×0,6), iOS
+    aère (×1,1, ergonomie iPad), Vintage serre un peu (×0,85)."""
+    return px(n * {"recoredbox": 0.6, "ios": 1.1, "vintage": 0.85}.get(CURRENT_STYLE, 1.0))
 
 
 def nav_icon() -> int:
-    """1.5.0-rc.2 (C295) : taille des icônes du volet (plus petites en reCOREdbox, volet compact)."""
-    return 15 if CURRENT_STYLE == "recoredbox" else 18
+    """1.5.0-rc.2 (C295) : taille des icônes du volet (plus petites en reCOREdbox, plus grandes en iOS)."""
+    return {"recoredbox": 15, "ios": 20, "vintage": 16}.get(CURRENT_STYLE, 18)
 
 
 def background_colors(tint: str, brightness: str = "dark", style: Optional[str] = None) -> Tuple[str, ...]:
@@ -230,15 +247,19 @@ def readable_accent(accent: str, surface: Optional[str] = None) -> str:
 
 def palette_colors(accent: str) -> dict:
     dim = mix(SURFACE, accent, 0.22)
-    # 1.5.0 (C267) : reCOREdbox, sélection pleine (assez foncée pour garder le texte clair lisible)
-    strength = {"recoredbox": 0.42, "core": 0.3, "macos": 0.55, "vintage": 0.3}.get(CURRENT_STYLE, 0.22)   # rc.2 : selon le style
+    # 1.5.0-rc.3 : sélection selon le style. reCOREdbox (C297) : pleine, de la couleur choisie, texte blanc ou noir
+    # (le plus lisible), comme Rekordbox ; iOS : bleutée ; Vintage : base du dégradé (table.py) ; Vibe : comme en 1.4.5
+    if CURRENT_STYLE == "recoredbox":
+        return {"ACCENT": accent, "ON_ACCENT": on_color(accent), "ACCENT_DIM": dim, "SELECT": accent,
+                "SELECT_TEXT": on_color(accent)}
+    strength = {"ios": 0.4, "vintage": 0.55}.get(CURRENT_STYLE, 0.22)
     select = dim if luminance(SURFACE) > 0.5 else mix(SURFACE, accent, strength)
-    return {"ACCENT": accent, "ON_ACCENT": on_color(accent), "ACCENT_DIM": dim, "SELECT": select}
+    return {"ACCENT": accent, "ON_ACCENT": on_color(accent), "ACCENT_DIM": dim, "SELECT": select, "SELECT_TEXT": TEXT}
 
 
 def apply_palette(name: str) -> str:
     """Active une palette (identifiant inconnu -> défaut). Renvoie l'identifiant appliqué."""
-    global ACCENT, ON_ACCENT, ACCENT_DIM, SELECT, CURRENT_THEME
+    global ACCENT, ON_ACCENT, ACCENT_DIM, SELECT, SELECT_TEXT, CURRENT_THEME
     from .palettes import RETIRED
 
     name = RETIRED.get(name, name)
@@ -246,6 +267,7 @@ def apply_palette(name: str) -> str:
         name = DEFAULT_THEME
     c = palette_colors(readable_accent(PALETTES[name]))
     ACCENT, ON_ACCENT, ACCENT_DIM, SELECT = c["ACCENT"], c["ON_ACCENT"], c["ACCENT_DIM"], c["SELECT"]
+    SELECT_TEXT = c["SELECT_TEXT"]
     CURRENT_THEME = name
     return name
 
@@ -270,9 +292,9 @@ def px(n: float) -> int:
 
 
 def font_pt(rel: float = 0.0) -> float:
-    """Taille de police (points) : base x zoom, + `rel` points (titres). 1.5.0-rc.2 (C295) : reCOREdbox est plus
-    dense (texte de base à 9 pt, comme une table de Rekordbox) ; Vibe garde 10 pt."""
-    base = BASE_PT - 1.0 if CURRENT_STYLE == "recoredbox" else BASE_PT
+    """Taille de police (points) : base x zoom, + `rel` points (titres). Vibe garde 10 pt (1.4.5). 1.5.0-rc.3 :
+    reCOREdbox 8,25 pt = 11 px (C297, Rekordbox), iOS 10,5 pt (ergonomie iPad), Vintage 9 pt (Tahoma 12 px)."""
+    base = {"recoredbox": 8.25, "ios": 10.5, "vintage": 9.0}.get(CURRENT_STYLE, BASE_PT)
     return (base + rel) * _ZOOM
 
 
@@ -479,41 +501,70 @@ QDialog {{ background: {BG}; }}
 QToolButton[kind="primary"], QFrame[role="bar"] QToolButton[kind="primary"] {{ background: {ACCENT}; border-color: {ACCENT};
               border-radius: {p(34) // 2}px; }}
 QToolButton[kind="primary"]:hover, QFrame[role="bar"] QToolButton[kind="primary"]:hover {{ background: {accent_hover}; }}
-""" + (_recoredbox_rules() if rec else _core_rules() if CURRENT_STYLE == "core"
-       else _macos_rules() if CURRENT_STYLE == "macos" else _vintage_rules() if CURRENT_STYLE == "vintage" else "")
+""" + (_recoredbox_rules() if rec else _ios_rules() if CURRENT_STYLE == "ios"
+       else _vintage_rules() if CURRENT_STYLE == "vintage" else "")     # Vibe (C301) : la feuille de base seule
 
 
 def rec_colors() -> dict:
-    """1.5.0-rc.2 (C295) : teintes propres au style reCOREdbox, tirées du fond choisi (le style ne choisit pas
-    les couleurs : il les dispose autrement)."""
+    """1.5.0-rc.2 (C295) ; 1.5.0-rc.3 (C297) : teintes propres au style reCOREdbox, tirées du fond choisi (avec le
+    gris Rekordbox : volet #111, barres #1B1B1B, en-têtes #262626, lignes #151515 / #1C1C1C, traits #262626,
+    boutons #2B2B2B bord #3A3A3A). Le style ne choisit pas les couleurs : il les dispose comme Rekordbox."""
     dark = luminance(BG) < 0.5
     shade = "#000000"
     return {
-        "browser": mix(SURFACE, shade, 0.28) if dark else mix(SURFACE, shade, 0.03),      # volet (arborescence)
+        "browser": mix(BG, SURFACE, 0.3) if dark else mix(SURFACE, shade, 0.03),         # volet, arborescence
         "field": mix(BG, shade, 0.35) if dark else "#FFFFFF",                              # champs creusés
-        "head": mix(ELEV, SURFACE, 0.35),                                                   # en-têtes de colonnes
-        "grid": mix(SURFACE, BORDER, 0.55),                                                 # traits entre colonnes
-        "alt": mix(SURFACE, TEXT, 0.028) if dark else mix(SURFACE, shade, 0.03),           # ligne alternée
-        "bar": mix(BG, shade, 0.5) if dark else mix(BG, shade, 0.05),                      # lecteur
-        "button": mix(ELEV, SURFACE, 0.25),
-        "button_border": mix(BORDER, shade, 0.25) if dark else BORDER,
+        "head": ELEV if dark else mix(ELEV, SURFACE, 0.35),                                # en-têtes de colonnes
+        "grid": ELEV if dark else mix(SURFACE, BORDER, 0.55),                              # traits entre colonnes
+        "alt": mix(SURFACE, TEXT, 0.036) if dark else mix(SURFACE, shade, 0.03),          # ligne alternée
+        "bar": mix(SURFACE, ELEV, 0.3) if dark else mix(BG, shade, 0.05),                  # barres, lecteur
+        "button": mix(ELEV, TEXT, 0.03) if dark else mix(ELEV, SURFACE, 0.25),
+        "button_border": BORDER,
     }
 
 
+def folder_color() -> str:
+    """1.5.0-rc.3 (C297) : dossiers de l'arborescence en orange (Rekordbox) ; ailleurs : couleur normale ("")."""
+    return "#E8A33D" if CURRENT_STYLE == "recoredbox" else ""
+
+
+def loaded_color() -> str:
+    """1.5.0-rc.3 (C297) : couleur du son chargé dans le lecteur (ligne de la table) : vert en reCOREdbox."""
+    return LOADED if CURRENT_STYLE == "recoredbox" else ACCENT
+
+
+def nav_active_icon() -> str:
+    """1.5.0-rc.3 : couleur de l'icône de l'entrée active du volet : posée sur la couleur pleine (reCOREdbox, iOS,
+    Vintage), elle prend la couleur du texte de cette entrée ; Vibe garde l'icône dans la couleur choisie."""
+    return ACCENT if CURRENT_STYLE == "vibe" else (on_color(ACCENT) if CURRENT_STYLE == "vintage" else ON_ACCENT)
+
+
+def selected_icon() -> str:
+    """1.5.0-rc.3 : couleur d'une icône de liste sur une ligne sélectionnée (sélection pleine : texte de la
+    sélection ; ailleurs : la couleur choisie)."""
+    return {"recoredbox": SELECT_TEXT, "vintage": on_color(ACCENT)}.get(CURRENT_STYLE, ACCENT)
+
+
+def play_size() -> int:
+    """1.5.0-rc.3 (C299, C300) : diamètre du bouton Lecture (pixels à 100 %) : bille de verre plus grosse en
+    Vintage, capsule d'iPad en iOS."""
+    return {"ios": 40, "vintage": 40}.get(CURRENT_STYLE, 34)
+
+
 def _recoredbox_rules() -> str:
-    """1.5.0 (C267) ; 1.5.0-rc.2 (C295) : style reCOREdbox, façon Rekordbox, ajouté après la feuille commune (les
-    règles suivantes l'emportent). Même avec les mêmes couleurs que Vibe, il se reconnaît à sa FORME : angles droits,
-    tout plus serré, volet en arborescence compacte (bande pleine et trait d'accent sur l'entrée active), tables
-    denses à lignes alternées et traits de colonnes, en-têtes petits, boutons plats et rectangulaires,
-    étiquettes carrées, champs creusés, lecteur en bandeau sombre."""
+    """1.5.0 (C267) ; 1.5.0-rc.2 (C295) ; 1.5.0-rc.3 (C297) : style reCOREdbox, le look de Rekordbox 6/7 (navigateur
+    des modes Export et Performance), ajouté après la feuille commune. Disposition de DJSync gardée. Angles droits,
+    texte de 11 px (Arial), lignes de 17 px, traits de colonnes, en-têtes gris, sélection pleine de la couleur choisie
+    (bleu Rekordbox proposé), entrée active du volet en bleu plein, petits boutons gris carrés, champs creusés,
+    lecteur en bandeau sombre."""
     p = px
     c = rec_colors()
     hover = mix(c["button"], TEXT, 0.08)
-    small = f"{font_pt(-1.5):.1f}pt"
+    small = f"{font_pt(-0.5):.1f}pt"
     chip = f"border-radius: {p(2)}px; padding: {p(1)}px {p(6)}px;"
     return f"""
-QLabel[role="title"] {{ font-size: {font_pt(2.5):.1f}pt; font-weight: 600; }}
-QLabel[role="h2"] {{ font-size: {font_pt(1):.1f}pt; font-weight: 600; }}
+QLabel[role="title"] {{ font-size: {font_pt(4):.1f}pt; font-weight: 700; }}
+QLabel[role="h2"] {{ font-size: {font_pt(1.5):.1f}pt; font-weight: 700; }}
 QLabel[role="section"] {{ font-size: {small}; color: {DIM}; }}
 QLabel[role="chip"], QFrame[role="panel"] QLabel[role="chip"], QLabel[role="chip_warn"], QFrame[role="panel"] QLabel[role="chip_warn"],
 QLabel[role="chip_ok"], QFrame[role="panel"] QLabel[role="chip_ok"], QLabel[role="chip_good"], QFrame[role="panel"] QLabel[role="chip_good"],
@@ -526,46 +577,49 @@ QFrame[role="banner"] {{ border-radius: 0; border-width: 0 0 0 {p(3)}px; }}
 
 QFrame[role="sidebar"] {{ background: {c["browser"]}; border-right: 1px solid {c["button_border"]}; }}
 QFrame[role="sidebar"] QWidget {{ background: {c["browser"]}; }}
-QFrame[role="sidebar"] QFrame[role="panel"] {{ background: {SURFACE}; border: 1px solid {BORDER}; }}
+QFrame[role="sidebar"] QFrame[role="panel"] {{ background: {SURFACE}; border: 0; border-top: 1px solid {c["button_border"]}; }}
 QPushButton[kind="nav"], QFrame[role="sidebar"] QPushButton[kind="nav"] {{ background: transparent; border: 0;
-              border-left: {p(3)}px solid transparent; border-radius: 0; padding: {p(3)}px {p(8)}px; color: {DIM};
-              font-size: {font_pt(-0.5):.1f}pt; }}
+              border-radius: 0; padding: {p(3)}px {p(8)}px; color: {TEXT}; }}
 QPushButton[kind="nav"]:hover, QFrame[role="sidebar"] QPushButton[kind="nav"]:hover {{ background: {mix(c["browser"], TEXT, 0.06)}; color: {TEXT}; }}
-QPushButton[kind="nav"]:checked, QFrame[role="sidebar"] QPushButton[kind="nav"]:checked {{ background: {SELECT};
-              border-left: {p(3)}px solid {ACCENT}; color: {TEXT}; font-weight: 600; }}
+QPushButton[kind="nav"]:checked, QFrame[role="sidebar"] QPushButton[kind="nav"]:checked {{ background: {ACCENT};
+              color: {ON_ACCENT}; font-weight: 400; }}
 
 QFrame[role="bar"] {{ background: {c["bar"]}; border-top: 1px solid {c["button_border"]}; }}
 QFrame[role="bar"] QWidget {{ background: {c["bar"]}; }}
 
 QPushButton {{ background: {c["button"]}; border: 1px solid {c["button_border"]}; border-radius: {p(2)}px;
-              padding: {p(3)}px {p(9)}px; min-height: {p(15)}px; }}
+              padding: {p(2)}px {p(8)}px; min-height: {p(14)}px; }}
 QPushButton:hover {{ background: {hover}; }}
 QPushButton:pressed {{ background: {BORDER}; }}
-QPushButton[kind="primary"] {{ background: {ACCENT}; color: {ON_ACCENT}; border-color: {ACCENT}; }}
+QPushButton[kind="primary"] {{ background: {ACCENT}; color: {ON_ACCENT}; border-color: {ACCENT}; font-weight: 400; }}
 QPushButton[kind="flat"] {{ background: transparent; border: 0; }}
 QPushButton[kind="flat"]:hover {{ background: {c["button"]}; }}
-QPushButton[kind="tab"] {{ padding: {p(4)}px {p(10)}px; border-bottom: {p(2)}px solid transparent; }}
+QPushButton[kind="tab"] {{ padding: {p(3)}px {p(10)}px; border-bottom: {p(2)}px solid transparent; }}
 QPushButton[kind="tab"]:checked {{ background: {mix(SURFACE, TEXT, 0.05)}; border-bottom-color: {ACCENT}; }}
 QPushButton[kind="tile"] {{ border-radius: 0; padding: {p(8)}px {p(10)}px; background: {SURFACE}; }}
 QPushButton[kind="live_tile"] {{ border-radius: 0; border-width: 1px 1px 1px {p(4)}px; padding: {p(10)}px {p(12)}px; }}
 QToolButton {{ border-radius: {p(2)}px; padding: {p(3)}px; }}
-QToolButton:checked {{ background: {SELECT}; border-color: {ACCENT}; }}
+QToolButton:checked {{ background: {mix(SURFACE, ACCENT, 0.35)}; border-color: {ACCENT}; }}
+QToolButton[kind="primary"], QFrame[role="bar"] QToolButton[kind="primary"] {{ border-radius: {p(3)}px; }}
 
 QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ background: {c["field"]}; border: 1px solid {c["button_border"]};
-              border-radius: {p(2)}px; padding: {p(3)}px {p(6)}px; }}
+              border-radius: {p(2)}px; padding: {p(2)}px {p(6)}px; }}
 QLineEdit[role="big"], QPlainTextEdit[role="big"] {{ padding: {p(6)}px {p(8)}px; font-size: {font_pt(1):.1f}pt; border-radius: {p(2)}px; }}
 QComboBox QAbstractItemView {{ border-radius: 0; }}
-QCheckBox::indicator, QRadioButton::indicator {{ border-radius: {p(1)}px; width: {p(13)}px; height: {p(13)}px; }}
-QRadioButton::indicator {{ border-radius: {(p(13) + 2) // 2}px; }}
+QCheckBox::indicator, QRadioButton::indicator {{ border-radius: {p(1)}px; width: {p(12)}px; height: {p(12)}px; }}
+QRadioButton::indicator {{ border-radius: {(p(12) + 2) // 2}px; }}
 
 QTableView, QTreeWidget, QListWidget {{ border-radius: 0; alternate-background-color: {c["alt"]};
-              border: 1px solid {c["button_border"]}; }}
-QTreeWidget::item, QListWidget::item {{ padding: {p(2)}px {p(4)}px; }}
-QTreeWidget, QListWidget {{ padding: {p(2)}px; }}
+              border: 1px solid {c["button_border"]}; selection-color: {SELECT_TEXT}; }}
+QTreeWidget, QListWidget {{ background: {c["browser"]}; }}
+QTreeWidget::item, QListWidget::item {{ padding: {p(1)}px {p(4)}px; }}
+QTreeWidget::item:selected, QListWidget::item:selected {{ background: {SELECT}; color: {SELECT_TEXT}; }}
+QTreeWidget::branch:selected {{ background: {SELECT}; }}
+QTreeWidget, QListWidget {{ padding: {p(1)}px; }}
 QListWidget#settingsSections::item {{ border-radius: 0; }}
 QHeaderView::section {{ background: {c["head"]}; color: {DIM}; border: 0; border-bottom: 1px solid {c["button_border"]};
-              padding: {p(3)}px {p(6)}px; font-weight: 600; font-size: {small}; }}
-QHeaderView::section:horizontal {{ border-right: 1px solid {c["grid"]}; }}
+              padding: {p(2)}px {p(5)}px; font-weight: 400; font-size: {small}; }}
+QHeaderView::section:horizontal {{ border-right: 1px solid {c["browser"]}; }}
 QHeaderView::section:horizontal:first, QHeaderView::section:horizontal:last {{ border-radius: 0; }}
 QTableCornerButton::section {{ background: {c["head"]}; }}
 
@@ -578,238 +632,267 @@ QScrollBar:vertical {{ width: {p(8)}px; }}
 QScrollBar:horizontal {{ height: {p(8)}px; }}
 QScrollBar::handle {{ border-radius: 0; margin: {p(1)}px; }}
 QMenu {{ border-radius: 0; padding: {p(2)}px; }}
-QMenu::item {{ border-radius: 0; padding: {p(4)}px {p(16)}px {p(4)}px {p(8)}px; }}
-QMenu::item:selected {{ background: {SELECT}; }}
+QMenu::item {{ border-radius: 0; padding: {p(3)}px {p(16)}px {p(3)}px {p(8)}px; }}
+QMenu::item:selected {{ background: {SELECT}; color: {SELECT_TEXT}; }}
 QTabWidget::pane {{ border-radius: 0; }}
-QTabBar::tab {{ padding: {p(4)}px {p(10)}px; }}
+QTabBar::tab {{ padding: {p(3)}px {p(10)}px; }}
 """
 
 
-def _core_rules() -> str:
-    """1.5.0-rc.2 (C298) : style Core, l'identité de DJSync, inspirée du matériel DJ : touches en relief (dégradé,
-    bord inférieur plus sombre), voyant d'accent sur l'entrée active, panneaux à arête claire, vu-mètres en segments
-    (barres de progression), faders à curseur rectangulaire, titres en Archivo, étiquettes carrées."""
+def _ios_rules() -> str:
+    """1.5.0-rc.3 (C299) : style iOS, le langage Liquid Glass d'iPadOS 26 (apps Musique, Fichiers, Réglages) :
+    barre latérale à entrée active en pilule de la couleur choisie (bleu système proposé), grand titre gras, listes
+    et tables en encart arrondi sans traits verticaux (séparateurs en retrait, table.py), boutons en capsule de verre
+    (dégradé translucide, liseré clair en haut), champs arrondis, contrôles segmentés, lecteur flottant en capsule
+    de verre (player_bar.py). Le verre est imité : Qt Widgets ne floute pas ce qui est derrière."""
     p = px
     dark = luminance(BG) < 0.5
-    key_top = mix(ELEV, TEXT, 0.07 if dark else 0.02)
-    key_bottom = mix(ELEV, "#000000", 0.12 if dark else 0.03)
-    edge = mix(BORDER, TEXT, 0.10)
-    deep = mix(BORDER, "#000000", 0.35) if dark else mix(BORDER, "#000000", 0.12)
-    acc_top = mix(ACCENT, "#FFFFFF", 0.12)
-    acc_bottom = mix(ACCENT, "#000000", 0.12)
-    title = "font-family: 'Archivo';"
-    chip = f"border-radius: {p(2)}px; padding: {p(1)}px {p(7)}px;"
+    white = "255, 255, 255" if dark else "0, 0, 0"
+    glass_top = f"rgba({white}, 0.17)" if dark else "rgba(255, 255, 255, 0.95)"
+    glass_bottom = f"rgba({white}, 0.07)" if dark else "rgba(255, 255, 255, 0.70)"
+    rim = f"rgba({white}, 0.24)" if dark else "rgba(0, 0, 0, 0.10)"
+    rim_low = f"rgba({white}, 0.06)" if dark else "rgba(0, 0, 0, 0.16)"
+    sep = mix(SURFACE, TEXT, 0.16)
+    field = ELEV if dark else mix(SURFACE, "#000000", 0.06)
+    pill = mix(ELEV, TEXT, 0.22) if dark else "#FFFFFF"
+    capsule = p(15)
     return f"""
-QLabel[role="title"] {{ {title} font-size: {font_pt(7):.1f}pt; font-weight: 700; }}
-QLabel[role="h2"] {{ {title} font-size: {font_pt(2.5):.1f}pt; font-weight: 600; }}
-QLabel[role="section"] {{ {title} font-size: {font_pt(-1):.1f}pt; font-weight: 700; color: {ACCENT}; }}
-QLabel[role="chip"], QFrame[role="panel"] QLabel[role="chip"], QLabel[role="chip_warn"], QFrame[role="panel"] QLabel[role="chip_warn"],
-QLabel[role="chip_ok"], QFrame[role="panel"] QLabel[role="chip_ok"], QLabel[role="chip_good"], QFrame[role="panel"] QLabel[role="chip_good"],
-QLabel[role="chip_gold"], QFrame[role="panel"] QLabel[role="chip_gold"], QLabel[role="chip_silver"], QFrame[role="panel"] QLabel[role="chip_silver"],
-QLabel[role="chip_fair"], QFrame[role="panel"] QLabel[role="chip_fair"], QLabel[role="chip_bad"], QFrame[role="panel"] QLabel[role="chip_bad"] {{ {chip} }}
-QFrame[role="panel"], QFrame[role="tile"] {{ border-radius: {p(3)}px; border: 1px solid {BORDER}; border-top: 1px solid {edge};
-              border-bottom: 1px solid {deep}; }}
-QFrame[role="sidebar"] {{ border-right: 1px solid {deep}; }}
-QFrame[role="sidebar"] QFrame[role="panel"] {{ border: 1px solid {BORDER}; border-top: 1px solid {edge}; }}
-QPushButton[kind="nav"], QFrame[role="sidebar"] QPushButton[kind="nav"] {{ {title} font-weight: 600; border-radius: {p(3)}px;
-              border-left: {p(4)}px solid transparent; padding: {p(7)}px {p(10)}px; }}
-QPushButton[kind="nav"]:checked, QFrame[role="sidebar"] QPushButton[kind="nav"]:checked {{ color: {TEXT};
-              background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {mix(SURFACE, ACCENT, 0.30)}, stop:1 {SURFACE});
-              border-left: {p(4)}px solid {ACCENT}; border-top-left-radius: 0; border-bottom-left-radius: 0; }}
-QFrame[role="bar"] {{ border-top: 1px solid {edge}; }}
-
-QPushButton {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {key_top}, stop:1 {key_bottom});
-              border: 1px solid {deep}; border-top-color: {edge}; border-bottom: {p(2)}px solid {deep};
-              border-radius: {p(3)}px; padding: {p(4)}px {p(11)}px; }}
-QPushButton:hover {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(key_top, TEXT, 0.06)}, stop:1 {key_bottom}); }}
-QPushButton:pressed {{ background: {key_bottom}; border-bottom-width: 1px; padding-top: {p(5)}px; }}
-QPushButton[kind="primary"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {acc_top}, stop:1 {acc_bottom});
-              border: 1px solid {acc_bottom}; border-bottom: {p(2)}px solid {mix(ACCENT, "#000000", 0.35)}; color: {ON_ACCENT}; }}
-QPushButton[kind="flat"], QPushButton[kind="nav"], QPushButton[kind="tab"] {{ border-bottom-width: 0; }}
-QPushButton[kind="flat"] {{ background: transparent; border: 0; }}
-QPushButton[kind="tab"] {{ {title} font-weight: 600; background: transparent; border: 0; border-radius: 0;
-              border-bottom: {p(3)}px solid transparent; }}
-QPushButton[kind="tab"]:checked {{ border-bottom: {p(3)}px solid {ACCENT}; }}
-QPushButton[kind="tile"] {{ border-radius: {p(3)}px; background: {SURFACE}; border: 1px solid {BORDER}; border-top: 1px solid {edge};
-              border-bottom: {p(2)}px solid {deep}; }}
-QPushButton[kind="live_tile"] {{ border-radius: {p(3)}px; border: 1px solid {ACCENT}; border-left: {p(5)}px solid {ACCENT}; }}
-QToolButton {{ border-radius: {p(3)}px; }}
-
-QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ background: {mix(BG, "#000000", 0.25) if dark else "#FFFFFF"};
-              border: 1px solid {deep}; border-bottom: 1px solid {edge}; border-radius: {p(3)}px; }}
-QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus {{ border-color: {ACCENT}; }}
-
-QTableView, QTreeWidget, QListWidget {{ border-radius: {p(3)}px; border: 1px solid {deep};
-              alternate-background-color: {mix(SURFACE, TEXT, 0.022)}; }}
-QHeaderView::section {{ {title} background: {mix(SURFACE, BG, 0.5)}; color: {DIM}; font-weight: 600;
-              border: 0; border-bottom: {p(2)}px solid {deep}; padding: {p(5)}px {p(8)}px; }}
-QHeaderView::section:horizontal {{ border-right: 0; }}
-QHeaderView::section:horizontal:first {{ border-top-left-radius: {p(2)}px; }}
-QHeaderView::section:horizontal:last {{ border-top-right-radius: {p(2)}px; }}
-
-QProgressBar {{ background: {mix(BG, "#000000", 0.3)}; border: 1px solid {deep}; border-radius: {p(1)}px;
-              max-height: {p(8)}px; min-height: {p(8)}px; padding: 1px; }}
-QProgressBar::chunk {{ background: {ACCENT}; width: {p(5)}px; margin-right: {p(2)}px; border-radius: 0; }}
-QSlider::groove:horizontal {{ height: {p(4)}px; background: {mix(BG, "#000000", 0.35)}; border: 1px solid {deep}; border-radius: {p(1)}px; }}
-QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: {p(1)}px; }}
-QSlider::handle:horizontal {{ width: {p(10)}px; margin: -{p(7)}px 0; border-radius: {p(2)}px;
-              background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(TEXT, "#FFFFFF", 0.3)}, stop:0.48 {TEXT},
-              stop:0.52 {mix(TEXT, "#000000", 0.45)}, stop:1 {mix(TEXT, "#000000", 0.2)}); border: 1px solid {deep}; }}
-QMenu {{ border-radius: {p(3)}px; border-top: 1px solid {edge}; }}
-QMenu::item {{ border-radius: {p(2)}px; }}
-"""
-
-
-def _macos_rules() -> str:
-    """1.5.0-rc.2 (C299) : style macOS : grands arrondis, matériaux en verre (dégradés translucides, liseré clair en
-    haut), volet en verre, sélection en pilule, contrôles segmentés, ascenseurs fins et arrondis, police du système,
-    bleu système. Sous Windows 11, la fenêtre prend le matériau Mica (voir ui/glass.py)."""
-    p = px
-    dark = luminance(BG) < 0.5
-    glass_top = "rgba(255, 255, 255, 0.13)" if dark else "rgba(255, 255, 255, 0.85)"
-    glass_bottom = "rgba(255, 255, 255, 0.05)" if dark else "rgba(255, 255, 255, 0.55)"
-    rim = "rgba(255, 255, 255, 0.16)" if dark else "rgba(0, 0, 0, 0.10)"
-    rim_low = "rgba(0, 0, 0, 0.35)" if dark else "rgba(0, 0, 0, 0.16)"
-    side = mix(BG, SURFACE, 0.4)
-    pill = mix(SURFACE, TEXT, 0.12 if dark else 0.08)
-    return f"""
-QLabel[role="title"] {{ font-size: {font_pt(8):.1f}pt; font-weight: 700; }}
-QLabel[role="h2"] {{ font-size: {font_pt(2.5):.1f}pt; font-weight: 600; }}
-QLabel[role="section"] {{ font-size: {font_pt(-1):.1f}pt; font-weight: 600; color: {DIM}; }}
-QFrame[role="panel"], QFrame[role="tile"] {{ border-radius: {p(12)}px; border: 1px solid {rim}; border-bottom-color: {rim_low};
-              background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(SURFACE, TEXT, 0.035)}, stop:1 {SURFACE}); }}
-QFrame[role="toast"] {{ border-radius: {p(14)}px; border: 1px solid {rim}; }}
-QFrame[role="banner"] {{ border-radius: {p(10)}px; }}
-QFrame[role="sidebar"] {{ background: {side}; border-right: 1px solid {rim_low}; }}
+QLabel[role="title"] {{ font-size: {font_pt(15):.1f}pt; font-weight: 700; }}
+QLabel[role="h2"] {{ font-size: {font_pt(3):.1f}pt; font-weight: 700; }}
+QLabel[role="section"] {{ font-size: {font_pt(-1.5):.1f}pt; font-weight: 400; color: {DIM}; }}
+QFrame[role="panel"], QFrame[role="tile"] {{ background: {SURFACE}; border: 0; border-radius: {p(12)}px; }}
+QFrame[role="toast"] {{ border-radius: {p(16)}px; border: 1px solid {rim}; }}
+QFrame[role="banner"] {{ border-radius: {p(12)}px; }}
+QFrame[role="sidebar"] {{ background: {SURFACE}; border: 0; border-right: 1px solid {mix(SURFACE, BG, 0.5)}; }}
 QFrame[role="sidebar"] QWidget {{ background: transparent; }}
-QFrame[role="sidebar"] QFrame[role="panel"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {glass_top}, stop:1 {glass_bottom});
-              border: 1px solid {rim}; border-radius: {p(12)}px; }}
-QPushButton[kind="nav"], QFrame[role="sidebar"] QPushButton[kind="nav"] {{ border-radius: {p(7)}px; padding: {p(6)}px {p(10)}px;
+QFrame[role="sidebar"] QFrame[role="panel"] {{ background: {ELEV}; border: 0; border-radius: {p(12)}px; }}
+QPushButton[kind="nav"], QFrame[role="sidebar"] QPushButton[kind="nav"] {{ border-radius: {p(10)}px; padding: {p(8)}px {p(12)}px;
               color: {TEXT}; }}
-QPushButton[kind="nav"]:hover, QFrame[role="sidebar"] QPushButton[kind="nav"]:hover {{ background: {mix(side, TEXT, 0.06)}; }}
-QPushButton[kind="nav"]:checked, QFrame[role="sidebar"] QPushButton[kind="nav"]:checked {{ background: {pill}; color: {TEXT};
+QPushButton[kind="nav"]:hover, QFrame[role="sidebar"] QPushButton[kind="nav"]:hover {{ background: {mix(SURFACE, TEXT, 0.07)}; color: {TEXT}; }}
+QPushButton[kind="nav"]:checked, QFrame[role="sidebar"] QPushButton[kind="nav"]:checked {{ background: {ACCENT}; color: {ON_ACCENT};
               font-weight: 600; }}
-QFrame[role="bar"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(BG, TEXT, 0.06)}, stop:1 {mix(BG, TEXT, 0.02)});
-              border-top: 1px solid {rim}; }}
+QFrame[role="bar"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(BG, TEXT, 0.20 if dark else 0.02)},
+              stop:1 {mix(BG, TEXT, 0.11 if dark else 0.06)}); border: 1px solid {rim}; border-bottom-color: {rim_low};
+              border-radius: {p(33)}px; }}
 QFrame[role="bar"] QWidget {{ background: transparent; }}
 
 QPushButton {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {glass_top}, stop:1 {glass_bottom});
-              border: 1px solid {rim}; border-bottom-color: {rim_low}; border-radius: {p(7)}px; padding: {p(5)}px {p(13)}px; }}
+              border: 1px solid {rim}; border-bottom-color: {rim_low}; border-radius: {capsule}px;
+              padding: {p(5)}px {p(15)}px; min-height: {p(18)}px; font-weight: 600; }}
 QPushButton:hover {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {glass_top}, stop:1 {glass_top}); }}
 QPushButton:pressed {{ background: {glass_bottom}; }}
-QPushButton[kind="primary"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(ACCENT, "#FFFFFF", 0.18)},
-              stop:1 {ACCENT}); border: 1px solid {mix(ACCENT, "#000000", 0.2)}; color: {ON_ACCENT}; border-radius: {p(7)}px; }}
-QPushButton[kind="flat"] {{ background: transparent; border: 0; }}
-QPushButton[kind="flat"]:hover {{ background: {mix(BG, TEXT, 0.07)}; }}
-QPushButton[kind="tab"] {{ background: transparent; border: 0; border-radius: {p(7)}px; padding: {p(4)}px {p(12)}px; color: {DIM}; }}
-QPushButton[kind="tab"]:checked {{ background: {pill}; color: {TEXT}; border: 1px solid {rim}; }}
-QPushButton[kind="tile"] {{ border-radius: {p(12)}px; background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {glass_top}, stop:1 {glass_bottom});
-              border: 1px solid {rim}; border-bottom-color: {rim_low}; }}
-QPushButton[kind="live_tile"] {{ border-radius: {p(14)}px; }}
-QToolButton {{ border-radius: {p(7)}px; }}
-QToolButton:checked {{ background: {pill}; border-color: {rim}; }}
+QPushButton:disabled {{ background: {glass_bottom}; color: {FAINT}; border-color: {rim_low}; }}
+QPushButton[kind="primary"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(ACCENT, "#FFFFFF", 0.14)},
+              stop:1 {ACCENT}); border: 1px solid {mix(ACCENT, "#FFFFFF", 0.3)}; border-bottom-color: {ACCENT}; color: {ON_ACCENT}; }}
+QPushButton[kind="primary"]:hover {{ background: {mix(ACCENT, "#FFFFFF", 0.18)}; }}
+QPushButton[kind="flat"] {{ background: transparent; border: 0; color: {ACCENT}; font-weight: 400; }}
+QPushButton[kind="flat"]:hover {{ background: {mix(BG, TEXT, 0.08)}; color: {ACCENT}; }}
+QPushButton[kind="tab"] {{ background: transparent; border: 0; border-radius: {p(8)}px; padding: {p(5)}px {p(13)}px;
+              color: {TEXT}; font-weight: 400; }}
+QPushButton[kind="tab"]:checked {{ background: {pill}; color: {TEXT}; font-weight: 600; border: 0; }}
+QPushButton[kind="tile"] {{ background: {SURFACE}; border: 0; border-radius: {p(14)}px; padding: {p(9)}px {p(14)}px; }}
+QPushButton[kind="tile"]:hover {{ background: {mix(SURFACE, TEXT, 0.06)}; }}
+QPushButton[kind="tile"]:checked {{ border: 2px solid {ACCENT}; background: {SURFACE}; }}
+QPushButton[kind="live_tile"] {{ border-radius: {p(16)}px; }}
+QToolButton {{ border-radius: {p(9)}px; }}
+QToolButton:checked {{ background: {mix(SURFACE, ACCENT, 0.3)}; border-color: transparent; }}
+QToolButton[kind="primary"], QFrame[role="bar"] QToolButton[kind="primary"] {{ border-radius: {p(play_size()) // 2}px; }}
 
-QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ border-radius: {p(7)}px; background: {mix(BG, TEXT, 0.06)};
-              border: 1px solid {rim_low}; border-top-color: {rim_low}; }}
-QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus {{ border: {p(2)}px solid {mix(ACCENT, BG, 0.25)}; }}
-QLineEdit[role="big"], QPlainTextEdit[role="big"] {{ border-radius: {p(10)}px; }}
-QComboBox QAbstractItemView {{ border-radius: {p(8)}px; }}
-QCheckBox::indicator {{ border-radius: {p(4)}px; }}
+QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ background: {field}; border: 1px solid {field};
+              border-radius: {p(10)}px; padding: {p(6)}px {p(10)}px; }}
+QLineEdit:hover, QComboBox:hover {{ border-color: {field}; }}
+QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus {{ border: 1px solid {ACCENT}; }}
+QLineEdit[role="big"], QPlainTextEdit[role="big"] {{ border-radius: {p(12)}px; }}
+QComboBox QAbstractItemView {{ border-radius: {p(10)}px; }}
+QCheckBox::indicator {{ border-radius: {p(5)}px; }}
 
-QTableView, QTreeWidget, QListWidget {{ border-radius: {p(10)}px; border: 1px solid {rim_low};
-              alternate-background-color: {mix(SURFACE, TEXT, 0.03)}; }}
-QTreeWidget::item, QListWidget::item {{ border-radius: {p(6)}px; }}
-QHeaderView::section {{ background: {SURFACE}; color: {DIM}; border: 0; border-bottom: 1px solid {rim_low};
-              padding: {p(5)}px {p(8)}px; font-weight: 600; }}
+QTableView, QTreeWidget, QListWidget {{ background: {SURFACE}; border: 0; border-radius: {p(12)}px;
+              alternate-background-color: {SURFACE}; }}
+QTreeWidget, QListWidget {{ padding: {p(5)}px; }}
+QTreeWidget::item, QListWidget::item {{ padding: {p(6)}px {p(6)}px; border-radius: {p(8)}px; }}
+QTreeWidget::item:selected, QListWidget::item:selected {{ background: {mix(SURFACE, ACCENT, 0.22)}; color: {ACCENT}; }}
+QTreeWidget::item, QTreeWidget::item:selected {{ border-radius: 0; }}
+QTreeWidget::branch:selected {{ background: {mix(SURFACE, ACCENT, 0.22)}; }}
+QListWidget#settingsSections::item {{ border-radius: {p(8)}px; }}
+QHeaderView::section {{ background: {SURFACE}; color: {DIM}; border: 0; border-bottom: 1px solid {sep};
+              padding: {p(7)}px {p(10)}px; font-weight: 600; font-size: {font_pt(-1.5):.1f}pt; }}
 QHeaderView::section:horizontal {{ border-right: 0; }}
-QHeaderView::section:horizontal:first {{ border-top-left-radius: {p(9)}px; }}
-QHeaderView::section:horizontal:last {{ border-top-right-radius: {p(9)}px; }}
+QHeaderView::section:horizontal:hover {{ border-right: 0; }}
+QHeaderView::section:horizontal:first {{ border-top-left-radius: {p(12)}px; }}
+QHeaderView::section:horizontal:last {{ border-top-right-radius: {p(12)}px; }}
 
 QProgressBar {{ border-radius: {p(3)}px; }}
 QProgressBar::chunk {{ border-radius: {p(3)}px; }}
-QSlider::groove:horizontal {{ height: {p(4)}px; border-radius: {p(2)}px; background: {mix(BG, TEXT, 0.14)}; }}
-QSlider::handle:horizontal {{ width: {p(18)}px; margin: -{p(7)}px 0; border-radius: {p(9)}px; background: #FFFFFF;
+QSlider::groove:horizontal {{ height: {p(4)}px; border-radius: {p(2)}px; background: {mix(BG, TEXT, 0.22)}; }}
+QSlider::handle:horizontal {{ width: {p(20)}px; margin: -{p(8)}px 0; border-radius: {p(10)}px; background: #FFFFFF;
               border: 1px solid {rim_low}; }}
-QScrollBar:vertical {{ width: {p(9)}px; }}
-QScrollBar:horizontal {{ height: {p(9)}px; }}
-QScrollBar::handle {{ border-radius: {p(4)}px; background: {mix(BG, TEXT, 0.25)}; margin: {p(2)}px; }}
-QMenu {{ border-radius: {p(10)}px; border: 1px solid {rim}; padding: {p(5)}px; }}
-QMenu::item {{ border-radius: {p(6)}px; }}
+QSlider::handle:horizontal:hover {{ background: #FFFFFF; }}
+QScrollBar:vertical {{ width: {p(8)}px; }}
+QScrollBar:horizontal {{ height: {p(8)}px; }}
+QScrollBar::handle {{ border-radius: {p(3)}px; background: {mix(BG, TEXT, 0.3)}; margin: {p(2)}px; }}
+QMenu {{ background: {ELEV}; border-radius: {p(14)}px; border: 1px solid {rim}; padding: {p(6)}px; }}
+QMenu::item {{ border-radius: {p(8)}px; padding: {p(7)}px {p(20)}px {p(7)}px {p(12)}px; }}
 QMenu::item:selected {{ background: {ACCENT}; color: {ON_ACCENT}; }}
-QToolTip {{ border-radius: {p(8)}px; }}
+QToolTip {{ border-radius: {p(10)}px; }}
+QTabWidget::pane {{ border: 0; border-radius: {p(12)}px; background: {SURFACE}; }}
+QTabBar::tab {{ border-radius: {p(8)}px; padding: {p(5)}px {p(13)}px; border: 0; }}
+QTabBar::tab:selected {{ background: {pill}; border: 0; }}
 """
 
 
+def metal_image(color: str) -> str:
+    """1.5.0-rc.3 (C300) : texture de métal brossé (stries horizontales fines) dans la teinte `color`, écrite une fois
+    par couleur dans le dossier temporaire (comme `check_image`) ; "" si Pillow manque."""
+    import random
+    import tempfile
+    from pathlib import Path
+
+    folder = Path(tempfile.gettempdir()) / "djsync-ui"
+    path = folder / f"metal_{color.lstrip('#').lower()}.png"
+    if not path.is_file():
+        try:
+            from PIL import Image
+
+            w, h = 256, 128
+            base = _rgb(color)
+            rnd = random.Random(7)                       # toujours la même texture
+            img = Image.new("RGB", (w, h))
+            px_ = img.load()
+            for y in range(h):
+                line = rnd.uniform(-7.0, 7.0)
+                for x in range(w):
+                    d = line + rnd.uniform(-2.5, 2.5)
+                    px_[x, y] = tuple(max(0, min(255, int(c + d))) for c in base)
+            folder.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            img.save(tmp, "PNG")
+            tmp.replace(path)
+        except (OSError, ImportError, ValueError):
+            return ""
+    return path.as_posix()
+
+
+def lcd_family() -> str:
+    """1.5.0-rc.3 (C300) : police à chasse fixe de l'afficheur LCD (Vintage)."""
+    return "'Consolas', 'Lucida Console', 'Menlo', 'DejaVu Sans Mono', monospace"
+
+
+LCD_GREEN = "#9FE07A"
+
+
 def _vintage_rules() -> str:
-    """1.5.0-rc.2 (C300) : style Vintage, une chaîne hi-fi des années 70 : touches en aluminium brossé (texte foncé),
-    afficheurs ambre (titres, sections, chiffres sélectionnés), cadres en relief, fond de bois sombre, vu-mètres en
-    segments, boutons rotatifs (curseurs ronds argentés)."""
+    """1.5.0-rc.3 (C300) : style Vintage, les logiciels des années 2000 qui voulaient « faire moderne », version
+    sombre (Windows Media Player 11, Winamp, iTunes métal brossé, Aqua) : cadre en métal brossé (texture, teinte du
+    fond choisi), boutons métallisés en 3D (dégradé brillant, reflet sur la moitié haute, bord sombre), listes et
+    champs creusés (ombre intérieure), en-têtes de colonnes brillants, sélection en dégradé de la couleur choisie,
+    bouton Lecture en bille de verre, afficheur LCD vert pour le son en cours (QFrame[role="lcd"]), jauges en
+    segments (vu-mètre), curseurs ronds argentés. La couleur reste au choix : le style, c'est la matière."""
     p = px
-    alu_top, alu_mid, alu_bottom = "#E4E2DC", "#C9C6BE", "#A6A29A"
-    alu_text = "#2A241C"
-    key_top, key_bottom = mix(SURFACE, "#5A4636", 0.55), mix(BG, "#000000", 0.2)     # touches en bakélite, liseré alu
-    rim = mix(BORDER, TEXT, 0.18)
-    deep = mix(BORDER, "#000000", 0.45)
-    glow = ACCENT
-    title = "font-family: 'Archivo';"
+    dark = luminance(BG) < 0.5
+    hi, lo = "#FFFFFF", "#000000"
+    metal = metal_image(BG)
+    metal_rule = f'background-image: url("{metal}");' if metal else ""
+    deep = mix(BG, lo, 0.62)
+    lip = mix(BG, hi, 0.16)
+    key = ELEV
+    k0, k1, k2, k3 = mix(key, hi, 0.34), mix(key, hi, 0.12), mix(key, lo, 0.08), mix(key, lo, 0.32)
+    a0, a1, a2, a3 = mix(ACCENT, hi, 0.45), mix(ACCENT, hi, 0.12), mix(ACCENT, lo, 0.08), mix(ACCENT, lo, 0.35)
+    gloss = f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {k0}, stop:0.49 {k1}, stop:0.5 {k2}, stop:1 {k3})"
+    gloss_down = f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {k3}, stop:0.5 {k2}, stop:1 {k1})"
+    accent_gloss = f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {a0}, stop:0.49 {a1}, stop:0.5 {a2}, stop:1 {a3})"
+    on_acc = on_color(ACCENT)
+    well = mix(SURFACE, lo, 0.25) if dark else mix(SURFACE, hi, 0.4)
+    head = (f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(key, hi, 0.26)}, stop:0.5 {mix(key, hi, 0.07)}, "
+            f"stop:0.51 {key}, stop:1 {mix(key, lo, 0.22)})")
+    ball = (f"qradialgradient(cx:0.5, cy:0.42, radius:0.62, fx:0.5, fy:0.18, stop:0 {mix(ACCENT, hi, 0.78)}, "
+            f"stop:0.42 {mix(ACCENT, hi, 0.12)}, stop:0.85 {mix(ACCENT, lo, 0.3)}, stop:1 {mix(ACCENT, lo, 0.55)})")
+    silver = ("qradialgradient(cx:0.4, cy:0.35, radius:0.7, fx:0.4, fy:0.3, stop:0 #FAFAFA, stop:0.55 #C9CDD2, "
+              "stop:1 #6E737A)")
     return f"""
-QLabel[role="title"] {{ {title} font-size: {font_pt(6):.1f}pt; font-weight: 700; color: {glow}; }}
-QLabel[role="h2"] {{ {title} font-size: {font_pt(2):.1f}pt; font-weight: 600; color: {mix(TEXT, glow, 0.35)}; }}
-QLabel[role="section"] {{ {title} font-size: {font_pt(-1):.1f}pt; font-weight: 700; color: {glow}; }}
-QFrame[role="panel"], QFrame[role="tile"] {{ border-radius: {p(4)}px; border: 2px ridge {rim};
-              background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(SURFACE, TEXT, 0.03)}, stop:1 {SURFACE}); }}
-QFrame[role="sidebar"] {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {mix(BG, "#3A2416", 0.55)},
-              stop:1 {mix(BG, "#3A2416", 0.35)}); border-right: 2px groove {rim}; }}
+QLabel[role="title"] {{ font-size: {font_pt(6):.1f}pt; font-weight: 700; }}
+QLabel[role="h2"] {{ font-size: {font_pt(2):.1f}pt; font-weight: 700; }}
+QLabel[role="section"] {{ font-size: {font_pt(-1.5):.1f}pt; font-weight: 700; color: {mix(ACCENT, hi, 0.35)}; }}
+QFrame[role="panel"], QFrame[role="tile"] {{ border-radius: {p(5)}px; border: 1px solid {deep}; border-top-color: {lip};
+              background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(BG, hi, 0.05)}, stop:1 {mix(BG, lo, 0.16)}); }}
+QFrame[role="toast"] {{ border-radius: {p(5)}px; border: 1px solid {deep}; border-top-color: {lip}; }}
+QFrame[role="banner"] {{ border-radius: {p(5)}px; }}
+QFrame[role="sidebar"] {{ background-color: {BG}; {metal_rule} border-right: 1px solid {deep}; }}
 QFrame[role="sidebar"] QWidget {{ background: transparent; }}
-QFrame[role="sidebar"] QFrame[role="panel"] {{ background: {mix(BG, "#000000", 0.3)}; border: 2px ridge {rim}; }}
-QPushButton[kind="nav"], QFrame[role="sidebar"] QPushButton[kind="nav"] {{ {title} border-radius: {p(3)}px; color: {DIM};
-              padding: {p(7)}px {p(10)}px; }}
-QPushButton[kind="nav"]:checked, QFrame[role="sidebar"] QPushButton[kind="nav"]:checked {{ color: {glow};
-              background: {mix(BG, "#000000", 0.35)}; border: 1px solid {deep}; font-weight: 700; }}
-QFrame[role="bar"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(BG, "#3A2416", 0.45)},
-              stop:1 {mix(BG, "#000000", 0.3)}); border-top: 2px groove {rim}; }}
+QFrame[role="sidebar"] QFrame[role="panel"] {{ background: {well}; border: 1px solid {deep}; border-top: 2px solid {lo};
+              border-bottom-color: {lip}; border-radius: {p(4)}px; }}
+QPushButton[kind="nav"], QFrame[role="sidebar"] QPushButton[kind="nav"] {{ background: transparent; border: 1px solid transparent;
+              border-radius: {p(4)}px; padding: {p(6)}px {p(10)}px; color: {TEXT}; font-weight: 400; }}
+QPushButton[kind="nav"]:hover, QFrame[role="sidebar"] QPushButton[kind="nav"]:hover {{ background: {mix(BG, hi, 0.07)}; }}
+QPushButton[kind="nav"]:checked, QFrame[role="sidebar"] QPushButton[kind="nav"]:checked {{ background: {accent_gloss};
+              color: {on_acc}; border: 1px solid {a3}; font-weight: 700; }}
+QFrame[role="bar"] {{ background-color: {BG}; {metal_rule} border-top: 1px solid {lip}; }}
 QFrame[role="bar"] QWidget {{ background: transparent; }}
+QFrame[role="lcd"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0B160B, stop:1 #0F1E0F);
+              border: 1px solid {lo}; border-top: 2px solid {lo}; border-bottom-color: {lip}; border-radius: {p(4)}px; }}
+QFrame[role="lcd"] QLabel {{ color: {LCD_GREEN}; font-family: {lcd_family()}; background: transparent; }}
 
-QPushButton {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {key_top}, stop:1 {key_bottom});
-              color: {TEXT}; border: 1px solid #5A554D; border-top: 1px solid {alu_mid}; border-bottom: {p(2)}px solid #0C0907;
-              border-radius: {p(3)}px; padding: {p(4)}px {p(11)}px; font-weight: 600; }}
-QPushButton:hover {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(key_top, TEXT, 0.08)}, stop:1 {key_bottom}); }}
-QPushButton:pressed {{ background: {key_bottom}; border-bottom-width: 1px; }}
-QPushButton:disabled {{ color: {FAINT}; background: {key_bottom}; }}
-QPushButton[kind="primary"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(ACCENT, "#FFFFFF", 0.2)}, stop:1 {mix(ACCENT, "#000000", 0.15)});
-              color: {on_color(ACCENT)}; border: 1px solid {mix(ACCENT, "#000000", 0.4)}; border-bottom: {p(2)}px solid {mix(ACCENT, "#000000", 0.55)}; }}
-QPushButton[kind="flat"], QPushButton[kind="nav"], QPushButton[kind="tab"] {{ background: transparent; border: 0; color: {DIM}; }}
-QPushButton[kind="flat"]:hover {{ color: {TEXT}; background: {mix(BG, TEXT, 0.06)}; }}
-QPushButton[kind="tab"] {{ {title} border-radius: 0; border-bottom: {p(3)}px solid transparent; }}
-QPushButton[kind="tab"]:checked {{ color: {glow}; border-bottom: {p(3)}px solid {glow}; }}
-QPushButton[kind="tile"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(SURFACE, TEXT, 0.04)}, stop:1 {SURFACE});
-              color: {TEXT}; border: 2px ridge {rim}; border-radius: {p(4)}px; }}
-QPushButton[kind="live_tile"] {{ color: {TEXT}; border: 2px solid {glow}; border-radius: {p(4)}px; }}
-QPushButton[kind="danger"] {{ color: #9A2A1E; }}
-QToolButton {{ border-radius: {p(3)}px; }}
-QToolButton:checked {{ background: {mix(BG, "#000000", 0.35)}; border: 1px solid {glow}; }}
+QPushButton {{ background: {gloss}; color: {TEXT}; border: 1px solid {deep}; border-top-color: {mix(key, hi, 0.28)};
+              border-radius: {p(4)}px; padding: {p(3)}px {p(11)}px; min-height: {p(16)}px; font-weight: 700; }}
+QPushButton:hover {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(k0, hi, 0.1)}, stop:0.49 {mix(k1, hi, 0.08)},
+              stop:0.5 {k2}, stop:1 {k3}); }}
+QPushButton:pressed {{ background: {gloss_down}; }}
+QPushButton:disabled {{ color: {FAINT}; background: {mix(key, BG, 0.5)}; border-color: {deep}; }}
+QPushButton[kind="primary"] {{ background: {accent_gloss}; color: {on_acc}; border: 1px solid {a3}; border-top-color: {a0}; }}
+QPushButton[kind="primary"]:hover {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(a0, hi, 0.15)},
+              stop:0.49 {mix(a1, hi, 0.1)}, stop:0.5 {a2}, stop:1 {a3}); }}
+QPushButton[kind="flat"] {{ background: transparent; border: 1px solid transparent; color: {TEXT}; font-weight: 400; }}
+QPushButton[kind="flat"]:hover {{ background: {gloss}; border: 1px solid {deep}; }}
+QPushButton[kind="tab"] {{ background: {gloss}; border: 1px solid {deep}; border-radius: 0; padding: {p(4)}px {p(12)}px;
+              color: {TEXT}; }}
+QPushButton[kind="tab"]:checked {{ background: {accent_gloss}; color: {on_acc}; border: 1px solid {a3}; }}
+QPushButton[kind="tile"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(BG, hi, 0.07)}, stop:1 {mix(BG, lo, 0.15)});
+              color: {TEXT}; border: 1px solid {deep}; border-top-color: {lip}; border-radius: {p(5)}px; }}
+QPushButton[kind="tile"]:checked {{ border: 2px solid {ACCENT}; }}
+QPushButton[kind="live_tile"] {{ border-radius: {p(5)}px; }}
+QPushButton[kind="danger"] {{ color: {ERR}; }}
+QToolButton {{ border-radius: {p(4)}px; }}
+QToolButton:hover {{ background: {gloss}; border: 1px solid {deep}; }}
+QToolButton:checked {{ background: {accent_gloss}; border: 1px solid {a3}; }}
+QToolButton[kind="primary"], QFrame[role="bar"] QToolButton[kind="primary"] {{ background: {ball};
+              border: 1px solid {mix(ACCENT, lo, 0.6)}; border-radius: {p(play_size()) // 2}px; }}
+QToolButton[kind="primary"]:hover, QFrame[role="bar"] QToolButton[kind="primary"]:hover {{ background: {ball}; border-color: {mix(ACCENT, hi, 0.3)}; }}
 
-QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ background: {mix(BG, "#000000", 0.4)}; color: {glow};
-              border: 2px inset {rim}; border-radius: {p(3)}px; }}
-QLineEdit:focus, QComboBox:focus {{ border: 2px inset {glow}; }}
-QTableView, QTreeWidget, QListWidget {{ border: 2px groove {rim}; border-radius: {p(3)}px;
-              alternate-background-color: {mix(SURFACE, "#3A2416", 0.25)}; }}
-QHeaderView::section {{ {title} background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {alu_mid}, stop:1 {alu_bottom});
-              color: {alu_text}; border: 0; border-right: 1px solid #6E6A62; border-bottom: 1px solid #4E4A44;
-              padding: {p(4)}px {p(8)}px; font-weight: 700; }}
+QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ background: {well}; color: {TEXT}; border: 1px solid {deep};
+              border-top: 2px solid {lo}; border-bottom-color: {lip}; border-radius: {p(4)}px; padding: {p(3)}px {p(8)}px; }}
+QLineEdit:hover, QComboBox:hover {{ border-color: {deep}; border-bottom-color: {lip}; }}
+QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus {{ border: 1px solid {ACCENT}; border-top: 2px solid {mix(ACCENT, lo, 0.4)}; }}
+QComboBox QAbstractItemView {{ background: {well}; border: 1px solid {deep}; }}
+QCheckBox::indicator, QRadioButton::indicator {{ background: {well}; border: 1px solid {deep}; border-top-color: {lo}; }}
+QCheckBox::indicator:checked, QRadioButton::indicator:checked {{ background: {accent_gloss}; border-color: {a3}; }}
+
+QTableView, QTreeWidget, QListWidget {{ background: {SURFACE}; alternate-background-color: {mix(SURFACE, TEXT, 0.035)};
+              border: 1px solid {deep}; border-top: 2px solid {lo}; border-bottom-color: {lip}; border-radius: {p(3)}px;
+              selection-color: {on_acc}; }}
+QTreeWidget::item:selected, QListWidget::item:selected, QTreeWidget::branch:selected {{ background: qlineargradient(x1:0,
+              y1:0, x2:0, y2:1, stop:0 {mix(ACCENT, hi, 0.28)}, stop:1 {mix(ACCENT, lo, 0.15)}); color: {on_acc}; }}
+QHeaderView::section {{ background: {head}; color: {TEXT}; border: 0; border-right: 1px solid {mix(key, lo, 0.4)};
+              border-bottom: 1px solid {lo}; padding: {p(3)}px {p(8)}px; font-weight: 700; font-size: {font_pt(-0.5):.1f}pt; }}
 QHeaderView::section:horizontal:first, QHeaderView::section:horizontal:last {{ border-radius: 0; }}
-QProgressBar {{ background: {mix(BG, "#000000", 0.45)}; border: 2px inset {rim}; border-radius: {p(2)}px;
+QTableCornerButton::section {{ background: {head}; }}
+
+QProgressBar {{ background: {mix(SURFACE, lo, 0.5)}; border: 1px solid {lo}; border-bottom-color: {lip}; border-radius: {p(2)}px;
               max-height: {p(9)}px; min-height: {p(9)}px; padding: 1px; }}
-QProgressBar::chunk {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {mix(glow, "#2EAA4A", 0.6)}, stop:0.7 {glow},
-              stop:1 #E0442A); width: {p(4)}px; margin-right: {p(2)}px; border-radius: 0; }}
-QSlider::groove:horizontal {{ height: {p(4)}px; background: {mix(BG, "#000000", 0.45)}; border: 1px solid {deep}; border-radius: {p(2)}px; }}
-QSlider::sub-page:horizontal {{ background: {glow}; border-radius: {p(2)}px; }}
-QSlider::handle:horizontal {{ width: {p(16)}px; margin: -{p(7)}px 0; border-radius: {p(8)}px;
-              background: qradialgradient(cx:0.4, cy:0.35, radius:0.7, fx:0.4, fy:0.35, stop:0 #F4F2EC, stop:0.6 {alu_mid}, stop:1 #6E6A62);
-              border: 1px solid #4E4A44; }}
-QMenu {{ border: 2px ridge {rim}; border-radius: {p(3)}px; }}
-QMenu::item:selected {{ background: {mix(BG, "#000000", 0.35)}; color: {glow}; }}
-QCheckBox::indicator:checked, QRadioButton::indicator:checked {{ background: {glow}; border-color: {glow}; }}
+QProgressBar::chunk {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #B6F08F, stop:0.5 #6FD06A, stop:1 #2E9E3E);
+              width: {p(4)}px; margin-right: {p(2)}px; border-radius: 0; }}
+QSlider::groove:horizontal {{ height: {p(5)}px; background: {mix(SURFACE, lo, 0.4)}; border: 1px solid {lo};
+              border-bottom-color: {lip}; border-radius: {p(2)}px; }}
+QSlider::sub-page:horizontal {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {a0}, stop:1 {a3}); border-radius: {p(2)}px; }}
+QSlider::handle:horizontal {{ width: {p(16)}px; margin: -{p(7)}px 0; border-radius: {p(8)}px; background: {silver};
+              border: 1px solid #3E4248; }}
+QSlider::handle:horizontal:hover {{ background: {silver}; border-color: {ACCENT}; }}
+QScrollBar:vertical, QScrollBar:horizontal {{ background: {mix(SURFACE, lo, 0.3)}; }}
+QScrollBar::handle {{ border-radius: {p(3)}px; background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {k0}, stop:1 {k3});
+              border: 1px solid {deep}; margin: {p(1)}px; }}
+QMenu {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {mix(key, hi, 0.06)}, stop:1 {mix(key, lo, 0.12)});
+              border: 1px solid {deep}; border-top-color: {lip}; border-radius: {p(4)}px; }}
+QMenu::item:selected {{ background: {accent_gloss}; color: {on_acc}; }}
+QTabBar::tab {{ background: {gloss}; border: 1px solid {deep}; color: {TEXT}; }}
+QTabBar::tab:selected {{ background: {accent_gloss}; color: {on_acc}; border: 1px solid {a3}; }}
 """
 
 
@@ -821,15 +904,15 @@ _FONTS_LOADED: Optional[bool] = None
 
 
 def load_fonts() -> bool:
-    """1.5.0-rc.2 (C295) : Inter (OFL-1.1) fournie avec l'app (normal, demi-gras, gras ; sous-ensemble latin)."""
+    """1.5.0-rc.2 (C295) : Inter (OFL-1.1) fournie avec l'app (normal, demi-gras, gras ; sous-ensemble latin).
+    1.5.0-rc.3 : Inter ne sert plus qu'au style iOS hors Mac et Windows (Archivo, police de Core, retirée)."""
     global _FONTS_LOADED
     if _FONTS_LOADED is None:
         _FONTS_LOADED = False
         try:
             from PySide6.QtGui import QFontDatabase
 
-            for name in ("Inter-Regular.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf",       # C295
-                         "Archivo-Regular.ttf", "Archivo-SemiBold.ttf", "Archivo-Bold.ttf"):  # C298 : titres de Core
+            for name in ("Inter-Regular.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf"):
                 path = FONT_DIR / name
                 if path.is_file() and QFontDatabase.addApplicationFont(str(path)) >= 0:
                     _FONTS_LOADED = True
@@ -838,26 +921,35 @@ def load_fonts() -> bool:
     return bool(_FONTS_LOADED)
 
 
+# 1.5.0-rc.3 : police de chaque style, par ordre de préférence (la première installée ; sinon celle du système)
+STYLE_FONTS = {
+    "recoredbox": ("Arial", "Helvetica", "Liberation Sans", "Arimo", "Helvetica Neue"),     # C297 : Rekordbox
+    "ios": ("Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Inter"),           # C299 (SF Pro sur Mac)
+    "vintage": ("Tahoma", "Verdana", "DejaVu Sans", "Bitstream Vera Sans"),                 # C300
+}
+
+
 def style_family() -> str:
-    """1.5.0 (C267) : police du style. reCOREdbox : Inter (fournie depuis la 1.5.0-rc.2, C295), sinon celle du
-    système ; Vibe : celle du système (retrouvée si on revient de reCOREdbox)."""
+    """1.5.0 (C267) : police du style. Vibe (C301) : celle du système (comme en 1.4.5). reCOREdbox : Arial /
+    Helvetica ; iOS : SF Pro (police du système) sur Mac, Segoe UI Variable sous Windows, Inter ailleurs ;
+    Vintage : Tahoma / Verdana. Aucune trouvée : celle du système."""
     global _SYSTEM_FAMILY
     try:
         from PySide6.QtGui import QFontDatabase, QGuiApplication
 
         if _SYSTEM_FAMILY is None:
             _SYSTEM_FAMILY = QGuiApplication.font().family()
-        load_fonts()
-        families = QFontDatabase.families()
-        if CURRENT_STYLE == "macos":                     # rc.2 (C299) : police du système (SF sur Mac)
-            if sys.platform == "darwin":
-                return _SYSTEM_FAMILY or ""
-            for name in ("Segoe UI Variable Text", "Segoe UI Variable", "Inter"):
-                if name in families:
-                    return name
+        if CURRENT_STYLE == "ios" and sys.platform == "darwin":
             return _SYSTEM_FAMILY or ""
-        if "Inter" in families:                          # reCOREdbox et Core : Inter
-            return "Inter"
+        wanted = STYLE_FONTS.get(CURRENT_STYLE, ())
+        if not wanted:
+            return _SYSTEM_FAMILY or ""
+        if "Inter" in wanted:
+            load_fonts()
+        families = set(QFontDatabase.families())
+        for name in wanted:
+            if name in families:
+                return name
         return _SYSTEM_FAMILY or ""
     except Exception:  # noqa: BLE001 - sans application Qt : rien à changer
         return ""
@@ -875,7 +967,7 @@ def apply(app: object, zoom_percent: Optional[float] = None) -> None:
         f.setFamily(family)
     f.setPointSizeF(font_pt())
     try:                                        # 1.5.0-rc.2 (C295) : chiffres à chasse fixe (BPM, durées alignés)
-        if CURRENT_STYLE in ("recoredbox", "core"):
+        if CURRENT_STYLE in ("recoredbox", "ios"):
             f.setFeature(QFont.Tag("tnum"), 1)
         else:
             f.unsetFeature(QFont.Tag("tnum"))
@@ -887,7 +979,7 @@ def apply(app: object, zoom_percent: Optional[float] = None) -> None:
 
 # ------------------------------------------------------------------ aperçus (1.5.0-rc.2, C288, C291)
 _STATE_NAMES = ("BG", "SURFACE", "ELEV", "BORDER", "TEXT", "DIM", "FAINT", "ACCENT", "ON_ACCENT", "ACCENT_DIM",
-                "SELECT", "CURRENT_THEME", "CURRENT_STYLE", "CURRENT_BACKGROUND", "CURRENT_BRIGHTNESS", "_ZOOM")
+                "SELECT", "SELECT_TEXT", "CURRENT_THEME", "CURRENT_STYLE", "CURRENT_BACKGROUND", "CURRENT_BRIGHTNESS", "_ZOOM")
 
 
 def snapshot() -> dict:

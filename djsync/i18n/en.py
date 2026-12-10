@@ -2639,11 +2639,11 @@ STRINGS = {
     "lib.selection_clear": "Click to clear the selection",
     "import.spotify_links_streaming": "Reading Spotify links: {read}/{total} tracks read · matching {done}/{read}…",  # 1.4.5 (C286)
     "settings.style": "Style",  # 1.5.0
-    "settings.style_tip": "reCOREdbox: neutral greys and a dense table, close to what DJs already know. Vibe: the previous look (near-black background, rounded corners). Colour and background stay yours in both.",  # 1.5.0
+    "settings.style_tip": "reCOREdbox: the look of Rekordbox. Vibe: DJSync's original look. iOS: an iPad app (Liquid Glass). Vintage: 2000s software, metallic buttons. Every function stays in the same place; the colour and the background stay yours (remembered per style).",  # 1.5.0-rc.3
     "style.recoredbox": "reCOREdbox",  # 1.5.0
     "style.vibe": "Vibe",  # 1.5.0
-    "style.recoredbox_tip": "Like Rekordbox: square, dense tables, compact sidebar",  # 1.5.0 1.5.0-rc.2 (C295)
-    "style.vibe_tip": "Rounded and airy (the previous look)",  # 1.5.0 1.5.0-rc.2 (C295)
+    "style.recoredbox_tip": "The look of Rekordbox: black, small text, dense rows, blue selection, loaded track in green",  # 1.5.0-rc.3
+    "style.vibe_tip": "DJSync's original look: rounded and airy",  # 1.5.0-rc.3
     "welcome.progress": "Step {i} of {n} · {left} to go",  # 1.5.0
     "welcome.back": "Back",  # 1.5.0
     "welcome.skip_page": "Skip this page",  # 1.5.0
@@ -2689,17 +2689,14 @@ STRINGS = {
     "welcome.real_quality": "What you really get",  # 1.5.0-rc.2
     "welcome.start_title": "Get started",  # 1.5.0-rc.2
     "settings.part_custom": "Customise",  # 1.5.0-rc.2
-    "style.core": "Core",  # 1.5.0-rc.2
-    "style.core_tip": "DJSync's own look, inspired by DJ hardware: raised keys, a status light, segmented meters, faders",  # 1.5.0-rc.2
-    "style.macos": "macOS",  # 1.5.0-rc.2
-    "style.macos_tip": "Rounded, glass materials, pills and the system font",  # 1.5.0-rc.2
     "theme.rekordbox_blue": "Rekordbox blue",  # 1.5.0-rc.2
     "theme.apple_blue": "System blue",  # 1.5.0-rc.2
-    "settings.background_rekordbox": "Rekordbox grey",  # 1.5.0-rc.2
-    "settings.background_core": "Graphite (Core)",  # 1.5.0-rc.2
-    "settings.background_macos": "macOS grey",  # 1.5.0-rc.2
+    "settings.background_rekordbox": "Rekordbox black",  # 1.5.0-rc.3
     "theme.family_styles": "Styles",  # 1.5.0-rc.2
     "style.vintage": "Vintage",  # 1.5.0-rc.2
-    "style.vintage_tip": "A 70s hi-fi: brushed aluminium keys, amber displays, raised frames, dark wood",  # 1.5.0-rc.2
-    "settings.background_vintage": "Dark wood (Vintage)",  # 1.5.0-rc.2
+    "style.vintage_tip": "2000s software, dark: brushed metal, glossy 3D buttons, glass play button, LCD display",  # 1.5.0-rc.3
+    "settings.background_vintage": "Brushed metal (Vintage)",  # 1.5.0-rc.3
+    "style.ios": "iOS",  # 1.5.0-rc.3 (C299)
+    "style.ios_tip": "An iPad app (Liquid Glass): sidebar, large title, rounded lists, glass buttons, floating player",  # 1.5.0-rc.3 (C299)
+    "settings.background_ios": "iOS black",  # 1.5.0-rc.3 (C299)
 }

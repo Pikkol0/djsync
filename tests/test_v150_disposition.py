@@ -124,22 +124,21 @@ def test_c279_track_actions_only_with_a_selection(demo):  # noqa: F811
 
 # ------------------------------------------------------------------ C282 : titre du lecteur
 def test_c282_player_title_reveals_track(demo):  # noqa: F811
+    """1.5.0-rc.3 (C302) : le clic sur le titre du lecteur est retiré (retour LEC-4 de la rc.2) ; « Afficher dans
+    la bibliothèque » reste dans le menu du son."""
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
-
-    from djsync.i18n import t
 
     lib = _library(demo)
     bar = demo.player_bar
     track = lib.all_tracks[0]
-    bar._show_track_info(None)
-    assert bar.title.toolTip() == ""
-    QTest.mouseClick(bar.title, Qt.LeftButton)                     # pas un son de la bibliothèque : rien
     bar._show_track_info(track)
-    assert bar.title.toolTip() == t("player.show_in_library")
-    assert bar.title.cursor().shape() == Qt.PointingHandCursor
+    assert bar.title.toolTip() == "" and bar.title.cursor().shape() != Qt.PointingHandCursor
     demo.show_view("home")
     QTest.mouseClick(bar.title, Qt.LeftButton)
+    pump(demo, 0.3, lambda: False)
+    assert demo.current == "home"
+    bar._show_in_library(track)                                    # le menu du son, lui, l'affiche toujours
     assert pump(demo, 3, lambda: demo.current == "library")
     assert lib.table.selected_iids() == [str(track.content_id)]
 

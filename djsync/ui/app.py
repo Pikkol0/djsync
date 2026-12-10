@@ -252,6 +252,13 @@ class DJSyncApp(QMainWindow):
         self._startup_timer = QTimer(self)
         self._startup_timer.setInterval(400)
         self._startup_timer.timeout.connect(self._pump_startup)
+        try:                                                # 1.5.0-rc.3 (B144) : de quoi comprendre un accueil absent
+            from ..settings import settings_dir
+
+            log.info("Settings: folder %s, first run %s, welcome done %s", settings_dir(),
+                     getattr(self.ctrl.settings, "first_run", False), self.ctrl.settings.welcome_done)
+        except Exception:  # noqa: BLE001 - information seulement
+            log.debug("Settings folder not logged", exc_info=True)
         if getattr(self.ctrl.settings, "first_run", False) and not self.ctrl.settings.welcome_done:
             self.queue_startup("welcome", self._welcome)    # 1.3.2 (C54) : tout premier lancement
         from . import tour
@@ -364,7 +371,8 @@ class DJSyncApp(QMainWindow):
         if self.qapp.activeModalWidget() is not None:
             return True
         page = getattr(self, "_welcome_page", None)                 # 1.5.0 (C272) : accueil en pleine page
-        if page is not None and page.winfo_exists():
+        # 1.5.0-rc.3 (B144) : un accueil qui n'a pas pu s'afficher ne bloque plus les fenêtres suivantes
+        if page is not None and page.winfo_exists() and page.isVisible():
             return True
         return any(isinstance(w, BaseDialog) and w.isVisible() and not getattr(w, "_closed", False)
                    and w.window() is not self for w in self.qapp.topLevelWidgets())
@@ -377,7 +385,19 @@ class DJSyncApp(QMainWindow):
             return
         name, show = self._startup_queue.pop(0)
         log.info("Startup window: %s", name)
-        show()
+        try:
+            show()
+        except Exception:  # noqa: BLE001 - 1.5.0-rc.3 (B144) : une fenêtre en échec n'arrête pas les suivantes
+            log.exception("Startup window failed: %s", name)
+            if name == "welcome":
+                page = getattr(self, "_welcome_page", None)
+                self._welcome_page = None
+                if page is not None:
+                    try:
+                        page.hide()
+                        page.deleteLater()
+                    except RuntimeError:
+                        pass
 
     def offer_light_mode(self, info: Any) -> Any:
         """1.4.0 (C65) : une fois, sur un PC modeste : explique le mode léger (gardé ou désactivé)."""
@@ -1036,7 +1056,7 @@ class DJSyncApp(QMainWindow):
             active = k == entry
             try:
                 b.setChecked(active)
-                b.setIcon(qicon(b._icon_name, 18, theme.ACCENT if active else theme.DIM))  # type: ignore[attr-defined]
+                b.setIcon(qicon(b._icon_name, 18, theme.nav_active_icon() if active else theme.DIM))  # type: ignore[attr-defined]
             except RuntimeError:                       # ancienne interface (changement de langue)
                 pass
 
