@@ -529,7 +529,7 @@ class _KeyDelegate(_CellMixin, QStyledItemDelegate):
             return
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(color))
-        radius = theme.px(2) if theme.is_core() else h / 2           # 1.5.0-rc.2 (C298) : étiquette carrée en Core
+        radius = theme.px(2) if theme.is_core() else theme.px(3) if theme.CURRENT_STYLE == "vintage" else h / 2   # rc.2
         painter.drawRoundedRect(box, radius, radius)
         painter.setPen(QColor(theme.on_color(color)))
         painter.drawText(box, Qt.AlignCenter, code)

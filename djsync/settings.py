@@ -252,10 +252,10 @@ class Settings:
             self.brightness = "dark"
         if self.ui_style == "vibe":                  # 1.5.0-rc.2 : Vibe (look d'app générique) devient Core
             self.ui_style = "core"
-        if self.ui_style not in ("recoredbox", "core", "macos"):                                     # 1.5.0 (C267)
+        if self.ui_style not in ("recoredbox", "core", "macos", "vintage"):                                     # 1.5.0 (C267)
             self.ui_style = "recoredbox"
         self.style_looks = {k: list(v)[:3] for k, v in self.style_looks.items()
-                            if k in ("recoredbox", "core", "macos") and isinstance(v, (list, tuple)) and len(v) >= 3} \
+                            if k in ("recoredbox", "core", "macos", "vintage") and isinstance(v, (list, tuple)) and len(v) >= 3} \
             if isinstance(self.style_looks, dict) else {}
         self.show_tooltips = bool(self.show_tooltips)                                              # 1.4.4 (C219)
         self.language = self.language if self.language in LANGUAGE_CODES else DEFAULT_LANGUAGE

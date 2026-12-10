@@ -151,6 +151,7 @@ def test_c297_each_style_proposes_and_remembers_its_colours():
     s.theme = "aqua"                                             # retouche dans Core
     assert looks.switch(s, "macos") and (s.background, s.theme) == ("macos", "apple_blue")
     assert looks.switch(s, "core") and s.theme == "aqua"         # retrouvée en revenant
+    assert looks.switch(s, "vintage") and (s.background, s.theme) == ("vintage", "amber")
     assert looks.switch(s, "recoredbox") and s.theme == "rekordbox_blue"
     assert not looks.switch(s, "recoredbox") and not looks.switch(s, "nope")
     looks.reset(s)
@@ -166,7 +167,7 @@ def test_c290_appearance_page_without_scrolling(quiet):
     assert QUICK == ("appearance",) and w.keys() == ["lang", "path", "appearance", "ready"]
     w.go("background")                                           # anciens noms : la page qui les contient
     assert w.current_key() == "appearance"
-    assert set(w.style_tiles) == {"recoredbox", "core", "macos"} and w.theme_tiles and w.color_buttons
+    assert set(w.style_tiles) == {"recoredbox", "core", "macos", "vintage"} and w.theme_tiles and w.color_buttons
     assert w.color_buttons["violet"].text() and w.color_buttons["rekordbox_blue"].text()
     assert w.bg_menu.itemIcon(0) is not None and not w.bg_menu.itemIcon(0).isNull()
     assert not w.more_colors.isChecked() and w.colors_box.isHidden()          # « Toutes les couleurs » replié
@@ -188,7 +189,7 @@ def test_c290_appearance_page_without_scrolling(quiet):
     w = WelcomeDialog(quiet, quiet.ctrl)
     w._path = "custom"
     assert w.keys() == ["lang", "path", *CUSTOM, "ready"]
-    for style in ("core", "macos", "recoredbox"):                # aucun style ne fait défiler une page
+    for style in ("core", "macos", "vintage", "recoredbox"):     # aucun style ne fait défiler une page
         w._pick_style(style)
         for key in CUSTOM + ("ready",):
             w.go(key)
@@ -364,3 +365,16 @@ def test_c299_window_chrome_only_on_windows_11(monkeypatch):
 
     monkeypatch.setattr(glass, "windows_build", lambda: 0)
     assert glass.apply_window_chrome(object(), "macos", True) is False
+
+
+def test_c300_vintage_sheet():
+    from djsync.ui import theme
+
+    state = theme.snapshot()
+    try:
+        theme.use(style="vintage", background="vintage", brightness="dark", palette="amber", zoom_percent=100)
+        sheet = theme.stylesheet()
+        assert "ridge" in sheet and "qradialgradient" in sheet and "#E4E2DC" in sheet     # cadres, boutons ronds, alu
+        assert theme.row_factor() == 1.85
+    finally:
+        theme.restore(state)

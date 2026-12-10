@@ -103,7 +103,7 @@ Tests automatiques : `tests/test_v150_style.py` (et les tests de l'accueil mis �
 
 ## rc.2 (retours de la rc.1)
 
-Fiches codées : B141, B142, B143, C288 à C299 (trois styles : C297 reCOREdbox, C298 Core, C299 macOS ; Vibe devient Core).
+Fiches codées : B141, B142, B143, C288 à C300 (quatre styles : C297 reCOREdbox, C298 Core, C299 macOS, C300 Vintage ; Vibe devient Core).
 Tests automatiques : `tests/test_v150_rc2.py` (et les tests de l'accueil et du style mis à jour).
 
 ### Icônes, ordre du démarrage (B141, B142)
@@ -145,6 +145,7 @@ Tests automatiques : `tests/test_v150_rc2.py` (et les tests de l'accueil et du s
 | STY-9 | Auteur | Windows | Mise à jour depuis la rc.1 (fond par défaut, style Vibe ou reCOREdbox). | reCOREdbox : fond « Gris neutre » (même aspect qu'en rc.1) ; Vibe devient Core avec vos couleurs ; l'ancien fond par défaut s'appelle « Presque noir ». |
 | STY-10 | Auteur | Windows 11 | Style macOS. | Barre de titre sombre en matériau Mica, coins de fenêtre arrondis ; en revenant à reCOREdbox, barre de titre normale. |
 | STY-11 | Testeur Mac | macOS | Les trois styles. | Même rendu ; en macOS, police du système (SF). |
+| STY-13 | Auteur | Windows | Style **Vintage** (C300) sur Accueil, Bibliothèque, Paramètres. | Chaîne hi-fi des années 70 : fond de bois sombre, touches en bakélite à liseré alu, titres et sections ambre, en-têtes de colonnes en alu brossé, cadres en relief, vu-mètres verts à rouges, boutons ronds argentés pour les curseurs. Tout reste lisible. |
 | STY-12 | Auteur | Windows | Premier lancement (réglages supprimés). | Style reCOREdbox avec les couleurs de Rekordbox (gris Rekordbox, bleu Rekordbox) ; modifiables ensuite. |
 
 ### Accueil de l'app et Bibliothèque (C296, B143)

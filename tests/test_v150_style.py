@@ -100,7 +100,7 @@ def test_c267_settings_style_tiles_restyle_the_app(demo):  # noqa: F811
     from djsync.ui import theme
 
     v = demo.views["settings"]
-    assert set(v.style_tiles) == {"recoredbox", "core", "macos"} and v.style_tiles["recoredbox"].isChecked()
+    assert set(v.style_tiles) == {"recoredbox", "core", "macos", "vintage"} and v.style_tiles["recoredbox"].isChecked()
     try:
         v.style_tiles["core"].click()
         assert demo.ctrl.settings.ui_style == "core"
@@ -274,7 +274,7 @@ def test_c272_full_page_quick_and_custom_paths(demo, monkeypatch):  # noqa: F811
     assert w.keys() == ["lang", "path", *CUSTOM, "ready"]
     assert w.progress_text() == t("welcome.progress", i=2, n=7, left=5)      # recalculé selon le parcours
     w.next_btn.click()
-    assert w.current_key() == "appearance" and set(w.style_tiles) == {"recoredbox", "core", "macos"}
+    assert w.current_key() == "appearance" and set(w.style_tiles) == {"recoredbox", "core", "macos", "vintage"}
     w.back_btn.click()
     assert w.current_key() == "path"
     w.path_buttons["quick"].click()

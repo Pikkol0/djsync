@@ -413,7 +413,7 @@ class WelcomeDialog(QFrame):
         self._section("welcome.part_style")
         row = hbox(spacing=theme.px(10))
         self.style_tiles = {}
-        w = theme.px(165)
+        w = theme.px(150)
         for key in theme.STYLES:
             b = QToolButton()
             b.setCheckable(True)
