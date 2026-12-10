@@ -66,17 +66,22 @@ class _VersionRow(QFrame):
 
     def resizeEvent(self, e: Any) -> None:  # noqa: N802
         super().resizeEvent(e)
-        if self._actions is None:
+        if self._actions is None or getattr(self, "_placing", False):
             return
-        wide = self.width() >= self._top_need()
+        # 1.5.0-rc.2 : marge entre les deux bascules (sans elle, une largeur pile à la limite faisait passer les
+        # boutons dessous puis au bout, sans fin : récursion des mises en page, plantage)
+        need = self._top_need()
+        wide = self.width() >= need if not self._wide else self.width() >= need - theme.px(24)
         if wide != self._wide:
             self._wide = wide
+            self._placing = True
             if wide:
                 self._below.removeWidget(self._actions)
                 self._top.addWidget(self._actions, 0, Qt.AlignVCenter)
             else:
                 self._top.removeWidget(self._actions)
                 self._below.insertWidget(1, self._actions)
+            self._placing = False
             self.updateGeometry()
 
 
