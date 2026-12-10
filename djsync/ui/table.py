@@ -134,23 +134,58 @@ def _qcolor(hexa: str) -> QColor:
     return c
 
 
-def _cell_colors() -> Tuple[QColor, QColor, QColor, Any]:
+def _cell_colors() -> Tuple[QColor, Any, QColor, Any]:
     """(survol, sélection, ligne alternée, trait de colonne ou None) du thème courant. 1.5.0-rc.2 (C295) :
-    reCOREdbox, lignes alternées un peu plus claires et un trait fin entre les colonnes (comme Rekordbox)."""
-    rec = theme.is_recoredbox()
-    key = (theme.SURFACE, theme.TEXT, theme.SELECT, theme.BG, rec)
+    reCOREdbox, lignes alternées un peu plus claires et un trait fin entre les colonnes (comme Rekordbox).
+    1.5.0-rc.3 : iOS (C299), pas de ligne alternée ni de trait vertical (séparateurs en retrait, `_cell_extras`) ;
+    Vintage (C300), sélection en dégradé brillant de la couleur choisie (QBrush)."""
+    style = theme.CURRENT_STYLE
+    key = (theme.SURFACE, theme.TEXT, theme.SELECT, theme.BG, theme.ACCENT, style)
     c = _CELL_COLORS.get(key)
     if c is None:
         _CELL_COLORS.clear()
-        if rec:
+        if style == "recoredbox":
             rc = theme.rec_colors()
             c = (QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.06)), QColor(theme.SELECT), QColor(rc["alt"]),
                  QColor(rc["grid"]))
-        else:
+        elif style == "ios":
+            c = (QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.06)), QColor(theme.SELECT), QColor(theme.SURFACE), None)
+        elif style == "vintage":
+            from PySide6.QtGui import QBrush, QGradient, QLinearGradient
+
+            g = QLinearGradient(0, 0, 0, 1)
+            g.setCoordinateMode(QGradient.ObjectMode)
+            g.setColorAt(0, QColor(theme.mix(theme.ACCENT, "#FFFFFF", 0.3)))
+            g.setColorAt(0.5, QColor(theme.mix(theme.ACCENT, "#FFFFFF", 0.06)))
+            g.setColorAt(0.51, QColor(theme.ACCENT))
+            g.setColorAt(1, QColor(theme.mix(theme.ACCENT, "#000000", 0.22)))
+            c = (QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.06)), QBrush(g),
+                 QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.035)), None)
+        else:                                                    # Vibe (C301) : comme en 1.4.5
             c = (QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.045)), QColor(theme.SELECT),
                  QColor(theme.mix(theme.SURFACE, theme.BG, 0.35)), None)
         _CELL_COLORS[key] = c
     return c
+
+
+_EXTRAS: Dict[Any, Any] = {}
+
+
+def _cell_extras() -> Tuple[Any, Any]:
+    """1.5.0-rc.3 : (texte d'une ligne sélectionnée ou None, séparateur iOS ou None)."""
+    key = (theme.CURRENT_STYLE, theme.SELECT_TEXT, theme.TEXT, theme.SURFACE, theme.ACCENT)
+    e = _EXTRAS.get(key)
+    if e is None:
+        _EXTRAS.clear()
+        if theme.CURRENT_STYLE == "vintage":
+            sel_text = QColor(theme.on_color(theme.ACCENT))
+        elif theme.SELECT_TEXT and theme.SELECT_TEXT != theme.TEXT:
+            sel_text = QColor(theme.SELECT_TEXT)                       # reCOREdbox : blanc sur la sélection pleine
+        else:
+            sel_text = None
+        sep = QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.14)) if theme.CURRENT_STYLE == "ios" else None
+        e = _EXTRAS[key] = (sel_text, sep)
+    return e
 
 
 def cell_option(painter: QPainter, option: Any, index: QModelIndex) -> Any:
@@ -160,9 +195,11 @@ def cell_option(painter: QPainter, option: Any, index: QModelIndex) -> Any:
     if _STATE_OFF is None:
         _STATE_OFF = ~(QStyle.State_Selected | QStyle.State_MouseOver | QStyle.State_HasFocus)
     hover_c, sel_c, alt_c, grid_c = _cell_colors()
+    sel_text, sep_c = _cell_extras()
     st = option.state
     r = option.rect
-    if st & QStyle.State_Selected:
+    selected = bool(st & QStyle.State_Selected)
+    if selected:
         painter.fillRect(r, sel_c)
     elif st & QStyle.State_MouseOver:
         painter.fillRect(r, hover_c)
@@ -174,7 +211,15 @@ def cell_option(painter: QPainter, option: Any, index: QModelIndex) -> Any:
             painter.fillRect(r, alt_c)
     if grid_c is not None:                                   # 1.5.0-rc.2 (C295) : trait de colonne
         painter.fillRect(r.right(), r.top(), 1, r.height(), grid_c)
+    if sep_c is not None and not selected:                   # 1.5.0-rc.3 (C299) : séparateur en retrait (iOS)
+        inset = theme.px(14) if index.column() == 0 else 0
+        painter.fillRect(r.left() + inset, r.bottom(), r.width() - inset, 1, sep_c)
     opt = QStyleOptionViewItem(option)
+    if selected and sel_text is not None:                    # 1.5.0-rc.3 (C297) : texte lisible sur la sélection
+        from PySide6.QtGui import QPalette
+
+        opt.palette.setColor(QPalette.Text, sel_text)
+        opt.palette.setColor(QPalette.HighlightedText, sel_text)
     opt.state = st & _STATE_OFF
     opt.features = opt.features & ~QStyleOptionViewItem.Alternate
     pad = theme.px(6)
@@ -223,8 +268,7 @@ class _Model(QAbstractTableModel):
             mark = ""
             if col.key == self.table._sort_key:
                 mark = " ▼" if self.table._sort_desc else " ▲"
-            title = col.title.upper() if theme.is_core() else col.title          # 1.5.0-rc.2 (C298)
-            return title + mark
+            return col.title + mark
         if role == Qt.TextAlignmentRole:
             return int(ALIGN.get(col.anchor, ALIGN["w"]))
         return None
@@ -255,7 +299,7 @@ class _Model(QAbstractTableModel):
             if hexa:
                 return _dot(hexa, theme.px(10))
             if col.key == "title" and "playing" in row.tags:
-                return qicon("volume", 14, theme.ACCENT)
+                return qicon("volume", 14, theme.loaded_color())            # 1.5.0-rc.3 (C297) : vert en reCOREdbox
             if col.key == "title" and "missing" in row.tags:     # 1.3.2-rc.3 (C124) : fichier introuvable
                 return qicon("warn", 14, theme.ERR)
             if col.key == "title" and self.table.show_covers:
@@ -271,7 +315,7 @@ class _Model(QAbstractTableModel):
             if level:
                 return _qcolor(theme.LEVELS.get(level, theme.DIM))
             if row.tags:
-                for tag, color in (("err", theme.ERR), ("dup", theme.WARN), ("playing", theme.ACCENT),
+                for tag, color in (("err", theme.ERR), ("dup", theme.WARN), ("playing", theme.loaded_color()),
                                    ("ok", theme.ACCENT), ("dim", theme.DIM), ("missing", theme.DIM)):
                     if tag in row.tags:
                         return _qcolor(color)
@@ -529,7 +573,7 @@ class _KeyDelegate(_CellMixin, QStyledItemDelegate):
             return
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(color))
-        radius = theme.px(2) if theme.is_core() else theme.px(3) if theme.CURRENT_STYLE == "vintage" else h / 2   # rc.2
+        radius = theme.px(3) if theme.is_vintage() else h / 2      # 1.5.0-rc.3 : pastille (Vibe, iOS), étiquette (Vintage)
         painter.drawRoundedRect(box, radius, radius)
         painter.setPen(QColor(theme.on_color(color)))
         painter.drawText(box, Qt.AlignCenter, code)
@@ -670,10 +714,24 @@ class TrackTable(QTableView):
         self.apply_metrics()
 
     # ------------------------------------------------------------------ échelle
+    bottom_inset = 0                          # 1.5.0-rc.3 (C299) : marge de fin de liste (lecteur flottant)
+
+    def set_bottom_inset(self, px_: int) -> None:
+        """1.5.0-rc.3 (C299) : la liste défile sous le lecteur flottant ; `px_` pixels de plus en fin de liste
+        pour amener la dernière ligne au-dessus de lui (comme le « content inset » d'iOS)."""
+        self.bottom_inset = max(0, int(px_))
+        self.updateGeometries()
+
+    def updateGeometries(self) -> None:           # noqa: N802 (API Qt)
+        super().updateGeometries()
+        if self.bottom_inset and getattr(self, "_shown", None):
+            sb = self.verticalScrollBar()
+            sb.setRange(0, sb.maximum() + self.bottom_inset)
+
     def apply_metrics(self) -> None:
         """Hauteur de ligne et largeurs au zoom courant (appelé aussi après un changement de zoom)."""
         h = self.fontMetrics().height()
-        row_h = int(h * theme.row_factor())                            # 1.5.0-rc.2 (C295) : selon le style
+        row_h = theme.row_height(h)                                    # 1.5.0-rc.3 (C297) : selon le style
         if self.show_covers:
             row_h = max(row_h, theme.px(self.COVER_PX) + theme.px(8))
         self.verticalHeader().setDefaultSectionSize(row_h)
@@ -712,7 +770,7 @@ class TrackTable(QTableView):
         """Largeur d'une colonne fixe : celle choisie par l'utilisateur, sinon celle demandée au zoom
         courant, au moins son titre en entier (et, pour « # », le plus grand numéro)."""
         fm = self.horizontalHeader().fontMetrics()
-        title = fm.horizontalAdvance(col.title.upper() if theme.is_core() else col.title) + theme.px(22 if theme.is_core() else 18)
+        title = fm.horizontalAdvance(col.title) + theme.px(18)
         if col.key in self._user_widths:
             # 1.4.0-rc.2 (B61) : le Titre ne descend jamais sous sa largeur minimale (« Bitc… »)
             floor = theme.px(col.min_width) if col.stretch else theme.px(24)

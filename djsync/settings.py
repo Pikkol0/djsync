@@ -195,7 +195,7 @@ class Settings:
     # ---- 1.5.0
     playlists_width: int = 0           # C278 : largeur choisie du panneau des playlists (0 : par défaut)
     playlists_folded: bool = False     # C278 : panneau des playlists replié
-    ui_style: str = "recoredbox"       # C267 ; 1.5.0-rc.2 : recoredbox (Rekordbox) | core (DJSync) | macos ; « vibe » -> core
+    ui_style: str = "recoredbox"       # C267 ; 1.5.0-rc.3 : recoredbox (Rekordbox) | vibe (1.4.5) | ios | vintage
     style_looks: dict = field(default_factory=dict)   # 1.5.0-rc.2 (C297) : style -> [fond, luminosité, couleur] choisis
     icons_version: str = ""            # 1.5.0-rc.2 (B141) : version pour laquelle les icônes du système ont été rafraîchies
 
@@ -250,13 +250,23 @@ class Settings:
             self.background, self.brightness = "default", "light"
         if self.brightness not in ("dark", "oled", "light"):
             self.brightness = "dark"
-        if self.ui_style == "vibe":                  # 1.5.0-rc.2 : Vibe (look d'app générique) devient Core
-            self.ui_style = "core"
-        if self.ui_style not in ("recoredbox", "core", "macos", "vintage"):                                     # 1.5.0 (C267)
+        # 1.5.0-rc.3 : quatre styles ; ceux, provisoires, de la rc.2 sont repris : Core -> Vibe (C301), macOS -> iOS
+        # (C299), avec leurs fonds (« core » -> « Presque noir », « macos » -> gris iOS) et leurs couleurs retenues
+        legacy_style = {"core": "vibe", "macos": "ios"}
+        legacy_tint = {"core": "default", "macos": "ios"}
+        self.ui_style = legacy_style.get(self.ui_style, self.ui_style)
+        if self.ui_style not in ("recoredbox", "vibe", "ios", "vintage"):                                     # 1.5.0 (C267)
             self.ui_style = "recoredbox"
-        self.style_looks = {k: list(v)[:3] for k, v in self.style_looks.items()
-                            if k in ("recoredbox", "core", "macos", "vintage") and isinstance(v, (list, tuple)) and len(v) >= 3} \
-            if isinstance(self.style_looks, dict) else {}
+        self.background = legacy_tint.get(self.background, self.background)
+        looks = {}
+        for k, v in (self.style_looks.items() if isinstance(self.style_looks, dict) else ()):
+            k = legacy_style.get(k, k)
+            if k in ("recoredbox", "vibe", "ios", "vintage") and isinstance(v, (list, tuple)) and len(v) >= 3 \
+                    and k not in looks:
+                v = list(v)[:3]
+                v[0] = legacy_tint.get(v[0], v[0])
+                looks[k] = v
+        self.style_looks = looks
         self.show_tooltips = bool(self.show_tooltips)                                              # 1.4.4 (C219)
         self.language = self.language if self.language in LANGUAGE_CODES else DEFAULT_LANGUAGE
         self.pdb_sync = self.pdb_sync if self.pdb_sync in ("auto", "off") else "auto"

@@ -33,6 +33,11 @@ def set_light(active: bool) -> None:
     _light = bool(active)
 
 
+def light() -> bool:
+    """1.5.0-rc.3 : mode léger actif (pas de verre flouté en direct, C299)."""
+    return _light
+
+
 def force(value: Optional[bool]) -> None:
     """Tests : animations forcées (True / False) ; None : comportement normal."""
     global _forced

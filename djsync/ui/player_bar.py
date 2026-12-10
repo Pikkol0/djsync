@@ -11,7 +11,7 @@ from typing import Any, List, Optional, Tuple
 
 from PySide6.QtCore import QPointF, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import QLabel, QSizePolicy, QSlider, QWidget
+from PySide6.QtWidgets import QFrame, QLabel, QSizePolicy, QSlider, QWidget
 
 from ..audio.covers import placeholder
 from ..audio.player import LOADING, PAUSED, PLAYING, STOPPED, NowPlaying
@@ -20,7 +20,7 @@ from ..models import format_duration
 from . import theme
 from .covers import CoverLoader, CoverRef, file_cover, url_cover
 from .icons import qicon, to_qpixmap
-from .widgets import CamelotPill, hbox, icon_button, label, panel, popup_menu, vbox
+from .widgets import CamelotPill, hbox, icon_button, label, popup_menu, vbox
 
 log = logging.getLogger(__name__)
 
@@ -247,9 +247,16 @@ class PlayerBar(QWidget):
         self._wave_token = 0
 
         outer = hbox(self)
-        box = panel(role="bar")
+        # 1.5.0-rc.3 (C299) : cadre en verre ; en LiquiDJ, la fenêtre fait flotter le lecteur sur le contenu (capsule
+        # de verre, contenu flouté derrière, voir app._float_player) ; ailleurs, un bandeau ordinaire
+        from .glass import glass_frame
+
+        box = self.box = glass_frame()
+        box.setProperty("role", "bar")
         outer.addWidget(box)
+        pad_x = theme.px(22) if theme.is_ios() else theme.px(8)
         col = vbox(box, margins=theme.px(8), spacing=theme.px(6))
+        col.setContentsMargins(pad_x, theme.px(8), pad_x, theme.px(8))
         self.scroll_wave = ScrollingWave(lambda: min(self.player.position(), self.player.duration or 1e9))
         self.scroll_wave.hide()
         col.addWidget(self.scroll_wave)
@@ -280,8 +287,8 @@ class PlayerBar(QWidget):
         text = vbox(spacing=theme.px(1))
         self.title = label(t("player.nothing"))
         self.title.setStyleSheet("font-weight:600;")
-        # 1.5.0 (C282) : un clic sur le titre affiche le son dans la Bibliothèque (son de la bibliothèque seulement)
-        self.title.mouseReleaseEvent = self._title_clicked  # type: ignore[method-assign]
+        # 1.5.0-rc.3 (C302) : le clic sur le titre (C282) est retiré ; « Afficher dans la bibliothèque » reste dans
+        # le menu du son (⋯)
         self.artist = label("", "dim")
         meta = hbox(spacing=theme.px(6))
         self.key_pill = CamelotPill()
@@ -294,7 +301,12 @@ class PlayerBar(QWidget):
         text.addWidget(self.title)
         text.addWidget(self.artist)
         text.addLayout(meta)
-        left = QWidget()
+        # 1.5.0-rc.3 (C300) : titre, artiste, tonalité et BPM dans un cadre (afficheur LCD vert en Vintage ; sans
+        # dessin dans les autres styles), à la même place
+        left = QFrame()
+        left.setProperty("role", "lcd")
+        if theme.is_vintage():
+            text.setContentsMargins(theme.px(10), theme.px(4), theme.px(10), theme.px(4))
         left.setLayout(text)
         left.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         left_row.addWidget(left, 1)
@@ -308,7 +320,7 @@ class PlayerBar(QWidget):
         self.play_btn = icon_button("play", self.ctrl.toggle_play, t("player.play_pause"), size=18,
                                     color=theme.ON_ACCENT)
         self.play_btn.setProperty("kind", "primary")
-        self.play_btn.setFixedSize(theme.px(34), theme.px(34))
+        self.play_btn.setFixedSize(theme.px(theme.play_size()), theme.px(theme.play_size()))
         self.next_btn = icon_button("next", self.ctrl.play_next, t("player.next"))
         self.stop_btn = icon_button("stop", self.player.stop, t("player.stop"))
         pad = QWidget()                                    # C34 : contrepoids de Stop, Lecture pile au centre
@@ -449,22 +461,6 @@ class PlayerBar(QWidget):
         if view is not None:
             view.reveal(track.content_id)
 
-    def _title_clicked(self, e: Any) -> None:
-        """1.5.0 (C282) : clic gauche sur le titre du son en cours = l'afficher dans la Bibliothèque."""
-        track = getattr(self, "_shown_track", None)
-        if e is not None and e.button() != Qt.LeftButton:
-            return
-        if track is not None:
-            self._show_in_library(track)
-
-    def _title_link(self, track: Any) -> None:
-        """Main et bulle sur le titre seulement quand le son est dans la bibliothèque (C282)."""
-        try:
-            self.title.setCursor(Qt.PointingHandCursor if track is not None else Qt.ArrowCursor)
-            self.title.setToolTip(t("player.show_in_library") if track is not None else "")
-        except RuntimeError:
-            pass
-
     # ---------------------------------------------------------------- évènements
     def _on_player(self, kind: str, payload: Any) -> None:
         if not self.winfo_exists():
@@ -566,7 +562,6 @@ class PlayerBar(QWidget):
 
     def _show_track_info(self, track: Any) -> None:
         self._shown_track = track
-        self._title_link(track)                               # 1.5.0 (C282)
         self.key_pill.set(track.camelot if track is not None else None)
         if track is not None and track.bpm:
             self.bpm.setText(f"{num(round(track.bpm, 1))} BPM")
@@ -633,7 +628,7 @@ class PlayerBar(QWidget):
         self.cover.setFixedSize(theme.px(COVER_PX), theme.px(COVER_PX))
         self.wave.setFixedHeight(theme.px(WAVE_H))
         self.scroll_wave.setFixedHeight(theme.px(SCROLL_H))
-        self.play_btn.setFixedSize(theme.px(34), theme.px(34))     # 1.3.2-rc.2 (B46) : reste rond après un zoom
+        self.play_btn.setFixedSize(theme.px(theme.play_size()), theme.px(theme.play_size()))     # 1.3.2-rc.2 (B46) : reste rond après un zoom
         self.play_btn.setIconSize(QSize(theme.px(18), theme.px(18)))
         self.play_btn.setIcon(qicon("pause" if self.player.state == PLAYING else "play", 18, theme.ON_ACCENT))
         self.wave.update()

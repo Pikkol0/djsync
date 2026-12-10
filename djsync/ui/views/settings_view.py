@@ -235,8 +235,13 @@ class SettingsView(View):
                               f"border-radius: {0 if theme.is_recoredbox() else theme.px(6)}px; }}")   # C295
         self.sections.setStyleSheet(self._sections_css)
         for key, icon in SECTIONS:
-            item = QListWidgetItem(qicon(icon, 16, theme.FAINT if key == "advanced" else theme.ACCENT),
-                                   t(f"settings.page_{key}"))
+            ic = qicon(icon, 16, theme.FAINT if key == "advanced" else theme.ACCENT)
+            if theme.selected_icon() != theme.ACCENT:      # 1.5.0-rc.3 : icône lisible sur la sélection pleine
+                from PySide6.QtGui import QIcon
+
+                ic = QIcon(ic)                                # copie : l'icône en cache reste intacte
+                ic.addPixmap(qicon(icon, 16, theme.selected_icon()).pixmap(QSize(16, 16), 2.0), QIcon.Selected)
+            item = QListWidgetItem(ic, t(f"settings.page_{key}"))
             item.setData(Qt.UserRole, key)
             if key == "advanced":                   # C89 : réglages techniques, en dernier et en gris
                 from PySide6.QtGui import QBrush, QColor

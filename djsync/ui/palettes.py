@@ -62,7 +62,7 @@ PALETTES = {
     "celery": "#D6EDA0",
     "spearmint": "#A8E8C0",
     # 1.5.0-rc.2 (C297, C299) : couleurs proposées par les styles reCOREdbox (bleu de Rekordbox) et macOS (bleu système)
-    "rekordbox_blue": "#2F8BE6",
+    "rekordbox_blue": "#1F6FE5",          # 1.5.0-rc.3 (C297) : bleu de sélection de Rekordbox
     "apple_blue": "#0A84FF",
 }
 STYLE_COLORS = ("rekordbox_blue", "apple_blue")    # hors familles : montrées en tête quand leur style est choisi

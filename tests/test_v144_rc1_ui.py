@@ -157,11 +157,8 @@ def test_c227_welcome_single_screen(demo, monkeypatch):  # noqa: F811
     assert len(w.theme_tiles) == 6
     w.theme_tiles["forest"].click()                         # thème appliqué, page redessinée, choix gardé
     assert demo.ctrl.settings.background == "fir" and w._yt == "best"
-    z = demo.ctrl.settings.zoom
-    w.go("size")
-    assert w.zoom_lbl is not None
-    w._zoom(1)
-    assert pump(demo, 3, lambda: demo.ctrl.settings.zoom > z)      # 1.5.0-rc.2 (C291) : appliqué après une pause
+    z = demo.ctrl.settings.zoom                             # 1.5.0-rc.3 (C303) : plus de page Taille à l'accueil
+    w.go("waveform")                                        # l'apparence a été vue : elle est gardée
     quality = demo.ctrl.settings.download_quality
     w._yt = None
     w.skip_btn.click()                                      # Tout passer : valeurs par défaut, rien d'autre

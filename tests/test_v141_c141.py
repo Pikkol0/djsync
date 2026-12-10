@@ -21,6 +21,9 @@ def table(qapp_offscreen=None):
             Row("d", {"q": "neutre", "t": "w"})]
     tbl.set_rows(rows)
     tbl.setStyleSheet("QTableView { background: #111111; alternate-background-color: #111111; }")
+    f = tbl.font()                                   # 1.5.0-rc.3 : taille fixe (reCOREdbox écrit en 11 px)
+    f.setPointSizeF(10.0)
+    tbl.setFont(f)
     tbl.resize(420, 200)
     tbl.show()
     tbl.clearSelection()

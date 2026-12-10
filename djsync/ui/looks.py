@@ -1,8 +1,9 @@
-"""1.5.0-rc.2 (C297, C298, C299) : couleurs proposées par chaque style, retenues par style.
+"""1.5.0-rc.2 (C297) : couleurs proposées par chaque style, retenues par style.
 
-Chaque style propose ses couleurs (reCOREdbox : celles de Rekordbox ; Core : graphite et violet de DJSync ; macOS :
-gris et bleu système). On peut ensuite les changer : le fond, la luminosité et la couleur choisis sont retenus pour
-CE style. Changer de style ne perd donc rien : on retrouve, en revenant à un style, les couleurs qu'on y avait.
+Chaque style propose ses couleurs (1.5.0-rc.3 : reCOREdbox, gris et bleu de Rekordbox ; Vibe, « Presque noir » et
+violet de DJSync ; iOS, noir et bleu système ; Vintage, métal brossé et bleu). On peut ensuite les changer : le fond,
+la luminosité et la couleur choisis sont retenus pour CE style. Changer de style ne perd donc rien : on retrouve, en
+revenant à un style, les couleurs qu'on y avait.
 """
 from __future__ import annotations
 

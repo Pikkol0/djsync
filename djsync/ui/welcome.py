@@ -2,8 +2,9 @@
 
 1.5.0 (C272) : en PLEINE PAGE (par-dessus toute la fenêtre, pas une fenêtre à part), une seule chose montrée à
 la fois, aperçu en direct (chaque choix est appliqué tout de suite et la page se redessine dans ses couleurs).
-1.5.0-rc.2 (C290, C294) : 1) Langue. 2) Parcours : « Rapide » (Apparence) ou « Personnaliser » (Apparence, taille,
-qualité de téléchargement, forme d'onde). « Apparence » : le style (miniatures des vrais écrans, C288), les thèmes
+1.5.0-rc.2 (C290, C294) : 1) Langue. 2) Parcours : « Rapide » (Apparence) ou « Personnaliser » (Apparence,
+qualité de téléchargement, forme d'onde ; 1.5.0-rc.3, C303 : la page Taille est retirée, le zoom reste dans les
+Paramètres et Ctrl + molette). « Apparence » : le style (miniatures des vrais écrans, C288), les thèmes
 prédéfinis, puis la personnalisation (couleur, fond, luminosité). 3) « Presque prêt » : raccourci, bulles d'aide,
 mode léger, visite guidée (case) et « Commencer ». Chaque choix ne change que son propre réglage.
 Navigation : « Étape 3 sur 7 · encore 4 » (recalculé selon le parcours), Retour, « Passer cette page » (valeur
@@ -13,9 +14,9 @@ l'accueil » (Paramètres ▸ Aide) relance le parcours. Anciens noms de pages (
 help, light) : `go()` mène à la page qui les contient.
 
 Noms gardés pour la compatibilité (tests, appels) : `lang_buttons`, `theme_tiles`, `yt_buttons`, `more_toggle`,
-`more_box`, `yt_warn`, `mp3_warn`, `zoom_lbl`, `shortcut`, `tour_box`, `star_btn`, `skip_btn` (« Tout passer »),
+`more_box`, `yt_warn`, `mp3_warn`, `shortcut`, `tour_box`, `star_btn`, `skip_btn` (« Tout passer »),
 `start_btn` / `validate_btn` (« Commencer »), `_step` (numéro de la page affichée), `_pick`, `_choose`,
-`_to_quality`, `_pick_yt`, `_pick_theme`, `_zoom`, `_skip`, `_finish`, `close`, `winfo_exists`.
+`_to_quality`, `_pick_yt`, `_pick_theme`, `_skip`, `_finish`, `close`, `winfo_exists`.
 """
 from __future__ import annotations
 
@@ -35,12 +36,11 @@ MP3_KEYS = ("mp3_320", "mp3_256", "mp3_192", "mp3_128")
 QUALITY_OF = {"m4a": "original", "best": "yt_best", **{k: k for k in MP3_KEYS}}   # tuile → réglage
 
 REPO = "https://github.com/Pikkol0/djsync"
-ZOOM_APPLY_MS = 600                 # 1.5.0-rc.2 (C291) : taille appliquée à l'app après cette pause
 
 # 1.5.0-rc.2 (C290, C294) : Style, Couleur et Fond réunis en « Apparence » ; Raccourci, Aide, Mode léger et
 # « C'est prêt » réunis en une page finale (« Presque prêt »)
 QUICK = ("appearance",)
-CUSTOM = ("appearance", "size", "quality", "waveform")
+CUSTOM = ("appearance", "quality", "waveform")      # 1.5.0-rc.3 (C303) : plus de page Taille (zoom)
 ALIASES = {"style": "appearance", "color": "appearance", "background": "appearance",
            "shortcut": "ready", "help": "ready", "light": "ready"}
 
@@ -186,9 +186,6 @@ class WelcomeDialog(QFrame):
             changed_look = (s.ui_style, s.theme, s.background, s.brightness) != \
                 (fresh.ui_style, fresh.theme, fresh.background, fresh.brightness)
             reset(s, fresh.ui_style)
-        elif key == "size":
-            changed_look = s.zoom != fresh.zoom
-            s.zoom = fresh.zoom
         elif key == "quality":
             self._yt = None
             s.download_quality = fresh.download_quality or "original"
@@ -260,9 +257,9 @@ class WelcomeDialog(QFrame):
         for name in ("lang_buttons", "theme_tiles", "style_tiles", "yt_buttons", "color_buttons", "wave_buttons",
                      "light_buttons"):
             setattr(self, name, {})
-        for name in ("more_toggle", "more_box", "yt_warn", "mp3_warn", "zoom_lbl", "shortcut", "tour_box",
+        for name in ("more_toggle", "more_box", "yt_warn", "mp3_warn", "shortcut", "tour_box",
                      "tooltips_box", "light_menu", "wave_menu", "bg_menu", "brightness_menu", "start_btn",
-                     "validate_btn", "star_btn", "quality_table", "zoom_preview", "scroll", "more_colors", "colors_box"):
+                     "validate_btn", "star_btn", "quality_table", "scroll", "more_colors", "colors_box"):
             setattr(self, name, None)
 
     def _build(self) -> None:
@@ -512,27 +509,6 @@ class WelcomeDialog(QFrame):
         except RuntimeError:
             pass
 
-    def _page_size(self) -> None:
-        """1.5.0-rc.2 (C291) : un exemple d'interface qui suit la taille tout de suite ; l'application, elle, suit
-        une fois le choix arrêté (pas de gel à chaque clic)."""
-        self._title("welcome.size_title", "welcome.size_sub")
-        from .widgets import icon_button
-
-        row = hbox(spacing=theme.px(8))
-        row.addWidget(label(t("settings.zoom"), "dim"))
-        row.addWidget(icon_button("minus", lambda: self._zoom(-1), t("settings.zoom_out")))
-        self.zoom_lbl = label(f"{self._zoom_target()} %", "accent")
-        row.addWidget(self.zoom_lbl)
-        row.addWidget(icon_button("plus", lambda: self._zoom(1), t("settings.zoom_in")))
-        row.addStretch(1)
-        self.body.addLayout(row)
-        from PySide6.QtWidgets import QLabel
-
-        self.zoom_preview = QLabel()
-        self.zoom_preview.setAlignment(Qt.AlignLeft | Qt.AlignTop)
-        self.body.addWidget(self.zoom_preview)
-        self._show_zoom_preview()
-
     def _page_quality(self) -> None:
         self._title("welcome.yt_title", "welcome.yt_sub")
         self._build_quality()
@@ -769,53 +745,6 @@ class WelcomeDialog(QFrame):
             self.ctrl.settings.save()
             self._restyle()
 
-    def _zoom_target(self) -> int:
-        pending = getattr(self, "_zoom_pending", None)
-        return int(pending if pending is not None else self.ctrl.settings.zoom)
-
-    def _zoom(self, delta: int) -> None:
-        """1.5.0-rc.2 (C291) : l'exemple suit chaque clic tout de suite ; l'application (et cette page) suivent
-        une fois le choix arrêté (0,6 s sans clic), en une fois."""
-        from ..settings import ZOOM_STEP
-        from .zoom import clamp
-
-        z = clamp(self._zoom_target() + delta * ZOOM_STEP)
-        if z == self._zoom_target():
-            return
-        self._zoom_pending = z
-        if self.zoom_lbl is not None:
-            self.zoom_lbl.setText(f"{z} %")
-        self._show_zoom_preview()
-        timer = getattr(self, "_zoom_timer", None)
-        if timer is None:
-            timer = self._zoom_timer = QTimer(self)
-            timer.setSingleShot(True)
-            timer.setInterval(ZOOM_APPLY_MS)
-            timer.timeout.connect(self._zoom_apply)
-        timer.start()
-
-    def _zoom_apply(self) -> None:
-        z = getattr(self, "_zoom_pending", None)
-        self._zoom_pending = None
-        if z is None or self._closed:
-            return
-        s = self.ctrl.settings
-        if z != s.zoom:
-            s.zoom = z
-            s.save()
-            self._restyle()
-
-    def _show_zoom_preview(self) -> None:
-        if self.zoom_preview is None:
-            return
-        from .previews import screen_preview
-
-        try:
-            width = max(theme.px(320), min(theme.px(640), self.width() - theme.px(120)))
-            self.zoom_preview.setPixmap(screen_preview(None, width, int(width * 0.5), zoom_percent=self._zoom_target()))
-        except RuntimeError:
-            pass
-
     def _pick_wave(self, key: str) -> None:
         s = self.ctrl.settings
         if s.waveform_style != key:
@@ -867,9 +796,6 @@ class WelcomeDialog(QFrame):
 
     def _finish(self, go_home: bool = False) -> None:
         s = self.ctrl.settings
-        if getattr(self, "_zoom_pending", None) is not None:   # 1.5.0-rc.2 (C291) : taille pas encore appliquée
-            s.zoom, self._zoom_pending = self._zoom_pending, None
-            self.ctrl._emit("restyle")
         s.welcome_done = True
         self._remember()
         from ..core import shortcut
