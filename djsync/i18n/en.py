@@ -2677,7 +2677,7 @@ STRINGS = {
     "welcome.ready_sub": "Plug in your USB drive or open your computer's library, then search for your first tracks.",  # 1.5.0
     "welcome.again": "Settings ▸ Accessibility ▸ \"Show the welcome again\" restarts these pages.",  # 1.5.0
     "app.applying": "Applying…",  # 1.5.0-rc.2
-    "settings.background_neutral": "Neutral grey (default)",  # 1.5.0-rc.2
+    "settings.background_neutral": "Neutral grey",  # 1.5.0-rc.2
     "preview.analyse": "Analyse",  # 1.5.0-rc.2
     "welcome.appearance_title": "Appearance",  # 1.5.0-rc.2
     "welcome.appearance_sub": "The whole app changes as you choose. Everything stays editable in Settings.",  # 1.5.0-rc.2
@@ -2689,4 +2689,13 @@ STRINGS = {
     "welcome.real_quality": "What you really get",  # 1.5.0-rc.2
     "welcome.start_title": "Get started",  # 1.5.0-rc.2
     "settings.part_custom": "Customise",  # 1.5.0-rc.2
+    "style.core": "Core",  # 1.5.0-rc.2
+    "style.core_tip": "DJSync's own look, inspired by DJ hardware: raised keys, a status light, segmented meters, faders",  # 1.5.0-rc.2
+    "style.macos": "macOS",  # 1.5.0-rc.2
+    "style.macos_tip": "Rounded, glass materials, pills and the system font",  # 1.5.0-rc.2
+    "theme.rekordbox_blue": "Rekordbox blue",  # 1.5.0-rc.2
+    "theme.apple_blue": "System blue",  # 1.5.0-rc.2
+    "settings.background_rekordbox": "Rekordbox grey",  # 1.5.0-rc.2
+    "settings.background_core": "Graphite (Core)",  # 1.5.0-rc.2
+    "settings.background_macos": "macOS grey",  # 1.5.0-rc.2
 }

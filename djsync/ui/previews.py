@@ -41,18 +41,22 @@ def _key(*parts: Any) -> Tuple[Any, ...]:
 
 
 def screen_preview(style: Optional[str] = None, width: int = 560, height: int = 330, zoom_percent: Optional[float] = None,
-                   out_width: Optional[int] = None) -> QPixmap:
-    """Photo d'une petite fenêtre DJSync dans `style` (None : style actuel) et au zoom donné (None : actuel),
-    `width` × `height` pixels logiques, réduite à `out_width` de large si demandé."""
+                   out_width: Optional[int] = None, look: Optional[Tuple[str, str, str]] = None) -> QPixmap:
+    """Photo d'une petite fenêtre DJSync dans `style` (None : style actuel), avec les couleurs `look` (fond,
+    luminosité, couleur ; None : actuelles) et au zoom donné (None : actuel), `width` × `height` pixels logiques,
+    réduite à `out_width` de large si demandé."""
     style = style or theme.CURRENT_STYLE
     zoom_percent = zoom_percent if zoom_percent is not None else round(theme.zoom() * 100)
-    key = _key("screen", style, width, height, zoom_percent, out_width)
+    key = _key("screen", style, width, height, zoom_percent, out_width, look)
     pm = _CACHE.get(key)
     if pm is not None:
         return pm
     state = theme.snapshot()
     try:
-        theme.use(style=style, zoom_percent=zoom_percent)
+        if look is not None:
+            theme.use(style=style, background=look[0], brightness=look[1], palette=look[2], zoom_percent=zoom_percent)
+        else:
+            theme.use(style=style, zoom_percent=zoom_percent)
         pm = _shoot(width, height)
     except Exception:  # noqa: BLE001 - un aperçu ne doit jamais empêcher la page de s'ouvrir
         log.debug("screen preview failed", exc_info=True)

@@ -2677,7 +2677,7 @@ STRINGS = {
     "welcome.ready_sub": "Branchez votre clé USB ou ouvrez la bibliothèque de l'ordinateur, puis cherchez vos premiers sons.",  # 1.5.0
     "welcome.again": "Paramètres ▸ Accessibilité ▸ « Revoir l'accueil » relance ces pages.",  # 1.5.0
     "app.applying": "Application…",  # 1.5.0-rc.2
-    "settings.background_neutral": "Gris neutre (par défaut)",  # 1.5.0-rc.2
+    "settings.background_neutral": "Gris neutre",  # 1.5.0-rc.2
     "preview.analyse": "Analyser",  # 1.5.0-rc.2
     "welcome.appearance_title": "Apparence",  # 1.5.0-rc.2
     "welcome.appearance_sub": "Toute l'application change à chaque choix. Tout reste modifiable dans les Paramètres.",  # 1.5.0-rc.2
@@ -2689,4 +2689,13 @@ STRINGS = {
     "welcome.real_quality": "Ce que vous obtenez vraiment",  # 1.5.0-rc.2
     "welcome.start_title": "Pour commencer",  # 1.5.0-rc.2
     "settings.part_custom": "Personnalisation",  # 1.5.0-rc.2
+    "style.core": "Core",  # 1.5.0-rc.2
+    "style.core_tip": "Le style de DJSync, inspiré du matériel DJ : touches en relief, voyant, vu-mètres en segments, faders",  # 1.5.0-rc.2
+    "style.macos": "macOS",  # 1.5.0-rc.2
+    "style.macos_tip": "Arrondi, matières en verre, pilules et police du système",  # 1.5.0-rc.2
+    "theme.rekordbox_blue": "Bleu Rekordbox",  # 1.5.0-rc.2
+    "theme.apple_blue": "Bleu système",  # 1.5.0-rc.2
+    "settings.background_rekordbox": "Gris Rekordbox",  # 1.5.0-rc.2
+    "settings.background_core": "Graphite (Core)",  # 1.5.0-rc.2
+    "settings.background_macos": "Gris macOS",  # 1.5.0-rc.2
 }

@@ -18,7 +18,8 @@ Their source code is available at the addresses below.
 | [NumPy](https://numpy.org/) | audio analysis | BSD-3-Clause |
 | [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) | duplicates, matching | MIT |
 | [Pillow](https://python-pillow.org/) | artwork, icons | MIT-CMU (HPND) |
-| [Inter](https://github.com/rsms/inter) (subset, `djsync/ui/fonts`) | reCOREdbox style font | OFL-1.1 (`djsync/ui/fonts/OFL-Inter.txt`) |
+| [Inter](https://github.com/rsms/inter) (subset, `djsync/ui/fonts`) | reCOREdbox and Core style font | OFL-1.1 (`djsync/ui/fonts/OFL-Inter.txt`) |
+| [Archivo](https://github.com/Omnibus-Type/Archivo) (latin subset, `djsync/ui/fonts`) | Core style titles | OFL-1.1 (`djsync/ui/fonts/OFL-Archivo.txt`) |
 | [miniaudio](https://github.com/irmen/pyminiaudio) | audio player | MIT |
 | [requests](https://requests.readthedocs.io/) | artwork, Spotify pages | Apache-2.0 |
 | [aioslsk](https://github.com/JurgenR/aioslsk) | Soulseek protocol (off by default) | GPL-3.0-or-later |

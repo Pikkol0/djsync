@@ -61,7 +61,11 @@ PALETTES = {
     "ice": "#B5E8F0",
     "celery": "#D6EDA0",
     "spearmint": "#A8E8C0",
+    # 1.5.0-rc.2 (C297, C299) : couleurs proposées par les styles reCOREdbox (bleu de Rekordbox) et macOS (bleu système)
+    "rekordbox_blue": "#2F8BE6",
+    "apple_blue": "#0A84FF",
 }
+STYLE_COLORS = ("rekordbox_blue", "apple_blue")    # hors familles : montrées en tête quand leur style est choisi
 # 1.4.2 (C144) : familles présentées dans Paramètres ▸ Apparence (dans cet ordre)
 FAMILIES = {
     # 1.4.4 (C226) : rangées par teinte (du rouge au rose), 16 par famille

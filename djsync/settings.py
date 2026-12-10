@@ -69,8 +69,8 @@ class Settings:
     geometry: str = ""
     # ---- V1.1
     language: str = DEFAULT_LANGUAGE   # "en" (défaut) | "fr"
-    theme: str = DEFAULT_THEME         # identifiant de palette (voir ui/theme.PALETTES)
-    background: str = "neutral"        # 1.4.3 (C53) ; 1.4.4 (C238) : teinte du fond (ui/theme.TINTS) ; 1.5.0-rc.2 (C290) : gris neutre
+    theme: str = "rekordbox_blue"      # identifiant de palette (ui/theme.PALETTES) ; 1.5.0-rc.2 (C297) : bleu Rekordbox
+    background: str = "rekordbox"      # 1.4.3 (C53) ; 1.4.4 (C238) : teinte du fond (ui/theme.TINTS) ; 1.5.0-rc.2 (C297) : Rekordbox
     brightness: str = "dark"           # 1.4.4 (C238) : dark | oled | light (séparé de la teinte)
     write_tags: bool = False           # 1.4.3 (S05) : BPM et tonalité écrits dans les fichiers après l'analyse
     energy_comment: bool = False       # 1.4.4 (C108) : énergie (« E7 ») devant le commentaire du son
@@ -195,7 +195,8 @@ class Settings:
     # ---- 1.5.0
     playlists_width: int = 0           # C278 : largeur choisie du panneau des playlists (0 : par défaut)
     playlists_folded: bool = False     # C278 : panneau des playlists replié
-    ui_style: str = "recoredbox"       # C267 : recoredbox (gris neutres, dense) | vibe (style d'avant)
+    ui_style: str = "recoredbox"       # C267 ; 1.5.0-rc.2 : recoredbox (Rekordbox) | core (DJSync) | macos ; « vibe » -> core
+    style_looks: dict = field(default_factory=dict)   # 1.5.0-rc.2 (C297) : style -> [fond, luminosité, couleur] choisis
     icons_version: str = ""            # 1.5.0-rc.2 (B141) : version pour laquelle les icônes du système ont été rafraîchies
 
     @classmethod
@@ -249,8 +250,13 @@ class Settings:
             self.background, self.brightness = "default", "light"
         if self.brightness not in ("dark", "oled", "light"):
             self.brightness = "dark"
-        if self.ui_style not in ("recoredbox", "vibe"):                                             # 1.5.0 (C267)
+        if self.ui_style == "vibe":                  # 1.5.0-rc.2 : Vibe (look d'app générique) devient Core
+            self.ui_style = "core"
+        if self.ui_style not in ("recoredbox", "core", "macos"):                                     # 1.5.0 (C267)
             self.ui_style = "recoredbox"
+        self.style_looks = {k: list(v)[:3] for k, v in self.style_looks.items()
+                            if k in ("recoredbox", "core", "macos") and isinstance(v, (list, tuple)) and len(v) >= 3} \
+            if isinstance(self.style_looks, dict) else {}
         self.show_tooltips = bool(self.show_tooltips)                                              # 1.4.4 (C219)
         self.language = self.language if self.language in LANGUAGE_CODES else DEFAULT_LANGUAGE
         self.pdb_sync = self.pdb_sync if self.pdb_sync in ("auto", "off") else "auto"

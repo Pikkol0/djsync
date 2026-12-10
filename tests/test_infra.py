@@ -64,7 +64,7 @@ def test_model_labels_follow_the_language():
 # --------------------------------------------------------------- settings
 def test_settings_defaults_are_v11():
     s = Settings()
-    assert (s.language, s.theme, s.zoom) == ("en", "violet", 100)                  # 1.5.0 (C267)
+    assert (s.language, s.theme, s.zoom) == ("en", "rekordbox_blue", 100)          # 1.5.0 (C267) ; rc.2 (C297) : bleu Rekordbox
 
 
 def test_settings_load_validates_and_roundtrips(tmp_path):
@@ -95,10 +95,10 @@ def test_palettes():
     pytest.importorskip("PySide6")
     from djsync.ui import theme
 
-    assert len(theme.PALETTES) == 48 and theme.DEFAULT_THEME == "violet"     # 1.4.0 (C50), 1.4.4 (C226), 1.5.0 (C267)
-    from djsync.ui.palettes import FAMILIES, MIN_CONTRAST, SURFACE
+    assert len(theme.PALETTES) == 50 and theme.DEFAULT_THEME == "violet"     # 1.4.0 (C50), 1.4.4 (C226), 1.5.0 (C267)
+    from djsync.ui.palettes import FAMILIES, MIN_CONTRAST, STYLE_COLORS, SURFACE
 
-    assert sorted(n for names in FAMILIES.values() for n in names) == sorted(theme.PALETTES)
+    assert sorted([n for names in FAMILIES.values() for n in names] + list(STYLE_COLORS)) == sorted(theme.PALETTES)
     assert all(theme.contrast(c, SURFACE) >= MIN_CONTRAST for c in theme.PALETTES.values())
     for name, accent in theme.PALETTES.items():
         assert i18n.en.STRINGS[f"theme.{name}"] and i18n.fr.STRINGS[f"theme.{name}"]   # nom traduit

@@ -1,4 +1,4 @@
-"""1.5.0-rc.2 : retours de la rc.1. B141 (icônes après mise à jour), B142 (question de la bibliothèque du PC après
+"""1.5.0-rc.2 : retours de la rc.1 ; trois styles (C297 reCOREdbox, C298 Core, C299 macOS). B141 (icônes après mise à jour), B142 (question de la bibliothèque du PC après
 l'accueil), B143 (son amené à l'écran), C288 (aperçu réel des styles), C289 (changement d'apparence rapide, voile),
 C290 (page Apparence, choix indépendants, fond « Gris neutre »), C291 (zoom : exemple et sans gel), C292 (qualité :
 tout déplié, qualités réelles), C293 (exemple de chaque forme d'onde), C294 (dernière page de l'accueil),
@@ -117,14 +117,15 @@ def test_c291_zoom_goes_through_the_fast_rebuild(quiet):
     assert not quiet.errors
 
 
-# ------------------------------------------------------------------ C290 : page Apparence, choix indépendants
-def test_c290_neutral_background_and_migration():
+# ------------------------------------------------------------------ C290, C297 : page Apparence, couleurs par style
+def test_c290_c297_backgrounds_defaults_and_migration():
     from djsync.settings import Settings
     from djsync.ui import theme
 
-    assert Settings().background == "neutral"
+    s = Settings()
+    assert (s.ui_style, s.background, s.brightness, s.theme) == ("recoredbox", "rekordbox", "dark", "rekordbox_blue")
     assert theme.background_colors("neutral", "dark") == theme.RECOREDBOX_DARK
-    for style in theme.STYLES:                                   # le style ne change plus le fond
+    for style in theme.STYLES:                                   # le style ne change pas les couleurs d'un fond
         assert theme.background_colors("default", "dark", style) == theme.TINTS["default"]
     s = Settings()
     s.background, s.settings_version, s.ui_style = "default", 2, "recoredbox"
@@ -132,40 +133,70 @@ def test_c290_neutral_background_and_migration():
     s = Settings()
     s.background, s.settings_version = "navy", 2
     assert s.normalize().background == "navy"
+    s = Settings()
+    s.ui_style = "vibe"                                          # Vibe (look générique) devient Core
+    assert s.normalize().ui_style == "core"
 
 
 def _look(s):
     return (s.ui_style, s.theme, s.background, s.brightness, s.zoom, s.waveform_style, s.language)
 
 
-def test_c290_appearance_page_and_independent_choices(quiet):
+def test_c297_each_style_proposes_and_remembers_its_colours():
+    from djsync.settings import Settings
+    from djsync.ui import looks, theme
+
+    s = Settings()
+    assert looks.switch(s, "core") and (s.background, s.theme) == ("core", "violet")
+    s.theme = "aqua"                                             # retouche dans Core
+    assert looks.switch(s, "macos") and (s.background, s.theme) == ("macos", "apple_blue")
+    assert looks.switch(s, "core") and s.theme == "aqua"         # retrouvée en revenant
+    assert looks.switch(s, "recoredbox") and s.theme == "rekordbox_blue"
+    assert not looks.switch(s, "recoredbox") and not looks.switch(s, "nope")
+    looks.reset(s)
+    assert s.style_looks == {} and s.ui_style == theme.DEFAULT_STYLE
+
+
+def test_c290_appearance_page_without_scrolling(quiet):
     from djsync.ui.welcome import CUSTOM, QUICK, WelcomeDialog
 
     s = quiet.ctrl.settings
+    quiet.resize(1280, 690)
     w = WelcomeDialog(quiet, quiet.ctrl)
     assert QUICK == ("appearance",) and w.keys() == ["lang", "path", "appearance", "ready"]
     w.go("background")                                           # anciens noms : la page qui les contient
     assert w.current_key() == "appearance"
-    assert set(w.style_tiles) == {"recoredbox", "vibe"} and w.theme_tiles and w.color_buttons
-    assert w.color_buttons["violet"].text()                      # nom à côté des couleurs principales
+    assert set(w.style_tiles) == {"recoredbox", "core", "macos"} and w.theme_tiles and w.color_buttons
+    assert w.color_buttons["violet"].text() and w.color_buttons["rekordbox_blue"].text()
     assert w.bg_menu.itemIcon(0) is not None and not w.bg_menu.itemIcon(0).isNull()
+    assert not w.more_colors.isChecked() and w.colors_box.isHidden()          # « Toutes les couleurs » replié
+    pump(quiet, 0.3, lambda: False)
+    assert w.scroll.verticalScrollBar().maximum() == 0                       # tient sans défiler
+    w.more_colors.click()
+    assert not w.colors_box.isHidden()
     before = _look(s)
-    w.style_tiles["vibe"].click()                                 # le style ne touche à rien d'autre
+    w.style_tiles["core"].click()                                 # le style propose ses couleurs, rien d'autre
     after = _look(s)
-    assert after[0] == "vibe" and after[1:] == before[1:]
+    assert after[0] == "core" and after[1:3] == ("violet", "core") and after[3:] == before[3:]
     w._pick_color("aqua")
-    assert _look(s)[1] == "aqua" and _look(s)[0] == "vibe" and _look(s)[2:] == before[2:]
+    assert s.theme == "aqua" and s.ui_style == "core" and s.background == "core"
     w._pick_tint(w._bg_labels["navy"])
-    assert s.background == "navy" and s.theme == "aqua" and s.ui_style == "vibe"
+    assert s.background == "navy" and s.theme == "aqua" and s.ui_style == "core"
     w._pick_brightness(w._bright_labels["light"])
     assert s.brightness == "light" and s.background == "navy" and s.theme == "aqua"
     w.close()
     w = WelcomeDialog(quiet, quiet.ctrl)
     w._path = "custom"
     assert w.keys() == ["lang", "path", *CUSTOM, "ready"]
+    for style in ("core", "macos", "recoredbox"):                # aucun style ne fait défiler une page
+        w._pick_style(style)
+        for key in CUSTOM + ("ready",):
+            w.go(key)
+            pump(quiet, 0.2, lambda: False)
+            assert w.scroll.verticalScrollBar().maximum() == 0, (style, key)
     w.go("appearance")
     w.skip_page_btn.click()                                       # « Passer » : apparence par défaut, page suivante
-    assert (s.ui_style, s.theme, s.background, s.brightness) == ("recoredbox", "violet", "neutral", "dark")
+    assert (s.ui_style, s.theme, s.background, s.brightness) == ("recoredbox", "rekordbox_blue", "rekordbox", "dark")
     assert w.current_key() == "size"
     w.close()
     assert not quiet.errors
@@ -174,13 +205,13 @@ def test_c290_appearance_page_and_independent_choices(quiet):
 def test_c290_settings_colors_card(quiet):
     v = quiet.views["settings"]
     quiet.show_view("settings")
-    assert v._featured["violet"].text()
+    assert v._featured["violet"].text() and "rekordbox_blue" in v._featured
     assert v.bg_menu.count() == len(__import__("djsync.ui.theme", fromlist=["TINTS"]).TINTS)
     assert not v.bg_menu.itemIcon(0).isNull() and not v.wave_style.itemIcon(0).isNull()
     s = quiet.ctrl.settings
     before = _look(s)
-    v._style_changed("vibe")
-    assert _look(s)[1:] == before[1:]
+    v._style_changed("macos")
+    assert _look(s)[0] == "macos" and _look(s)[4:] == before[4:]
     assert not quiet.errors
 
 
@@ -191,7 +222,9 @@ def test_c288_previews_differ_by_style_and_zoom(quiet):
     previews.clear_cache()
     state = theme.snapshot()
     rec = previews.screen_preview("recoredbox", 400, 240).toImage()
-    vibe = previews.screen_preview("vibe", 400, 240).toImage()
+    vibe = previews.screen_preview("core", 400, 240).toImage()
+    mac = previews.screen_preview("macos", 400, 240).toImage()
+    assert mac != vibe and mac != rec
     assert theme.snapshot() == state                              # l'aperçu ne change pas le thème en cours
     assert rec.size() == vibe.size() and rec != vibe
     big = previews.screen_preview("recoredbox", 400, 240, zoom_percent=150).toImage()
@@ -251,13 +284,18 @@ def test_c295_same_colours_different_shape():
     try:
         theme.use(style="recoredbox", background="neutral", brightness="dark", palette="violet", zoom_percent=100)
         rec, rec_pt = theme.stylesheet(), theme.font_pt()
-        theme.use(style="vibe")
+        theme.use(style="core")
         vibe, vibe_pt = theme.stylesheet(), theme.font_pt()
-        assert rec != vibe and rec_pt < vibe_pt
+        theme.use(style="macos")
+        mac = theme.stylesheet()
+        assert rec != vibe and rec_pt < vibe_pt and mac not in (rec, vibe)
         assert 'QFrame[role="panel"] { border-radius: 0; }' in rec and 'QFrame[role="panel"] { border-radius: 0; }' not in vibe
+        assert "font-family: 'Archivo'" in vibe and "QProgressBar::chunk" in vibe            # Core : titres, vu-mètres
+        assert f"border-radius: {theme.px(12)}px" in mac and "rgba(255, 255, 255" in mac   # macOS : arrondis, verre
         assert "border-left: 3px solid" in rec                 # trait d'accent sur l'entrée active du volet
         assert theme.FONT_DIR.joinpath("Inter-Regular.ttf").is_file()
         assert theme.FONT_DIR.joinpath("OFL-Inter.txt").is_file()
+        assert theme.FONT_DIR.joinpath("Archivo-Bold.ttf").is_file() and theme.FONT_DIR.joinpath("OFL-Archivo.txt").is_file()
     finally:
         theme.restore(state)
 
@@ -273,7 +311,7 @@ def test_c295_table_dense_with_column_lines(quiet):
     assert theme.is_recoredbox()
     assert _cell_colors()[3] is not None                          # trait entre les colonnes
     rec_h = lib.table.verticalHeader().defaultSectionSize()
-    quiet.ctrl.settings.ui_style = "vibe"
+    quiet.ctrl.settings.ui_style = "macos"
     quiet.restyle()
     lib = quiet.views["library"]
     assert pump(quiet, 10, lambda: bool(lib.table.displayed_rows()))
@@ -302,3 +340,27 @@ def test_c296_transfer_tile_next_to_live(quiet):
     home.transfer_card.click()
     assert opened == [None]
     assert not quiet.errors
+
+
+# ------------------------------------------------------------------ C298, C299
+def test_c298_core_header_upper_and_square_key(quiet):
+    from djsync.ui import looks
+
+    looks.switch(quiet.ctrl.settings, "core")
+    quiet.restyle()
+    lib = quiet.views["library"]
+    quiet.show_view("library")
+    assert pump(quiet, 10, lambda: bool(lib.table.displayed_rows()))
+    from PySide6.QtCore import Qt
+
+    title = next(str(lib.table.model().headerData(i, Qt.Horizontal)) for i, c in enumerate(lib.table.columns)
+                 if c.key == "title")
+    assert title == title.upper()
+    assert not quiet.errors
+
+
+def test_c299_window_chrome_only_on_windows_11(monkeypatch):
+    from djsync.ui import glass
+
+    monkeypatch.setattr(glass, "windows_build", lambda: 0)
+    assert glass.apply_window_chrome(object(), "macos", True) is False

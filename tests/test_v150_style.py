@@ -45,11 +45,11 @@ def test_c267_styles_colors_and_sheet():
         assert f"border-radius: {theme.px(2)}px;" in sheet and theme.SELECT != theme.ACCENT_DIM   # C295 : angles droits
         assert theme.contrast(theme.TEXT, theme.SELECT) >= 4.5                          # texte lisible sélectionné
         assert theme.contrast(theme.DIM, theme.BG) >= 4.5
-        theme.apply_style("vibe")
+        theme.apply_style("vibe")                                                       # rc.2 : Vibe devient Core
+        assert theme.CURRENT_STYLE == "core"
         theme.apply_background("default", "dark")
         theme.apply_palette("violet")
-        assert theme.BG == "#0E0E10" and theme.SELECT == theme.ACCENT_DIM
-        assert f"border: 1px solid {theme.BORDER}; border-radius: {theme.px(6)}px;" in theme.stylesheet()
+        assert theme.BG == "#0E0E10" and theme.SELECT != theme.ACCENT_DIM
     finally:
         theme.apply_style("recoredbox")
         theme.apply_background("default", "dark")
@@ -100,13 +100,13 @@ def test_c267_settings_style_tiles_restyle_the_app(demo):  # noqa: F811
     from djsync.ui import theme
 
     v = demo.views["settings"]
-    assert set(v.style_tiles) == {"recoredbox", "vibe"} and v.style_tiles["recoredbox"].isChecked()
+    assert set(v.style_tiles) == {"recoredbox", "core", "macos"} and v.style_tiles["recoredbox"].isChecked()
     try:
-        v.style_tiles["vibe"].click()
-        assert demo.ctrl.settings.ui_style == "vibe"
-        assert pump(demo, 3, lambda: theme.CURRENT_STYLE == "vibe")
+        v.style_tiles["core"].click()
+        assert demo.ctrl.settings.ui_style == "core"
+        assert pump(demo, 3, lambda: theme.CURRENT_STYLE == "core")
         assert theme.CURRENT_BACKGROUND == demo.ctrl.settings.background          # rc.2 (C290) : fond inchangé
-        assert demo.views["settings"].style_tiles["vibe"].isChecked()                 # vues reconstruites
+        assert demo.views["settings"].style_tiles["core"].isChecked()                 # vues reconstruites
     finally:
         demo.views["settings"]._style_changed("recoredbox")
         assert pump(demo, 3, lambda: theme.CURRENT_STYLE == "recoredbox")
@@ -274,7 +274,7 @@ def test_c272_full_page_quick_and_custom_paths(demo, monkeypatch):  # noqa: F811
     assert w.keys() == ["lang", "path", *CUSTOM, "ready"]
     assert w.progress_text() == t("welcome.progress", i=2, n=7, left=5)      # recalculé selon le parcours
     w.next_btn.click()
-    assert w.current_key() == "appearance" and set(w.style_tiles) == {"recoredbox", "vibe"}
+    assert w.current_key() == "appearance" and set(w.style_tiles) == {"recoredbox", "core", "macos"}
     w.back_btn.click()
     assert w.current_key() == "path"
     w.path_buttons["quick"].click()
@@ -295,8 +295,8 @@ def test_c272_skip_page_keeps_the_default(demo, monkeypatch):  # noqa: F811
     monkeypatch.setattr(s, "save", lambda *a, **k: None)
     w = WelcomeDialog(demo, demo.ctrl)
     w.go("style")
-    w.style_tiles["vibe"].click()
-    assert s.ui_style == "vibe" and pump(demo, 2, lambda: theme.CURRENT_STYLE == "vibe")
+    w.style_tiles["core"].click()
+    assert s.ui_style == "core" and pump(demo, 2, lambda: theme.CURRENT_STYLE == "core")
     w.skip_page_btn.click()                                     # la valeur par défaut revient, page suivante
     assert s.ui_style == "recoredbox" and w.current_key() == "ready"           # parcours Rapide (rc.2)
     assert pump(demo, 2, lambda: theme.CURRENT_STYLE == "recoredbox")

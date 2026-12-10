@@ -154,7 +154,7 @@ def style_preview(style: str, size: int) -> Any:
     return pm
 
 
-def style_tiles(layout: Any, on_pick: Any, current: str = "") -> Dict[str, Any]:
+def style_tiles(layout: Any, on_pick: Any, current: str = "", looks: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """1.5.0 (C267) : une tuile par style (reCOREdbox, Vibe) ; la tuile du style en cours est cochée."""
     out = {}
     current = current or theme.CURRENT_STYLE
@@ -163,7 +163,7 @@ def style_tiles(layout: Any, on_pick: Any, current: str = "") -> Dict[str, Any]:
     for key in theme.STYLES:
         b = QToolButton()
         w = theme.px(150)                                   # 1.5.0-rc.2 (C288) : miniature des vrais écrans
-        b.setIcon(screen_preview(key, 560, 330, out_width=w))
+        b.setIcon(screen_preview(key, 560, 330, out_width=w, look=looks.get(key) if looks else None))
         b.setIconSize(QSize(w, int(w * 330 / 560)))
         b.setText(t(f"style.{key}"))
         b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
@@ -413,7 +413,10 @@ class SettingsView(View):
         card = self._card(t("settings.card_colors"), "settings", key="colors")
         # 1.5.0 (C267) : deux styles au choix, en tête
         styles = FlowLayout(spacing=theme.px(6))
-        self.style_tiles = style_tiles(styles, self._style_changed, getattr(s, "ui_style", theme.DEFAULT_STYLE))
+        from ..looks import look_of
+
+        self.style_tiles = style_tiles(styles, self._style_changed, getattr(s, "ui_style", theme.DEFAULT_STYLE),
+                                       {k: look_of(s, k) for k in theme.STYLES})
         self._row(card, t("settings.style"), styles, grow=True, info=t("settings.style_tip"))
         # 1.4.4 (C226) : thèmes prêts à choisir (fond + couleur), en tuiles
         tiles = FlowLayout(spacing=theme.px(6))
@@ -423,7 +426,8 @@ class SettingsView(View):
         # 1.4.4 (C226) : 7 couleurs à portée de clic ; la pastille de la couleur actuelle ouvre « Toutes… »
         self._featured = {}
         colors = FlowLayout(spacing=theme.px(2))           # à la ligne si la fenêtre est étroite (A2-1)
-        for name in FEATURED:
+        style_color = theme.STYLE_LOOKS.get(theme.CURRENT_STYLE, ("", "", ""))[2]
+        for name in ((style_color,) if style_color not in FEATURED else ()) + tuple(FEATURED):   # rc.2 (C297)
             b = QToolButton()
             b.setIcon(swatch_pixmap(theme.px(20), PALETTES[name]))
             b.setIconSize(QSize(theme.px(20), theme.px(20)))
@@ -1445,8 +1449,9 @@ class SettingsView(View):
         for k, b in getattr(self, "style_tiles", {}).items():
             b.setChecked(k == key)
         s = self.ctrl.settings
-        if getattr(s, "ui_style", theme.DEFAULT_STYLE) != key:
-            s.ui_style = key
+        from ..looks import switch
+
+        if switch(s, key):                       # 1.5.0-rc.2 (C297) : les couleurs du style suivent (retenues par style)
             s.save()
             self.ctrl._emit("restyle")
 

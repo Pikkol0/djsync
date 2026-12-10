@@ -223,7 +223,8 @@ class _Model(QAbstractTableModel):
             mark = ""
             if col.key == self.table._sort_key:
                 mark = " ▼" if self.table._sort_desc else " ▲"
-            return col.title + mark
+            title = col.title.upper() if theme.is_core() else col.title          # 1.5.0-rc.2 (C298)
+            return title + mark
         if role == Qt.TextAlignmentRole:
             return int(ALIGN.get(col.anchor, ALIGN["w"]))
         return None
@@ -528,7 +529,8 @@ class _KeyDelegate(_CellMixin, QStyledItemDelegate):
             return
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(color))
-        painter.drawRoundedRect(box, h / 2, h / 2)
+        radius = theme.px(2) if theme.is_core() else h / 2           # 1.5.0-rc.2 (C298) : étiquette carrée en Core
+        painter.drawRoundedRect(box, radius, radius)
         painter.setPen(QColor(theme.on_color(color)))
         painter.drawText(box, Qt.AlignCenter, code)
         painter.restore()
@@ -671,7 +673,7 @@ class TrackTable(QTableView):
     def apply_metrics(self) -> None:
         """Hauteur de ligne et largeurs au zoom courant (appelé aussi après un changement de zoom)."""
         h = self.fontMetrics().height()
-        row_h = int(h * (1.45 if theme.is_recoredbox() else 2.0))      # 1.5.0-rc.2 (C295) : table dense (Rekordbox)
+        row_h = int(h * theme.row_factor())                            # 1.5.0-rc.2 (C295) : selon le style
         if self.show_covers:
             row_h = max(row_h, theme.px(self.COVER_PX) + theme.px(8))
         self.verticalHeader().setDefaultSectionSize(row_h)
@@ -710,7 +712,7 @@ class TrackTable(QTableView):
         """Largeur d'une colonne fixe : celle choisie par l'utilisateur, sinon celle demandée au zoom
         courant, au moins son titre en entier (et, pour « # », le plus grand numéro)."""
         fm = self.horizontalHeader().fontMetrics()
-        title = fm.horizontalAdvance(col.title) + theme.px(18)
+        title = fm.horizontalAdvance(col.title.upper() if theme.is_core() else col.title) + theme.px(22 if theme.is_core() else 18)
         if col.key in self._user_widths:
             # 1.4.0-rc.2 (B61) : le Titre ne descend jamais sous sa largeur minimale (« Bitc… »)
             floor = theme.px(col.min_width) if col.stretch else theme.px(24)

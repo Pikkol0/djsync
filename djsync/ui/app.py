@@ -688,12 +688,22 @@ class DJSyncApp(QMainWindow):
     def _restyle_needs_rebuild(self) -> bool:
         return self._look_key() != getattr(self, "_built_key", None)
 
+    def _window_chrome(self) -> None:
+        """1.5.0-rc.2 (C299) : barre de titre native accordée au style (Windows 11)."""
+        from .glass import apply_window_chrome
+
+        apply_window_chrome(self, theme.CURRENT_STYLE, theme.luminance(theme.BG) < 0.5)
+
     def _remember_built(self) -> None:
         self._built_accent = theme.ACCENT          # 1.3.0-rc.4 (B23)
         self._built_background = (theme.CURRENT_BACKGROUND, theme.CURRENT_BRIGHTNESS,
                                   theme.CURRENT_STYLE)      # 1.4.3 (C53), C238, 1.5.0 (C267)
         self._built_zoom = self.ctrl.settings.zoom          # 1.5.0-rc.2 (C291)
         self._built_key = self._look_key()
+        try:
+            self._window_chrome()
+        except Exception:  # noqa: BLE001
+            log.debug("window chrome", exc_info=True)
 
     def _apply_theme(self) -> None:
         """Feuille de style et police de l'application. 1.5.0-rc.2 (C289) : le filtre de la molette (zoom) est

@@ -119,7 +119,7 @@ def test_c226_palettes_backgrounds_and_themes(demo):  # noqa: F811
 
     from .qt_util import pump
 
-    assert all(len(v) == 16 for v in FAMILIES.values()) and len(PALETTES) == 48
+    assert all(len(v) == 16 for v in FAMILIES.values()) and len(PALETTES) == 50   # rc.2 : + bleus des styles
     for names in FAMILIES.values():                        # rangées par teinte, pas deux couleurs identiques
         assert len({PALETTES[n].upper() for n in names}) == 16
     assert {"navy", "brown", "fir", "prune"} <= set(theme.BACKGROUNDS)

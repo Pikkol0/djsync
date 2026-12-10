@@ -181,10 +181,11 @@ class WelcomeDialog(QFrame):
         elif key == "path":
             self._path = "quick"
         elif key == "appearance":                            # 1.5.0-rc.2 (C290) : style, couleur, fond, luminosité
+            from .looks import reset
+
             changed_look = (s.ui_style, s.theme, s.background, s.brightness) != \
                 (fresh.ui_style, fresh.theme, fresh.background, fresh.brightness)
-            s.ui_style, s.theme = fresh.ui_style, fresh.theme
-            s.background, s.brightness = fresh.background, fresh.brightness
+            reset(s, fresh.ui_style)
         elif key == "size":
             changed_look = s.zoom != fresh.zoom
             s.zoom = fresh.zoom
@@ -261,7 +262,7 @@ class WelcomeDialog(QFrame):
             setattr(self, name, {})
         for name in ("more_toggle", "more_box", "yt_warn", "mp3_warn", "zoom_lbl", "shortcut", "tour_box",
                      "tooltips_box", "light_menu", "wave_menu", "bg_menu", "brightness_menu", "start_btn",
-                     "validate_btn", "star_btn", "quality_table", "zoom_preview", "scroll"):
+                     "validate_btn", "star_btn", "quality_table", "zoom_preview", "scroll", "more_colors", "colors_box"):
             setattr(self, name, None)
 
     def _build(self) -> None:
@@ -305,7 +306,7 @@ class WelcomeDialog(QFrame):
         col = QWidget()
         col.setMaximumWidth(theme.px(680))
         col.setMinimumWidth(min(theme.px(420), max(theme.px(280), self.width() - theme.px(80))))
-        self.body = vbox(col, spacing=theme.px(12))
+        self.body = vbox(col, spacing=theme.px(8))           # 1.5.0-rc.2 : pages sans défilement
         hl.addWidget(col, 3)
         hl.addStretch(1)
         scroll.setWidget(holder)
@@ -396,21 +397,23 @@ class WelcomeDialog(QFrame):
         self.body.addWidget(label(t(key).upper(), "section"))
 
     def _page_appearance(self) -> None:
-        """1.5.0-rc.2 (C290) : une seule page : 1) le style, 2) les thèmes prédéfinis, 3) la personnalisation
-        (couleur, fond, luminosité). Chaque choix ne change que son réglage ; seul un thème prédéfini règle à la fois
-        couleur, fond et luminosité (c'est son rôle), et la personnalisation, dessous, peut ensuite le retoucher."""
+        """1.5.0-rc.2 (C290) : une seule page, sans défilement : 1) le style (chacun propose ses couleurs, C297),
+        2) les thèmes prédéfinis, 3) la personnalisation (couleur, fond, luminosité) ; « Toutes les couleurs » dans
+        un tiroir replié. Couleurs retenues par style (ui/looks.py)."""
         self._title("welcome.appearance_title", "welcome.appearance_sub")
         s = self.ctrl.settings
         from .logo import swatch_pixmap
+        from .looks import look_of
         from .palettes import FAMILIES, FEATURED, PALETTES, THEMES
         from .previews import screen_preview, tint_icon
         from .views.settings_view import theme_tiles
         from .widgets import FlowLayout
 
-        # 1) style : miniatures des vrais écrans (C288)
+        # 1) style : miniatures des vrais écrans, chacune avec les couleurs de son style (C288, C297)
         self._section("welcome.part_style")
         row = hbox(spacing=theme.px(10))
         self.style_tiles = {}
+        w = theme.px(165)
         for key in theme.STYLES:
             b = QToolButton()
             b.setCheckable(True)
@@ -418,23 +421,22 @@ class WelcomeDialog(QFrame):
             b.setProperty("kind", "tile")
             b.setCursor(Qt.PointingHandCursor)
             b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
-            pm = screen_preview(key, 560, 330, out_width=theme.px(250))
-            b.setIcon(pm)
-            b.setIconSize(QSize(theme.px(250), int(theme.px(250) * 330 / 560)))
-            b.setText(f"{t('style.' + key)}\n{t('style.' + key + '_tip')}")
+            b.setIcon(screen_preview(key, 560, 330, out_width=w, look=look_of(s, key)))
+            b.setIconSize(QSize(w, int(w * 330 / 560)))
+            b.setText(t(f"style.{key}"))
             b.setToolTip(t(f"style.{key}_tip"))
             b.setAccessibleName(t(f"style.{key}"))
             b.clicked.connect(lambda _c=False, k=key: self._pick_style(k))
             row.addWidget(b, 1)
             self.style_tiles[key] = b
         self.body.addLayout(row)
+        self.body.addWidget(label(t(f"style.{s.ui_style}_tip"), "faint", wrap=True))
         # 2) thèmes prédéfinis
         self._section("welcome.part_themes")
         tiles = FlowLayout(spacing=theme.px(6))
         self.theme_tiles = theme_tiles(tiles, self._pick_theme, list(THEMES)[:6])
         self.body.addLayout(tiles)
-        self.body.addWidget(label(t("welcome.themes_hint"), "faint", wrap=True))
-        # 3) personnalisation : couleur (nom à côté des principales), fond, luminosité
+        # 3) personnalisation : couleurs principales (avec leur nom), tiroir « Toutes les couleurs », fond, luminosité
         self._section("welcome.part_custom")
 
         def swatch(name: str, size: int, named: bool) -> QToolButton:
@@ -454,19 +456,32 @@ class WelcomeDialog(QFrame):
             self.color_buttons.setdefault(name, b)
             return b
 
-        self.body.addWidget(label(t("settings.theme"), "dim"))
-        flow = FlowLayout(spacing=theme.px(4))
-        for name in FEATURED:
-            flow.addWidget(swatch(name, 22, True))
+        flow = FlowLayout(spacing=theme.px(2))
+        style_color = theme.STYLE_LOOKS.get(s.ui_style, ("", "", ""))[2]
+        for name in ((style_color,) if style_color and style_color not in FEATURED else ()) + tuple(FEATURED):
+            flow.addWidget(swatch(name, 18, True))
         self.body.addLayout(flow)
-        self.body.addWidget(label(t("welcome.color_all"), "faint"))
+        self.more_colors = QToolButton()                   # tiroir replié : la page tient sans défiler
+        self.more_colors.setText(t("welcome.color_all"))
+        self.more_colors.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        self.more_colors.setAutoRaise(True)
+        self.more_colors.setCheckable(True)
+        self.more_colors.setCursor(Qt.PointingHandCursor)
+        self.colors_box = QWidget()
+        box = vbox(self.colors_box, spacing=theme.px(2))
         for fam in FAMILIES.values():
             f = FlowLayout(spacing=theme.px(2))
             for name in fam:
                 if name not in FEATURED:
                     f.addWidget(swatch(name, 18, False))
-            self.body.addLayout(f)
-        self.body.addWidget(label(t("welcome.color_current", name=t(f"theme.{theme.CURRENT_THEME}")), "accent"))
+            box.addLayout(f)
+        opened = bool(getattr(self, "_colors_open", False))
+        self.more_colors.setChecked(opened)
+        self.more_colors.setArrowType(Qt.DownArrow if opened else Qt.RightArrow)
+        self.colors_box.setVisible(opened)
+        self.more_colors.toggled.connect(self._fold_colors)
+        self.body.addWidget(self.more_colors)
+        self.body.addWidget(self.colors_box)
         self._bg_labels = {k: t(f"settings.background_{k}") for k in theme.TINTS}
         self.bg_menu = ShrinkCombo()
         for k, text in self._bg_labels.items():
@@ -481,13 +496,21 @@ class WelcomeDialog(QFrame):
         self.brightness_menu.setIconSize(QSize(theme.px(14), theme.px(14)))
         self.brightness_menu.setCurrentText(self._bright_labels.get(s.brightness, self._bright_labels["dark"]))
         self.brightness_menu.currentTextChanged.connect(self._pick_brightness)
-        for text, w in ((t("settings.background"), self.bg_menu), (t("settings.brightness"), self.brightness_menu)):
-            row = hbox(spacing=theme.px(8))
+        row = hbox(spacing=theme.px(8))
+        for text, wdg in ((t("settings.background"), self.bg_menu), (t("settings.brightness"), self.brightness_menu)):
             row.addWidget(label(text, "dim"))
-            row.addWidget(w)
-            row.addStretch(1)
-            self.body.addLayout(row)
-        self.body.addWidget(label(t("welcome.style_more"), "faint", wrap=True))
+            row.addWidget(wdg)
+            row.addSpacing(theme.px(10))
+        row.addStretch(1)
+        self.body.addLayout(row)
+
+    def _fold_colors(self, shown: bool) -> None:
+        self._colors_open = bool(shown)
+        try:
+            self.more_colors.setArrowType(Qt.DownArrow if shown else Qt.RightArrow)
+            self.colors_box.setVisible(shown)
+        except RuntimeError:
+            pass
 
     def _page_size(self) -> None:
         """1.5.0-rc.2 (C291) : un exemple d'interface qui suit la taille tout de suite ; l'application, elle, suit
@@ -594,7 +617,7 @@ class WelcomeDialog(QFrame):
                                 ("best", t("welcome.yt_best"), t("welcome.yt_best_sub"))):
             b = button(f"{title}\n{sub}", lambda k=key: self._pick_yt(k), kind="tile")
             b.setCheckable(True)
-            b.setMinimumHeight(theme.px(64))
+            b.setMinimumHeight(theme.px(50))
             self.body.addWidget(b)
             self.yt_buttons[key] = b
         from .views.settings_view import QUALITY_KBPS
@@ -608,13 +631,17 @@ class WelcomeDialog(QFrame):
         self.more_toggle.setCursor(Qt.PointingHandCursor)
         self.body.addWidget(self.more_toggle)
         self.more_box = QWidget()
-        more_lay = vbox(self.more_box, spacing=theme.px(6))
-        for key in MP3_KEYS:
+        from PySide6.QtWidgets import QGridLayout
+
+        more_lay = QGridLayout(self.more_box)                # 1.5.0-rc.2 : 2 × 2, la page tient sans défiler
+        more_lay.setContentsMargins(0, 0, 0, 0)
+        more_lay.setSpacing(theme.px(6))
+        for i, key in enumerate(MP3_KEYS):
             per_min = t("settings.quality_per_min", mb=num(QUALITY_KBPS[key] * 60 / 8 / 1000, ".1f"))
             b = button(f"{t('settings.quality_' + key)}\n{per_min}", lambda k=key: self._pick_yt(k), kind="tile")
             b.setCheckable(True)
-            b.setMinimumHeight(theme.px(52))
-            more_lay.addWidget(b)
+            b.setMinimumHeight(theme.px(46))
+            more_lay.addWidget(b, i // 2, i % 2)
             self.yt_buttons[key] = b
         self.body.addWidget(self.more_box)
         self.more_toggle.toggled.connect(self._fold_more)
@@ -624,7 +651,7 @@ class WelcomeDialog(QFrame):
         self.mp3_warn = label(t("quality.mp3_warning"), "dim", wrap=True)
         self.mp3_warn.setStyleSheet(f"color: {theme.WARN};")
         self.body.addWidget(self.mp3_warn)
-        self.body.addWidget(label(t("welcome.yt_later"), "faint", wrap=True))
+        # 1.5.0-rc.2 : « modifiable plus tard » retiré (dit sur la page Apparence) : la page tient sans défiler
         current = self._yt or {v: k for k, v in QUALITY_OF.items()}.get(self.ctrl.settings.download_quality, "m4a")
         self.more_toggle.setChecked(True)                    # 1.5.0-rc.2 (C292) : dépliées par défaut
         self._fold_more(True)
@@ -703,9 +730,11 @@ class WelcomeDialog(QFrame):
         self._build()
 
     def _pick_style(self, key: str) -> None:
+        """1.5.0-rc.2 (C297) : le style propose ses couleurs (ou reprend celles qu'on y avait choisies)."""
+        from .looks import switch
+
         s = self.ctrl.settings
-        if s.ui_style != key:
-            s.ui_style = key
+        if switch(s, key):
             s.save()
         self._restyle()
 
