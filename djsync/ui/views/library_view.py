@@ -174,6 +174,14 @@ def _local_files(mime: Any) -> List[str]:
     return [u.toLocalFile() for u in mime.urls() if u.isLocalFile()]
 
 
+
+
+def track_marks(tracks: Any) -> Dict[int, Any]:
+    """1.5.0 (C269) : ce qui, changé, fait flasher la ligne d'un son (titre, artiste, album, BPM, tonalité,
+    analyse, note, couleur)."""
+    return {x.content_id: (x.title, x.artist, x.album, round(float(x.bpm or 0), 2), x.key, bool(x.is_analysed),
+                           x.rating, x.color) for x in tracks}
+
 class NavTree(RowTree):
     """Arbre de navigation ; accepte les titres glissés depuis le tableau (ajout à une playlist)."""
 
@@ -319,8 +327,15 @@ class LibraryView(View):
 
         # ------------------------------------------------------------ gauche : navigation
         left = panel(role="sidebar")
+        self.nav_panel, self.split = left, split
         lv = vbox(left, margins=theme.px(8), spacing=theme.px(6))
-        lv.addWidget(label(t("lib.section").upper(), "section"))
+        # 1.5.0 (C278) : panneau réglable (séparateur, largeur gardée) et repliable (‹), état gardé
+        nh = hbox(spacing=theme.px(4))
+        nh.addWidget(label(t("lib.section").upper(), "section"), 1)
+        self.fold_nav_btn = icon_button("back", lambda: self.fold_playlists(True), t("lib.playlists_fold"), size=14)
+        self.fold_nav_btn.setObjectName("fold_playlists")
+        nh.addWidget(self.fold_nav_btn)
+        lv.addLayout(nh)
         self.nav = NavTree(self)
         self.nav.itemSelectionChanged.connect(self._nav_selected)
         self.nav.customContextMenuRequested.connect(self._nav_context)
@@ -340,6 +355,10 @@ class LibraryView(View):
         main = QWidget()
         mv = vbox(main, margins=theme.px(14), spacing=theme.px(6))
         head = hbox()
+        self.unfold_nav_btn = icon_button("go", lambda: self.fold_playlists(False), t("lib.playlists_unfold"), size=14)
+        self.unfold_nav_btn.setObjectName("unfold_playlists")
+        self.unfold_nav_btn.hide()
+        head.addWidget(self.unfold_nav_btn, 0, Qt.AlignTop)                  # 1.5.0 (C278)
         titles = vbox(spacing=0)
         self.title_lbl = label(t("lib.all_tracks"), "title")
         self.sub_lbl = label("", "dim", wrap=True)                    # 1.4.2 (A2-3) : plus coupé à 860 px
@@ -359,6 +378,11 @@ class LibraryView(View):
         # 1.4.0-rc.5 (B85) : barre qui s'adapte à la largeur (boutons secondaires en icône, puis dans ☰),
         # boutons à leur largeur naturelle : plus de texte coupé ni de boutons qui se chevauchent
         self.bar = bar = FitBar(spacing=theme.px(6))
+        # 1.5.0 (C279) : les actions sur les sons n'apparaissent qu'avec une sélection, précédées du nombre de sons
+        # sélectionnés (clic : sélection retirée)
+        self.sel_btn = button("", lambda: self._clear_selection(), kind="flat", tooltip=t("lib.selection_clear"))
+        self.sel_btn.setObjectName("selection_count")
+        bar.add(self.sel_btn)
         self.add_btn = button(t("lib.add_to"), self._add_to, icon="plus")
         self.move_btn = button(t("lib.move_to"), self._move_to, icon="move")
         self.remove_btn = button(t("lib.remove"), self._remove, icon="close")
@@ -499,8 +523,18 @@ class LibraryView(View):
         content.addWidget(self.suggestions)
         mv.addLayout(content, 1)
         split.addWidget(main)
+        split.setStretchFactor(0, 0)
         split.setStretchFactor(1, 1)
-        split.setSizes([theme.px(220), theme.px(900)])
+        split.setSizes([self._nav_width(), theme.px(900)])
+        from PySide6.QtCore import QTimer as _QTimer
+
+        self._nav_width_timer = _QTimer(self)                          # 1.5.0 (C278) : largeur gardée
+        self._nav_width_timer.setSingleShot(True)
+        self._nav_width_timer.setInterval(600)
+        self._nav_width_timer.timeout.connect(self._nav_keep_width)
+        split.splitterMoved.connect(lambda *_a: self._nav_width_timer.start())
+        if getattr(controller.settings, "playlists_folded", False):
+            self.fold_playlists(True, remember=False)
 
         controller.on("library", lambda: self.reload())
         controller.on("drive", lambda: self.reload(full=True))
@@ -519,6 +553,35 @@ class LibraryView(View):
             self.show_suggestions(True, remember=False)
         if getattr(controller.settings, "track_info_open", False):               # 1.4.4 (C138)
             self.show_info(True, remember=False)
+
+    # ------------------------------------------------------------- 1.5.0 (C278) : panneau des playlists
+    def _nav_width(self) -> int:
+        w = int(getattr(self.ctrl.settings, "playlists_width", 0) or 0)
+        return max(theme.px(140), min(w, theme.px(600))) if w > 0 else theme.px(220)
+
+    def _nav_keep_width(self) -> None:
+        if not self.winfo_exists() or not self.nav_panel.isVisible():
+            return
+        w = self.split.sizes()[0]
+        if w > 0 and w != getattr(self.ctrl.settings, "playlists_width", 0):
+            self.ctrl.settings.playlists_width = w
+            self.ctrl.save_settings_quiet()
+
+    def fold_playlists(self, folded: bool, remember: bool = True) -> None:
+        """Replie (‹) ou rouvre (›) le panneau des playlists ; la table prend la place."""
+        self.nav_panel.setVisible(not folded)
+        self.unfold_nav_btn.setVisible(folded)
+        if not folded:
+            total = sum(self.split.sizes()) or self.split.width()
+            nav = self._nav_width()
+            self.split.setSizes([nav, max(1, total - nav)])
+        if remember and bool(getattr(self.ctrl.settings, "playlists_folded", False)) != folded:
+            self.ctrl.settings.playlists_folded = folded
+            self.ctrl.save_settings_quiet()
+
+    @property
+    def playlists_folded(self) -> bool:
+        return not self.nav_panel.isVisible() and self.unfold_nav_btn.isVisibleTo(self)
 
     # ------------------------------------------------------------- 1.4.0 (C26) : ajouter des fichiers
     def _import_files(self) -> None:
@@ -742,8 +805,12 @@ class LibraryView(View):
         def ok(data: Dict[str, Any]) -> None:
             if key != self._drive_key() or not self.winfo_exists():
                 return
+            # 1.5.0 (C269) : sons ajoutés ou changés (analyse, titre corrigé…) depuis le dernier chargement
+            before = track_marks(self.all_tracks) if (not full and self.all_tracks and self._loaded_for == key) else None
             self._loaded_for = key
             self.playlists, self.all_tracks, self.stats = data["playlists"], data["tracks"], data.get("stats", {})
+            if before is not None:
+                QTimer.singleShot(0, lambda b=before: self._flash_changed(b))
             if full:
                 self.current, self._dirty = ALL, False
                 self._focus = None                                      # 1.4.3 (C213)
@@ -770,6 +837,15 @@ class LibraryView(View):
             self._fill_table()
 
         self.ctrl.load_library(ok)
+
+    def _flash_changed(self, before: Dict[int, Any]) -> None:
+        """1.5.0 (C269) : bref flash des lignes ajoutées ou changées (analyse terminée, titre corrigé…)."""
+        if not self.winfo_exists():
+            return
+        now = track_marks(self.all_tracks)
+        changed = [str(cid) for cid, mark in now.items() if before.get(cid) != mark]
+        if changed and len(changed) <= 200:                     # un rechargement complet n'est pas « un changement »
+            self.table.flash(changed)
 
     def _drop_removed_rows(self) -> bool:
         """1.4.3-rc.2 (B121) : vrai si l'écriture en cours n'a fait que retirer des sons, déjà ôtés du tableau."""
@@ -1072,6 +1148,46 @@ class LibraryView(View):
         if not ids or (self.in_playlist and self.playlist.playlist_id == target.playlist_id):
             return
         self.ctrl.add_to_playlists(ids, [target.playlist_id])
+        self.blink_playlists([target.playlist_id])                    # 1.5.0 (C269)
+
+    def blink_playlists(self, pids: List[int]) -> bool:
+        """1.5.0 (C269) : la playlist visée par un ajout clignote une fois (400 ms), retrouvée à chaque image
+        (l'arbre peut être reconstruit pendant l'écriture)."""
+        from PySide6.QtCore import QVariantAnimation
+        from PySide6.QtGui import QBrush, QColor
+
+        from .. import motion
+
+        if not pids or not motion.enabled():
+            return False
+        keys = [f"p{p}" for p in pids]
+        anim = QVariantAnimation(self)
+        anim.setDuration(motion.FLASH_MS)
+        anim.setStartValue(1.0)
+        anim.setEndValue(0.0)
+
+        def paint(k: Any) -> None:
+            for key in keys:
+                it = self._items.get(key)
+                if it is None:
+                    continue
+                try:
+                    if float(k) <= 0.001:
+                        it.setBackground(0, QBrush())
+                        it.setBackground(1, QBrush())
+                    else:
+                        c = QColor(theme.ACCENT)
+                        c.setAlphaF(0.45 * float(k))
+                        it.setBackground(0, QBrush(c))
+                        it.setBackground(1, QBrush(c))
+                except RuntimeError:
+                    pass
+
+        anim.valueChanged.connect(paint)
+        anim.finished.connect(lambda: paint(0.0))
+        self._blink_anim = anim
+        anim.start()
+        return True
 
     # -------------------------------------------------------------------- tableau
     def _count_orphans(self) -> None:
@@ -1234,7 +1350,13 @@ class LibraryView(View):
         def ok(marks: Dict[int, Any]) -> None:
             if not self.winfo_exists() or key != self._drive_key():
                 return
+            old_marks = self._cue_marks if getattr(self, "_marks_for", None) == key else None
             self._cue_marks = dict(marks)
+            self._marks_for = key
+            if old_marks:                                       # 1.5.0 (C269) : cue posé ou retiré : flash
+                moved = [str(c) for c in set(marks) | set(old_marks) if marks.get(c) != old_marks.get(c)]
+                if 0 < len(moved) <= 200:
+                    QTimer.singleShot(0, lambda m=moved: self.winfo_exists() and self.table.flash(m))
             it = self._items.get(NOCUE)
             if it is not None:
                 try:
@@ -1614,11 +1736,17 @@ class LibraryView(View):
         playlist = self.in_playlist
         editable = playlist and bool(self.playlist and self.playlist.is_editable)
         todo = self.current == TODO
-        for w in (self.move_btn, self.remove_btn):
-            self.bar.setVisibleItem(w, playlist)
-        for w in (self.up_btn, self.down_btn):
-            self.bar.setVisibleItem(w, bool(editable))
         has = bool(sel) and self.ctrl.has_library
+        # 1.5.0 (C279) : sans sélection, ni Ajouter à…, Déplacer vers…, Retirer, ↑ ↓, ni Supprimer
+        self.bar.setVisibleItem(self.sel_btn, has)
+        if has:
+            self.bar.set_text(self.sel_btn, plural("lib.selection_count_one", "lib.selection_count_many", len(sel)))
+        for w in (self.add_btn, self.delete_btn):
+            self.bar.setVisibleItem(w, has)
+        for w in (self.move_btn, self.remove_btn):
+            self.bar.setVisibleItem(w, bool(playlist) and has)
+        for w in (self.up_btn, self.down_btn):
+            self.bar.setVisibleItem(w, bool(editable) and has)
         self.add_btn.setEnabled(has)
         self.delete_btn.setEnabled(has)
         self.move_btn.setEnabled(has and editable)
@@ -1656,6 +1784,10 @@ class LibraryView(View):
         for b, base in ((self.up_btn, t("lib.up")), (self.down_btn, t("lib.down")),
                         (self.save_btn, "" if self.save_btn.text() else t("lib.save_order"))):   # B85 : icône seule
             b.setToolTip(tip or base)
+
+    def _clear_selection(self) -> None:
+        self.table.clearSelection()
+        self._refresh_buttons()
 
     def _ids(self) -> List[int]:
         return [int(i) for i in self.table.selected_iids()]
@@ -1696,7 +1828,8 @@ class LibraryView(View):
             return
         exclude = [self.playlist.playlist_id] if self.in_playlist else []
         PlaylistPicker(self, self.ctrl, t("lib.add_to"), t("lib.add_n", n=len(ids)),
-                       on_ok=lambda pids: self.ctrl.add_to_playlists(ids, pids), multi=True, exclude=exclude,
+                       on_ok=lambda pids: (self.ctrl.add_to_playlists(ids, pids), self.blink_playlists(pids)),
+                       multi=True, exclude=exclude,
                        subtitle=plural("lib.selected_one", "lib.selected_many", len(ids)))
 
     def _move_to(self) -> None:
@@ -1704,7 +1837,8 @@ class LibraryView(View):
         if not ids or src is None:
             return
         PlaylistPicker(self, self.ctrl, t("lib.move_to"), t("lib.move"),
-                       on_ok=lambda pids: self.ctrl.move_tracks(ids, src.playlist_id, pids[0]), multi=False,
+                       on_ok=lambda pids: (self.ctrl.move_tracks(ids, src.playlist_id, pids[0]),
+                                           self.blink_playlists(pids[:1])), multi=False,
                        exclude=[src.playlist_id], subtitle=plural("lib.move_sub", "lib.move_sub_many", len(ids), name=src.name))
 
     def _remove(self) -> None:
@@ -1827,9 +1961,14 @@ class LibraryView(View):
                 self.current = TODO
 
     def reveal(self, content_id: int) -> None:
-        """Montre un titre dans « Tous les titres » (lecteur ▸ Afficher dans la bibliothèque)."""
+        """Montre un titre (lecteur ▸ Afficher dans la bibliothèque, clic sur le titre du lecteur) : dans la
+        playlist ouverte s'il y est (1.5.0, C282), sinon dans « Tous les titres » ; ligne sélectionnée et visible."""
         iid = str(content_id)
-        if self.current != ALL and not self._dirty:
+        if self.current != ALL and self.table.row(iid) is not None:            # C282 : reste dans la playlist
+            if self.table.filter_active:
+                self.filter.clear()
+                self.table.set_filter("")
+        elif self.current != ALL and not self._dirty:
             self._goto(ALL)
         elif self.current == ALL and self.table.filter_active:
             self.filter.clear()

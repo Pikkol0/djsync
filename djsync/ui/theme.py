@@ -35,6 +35,7 @@ SKY = "#5AA9E6"           # 1.3.2-rc.2 (C56) : « Hors playlist » dans la Bibli
 LEVELS = {"good": GOOD, "fair": FAIR, "warn": WARN, "bad": ERR, "neutral": DIM, "gold": GOLD, "silver": SILVER}
 
 ACCENT = ON_ACCENT = ACCENT_DIM = ""
+SELECT = ""               # 1.5.0 (C267) : fond d'une ligne sélectionnée (pleine en reCOREdbox)
 CURRENT_THEME = DEFAULT_THEME
 INK = "#0E0E10"           # 1.4.3 (C53) : texte sombre posé sur une couleur claire (quel que soit le fond)
 
@@ -73,8 +74,31 @@ _FIXED = {
 LEGACY_BACKGROUNDS = {"oled": ("default", "oled"), "bright": ("default", "light")}
 
 
-def background_colors(tint: str, brightness: str = "dark") -> Tuple[str, ...]:
-    """1.4.4 (C238) : (BG, SURFACE, ELEV, BORDER, TEXT, DIM, FAINT) d'une teinte à une luminosité."""
+# 1.5.0 (C267) : deux styles au choix. « reCOREdbox » (défaut) : gris neutres et table dense, coins presque droits,
+# sélection pleine ; « Vibe » : le style d'avant (fond presque noir, coins arrondis).
+STYLES = ("recoredbox", "vibe")
+DEFAULT_STYLE = "recoredbox"
+CURRENT_STYLE = DEFAULT_STYLE
+# fond par défaut (sombre) du style reCOREdbox : (BG, SURFACE, ELEV, BORDER, TEXT, DIM, FAINT)
+RECOREDBOX_DARK = ("#1B1A20", "#1F1E25", "#2D2C34", "#36343E", "#E6E7E9", "#9A9DA3", "#6E7178")
+
+
+def apply_style(name: str) -> str:
+    """1.5.0 (C267) : style actif (inconnu -> reCOREdbox). Suivi de apply_background et apply_palette."""
+    global CURRENT_STYLE
+    CURRENT_STYLE = name if name in STYLES else DEFAULT_STYLE
+    return CURRENT_STYLE
+
+
+def is_recoredbox() -> bool:
+    return CURRENT_STYLE == "recoredbox"
+
+
+def background_colors(tint: str, brightness: str = "dark", style: Optional[str] = None) -> Tuple[str, ...]:
+    """1.4.4 (C238) : (BG, SURFACE, ELEV, BORDER, TEXT, DIM, FAINT) d'une teinte à une luminosité.
+    1.5.0 (C267) : en style reCOREdbox, le fond sombre par défaut prend les gris neutres du style."""
+    if tint == "default" and brightness == "dark" and (style or CURRENT_STYLE) == "recoredbox":
+        return RECOREDBOX_DARK
     dark = TINTS.get(tint) or TINTS["default"]
     fixed = _FIXED.get((tint, brightness))
     if fixed is not None:
@@ -164,19 +188,22 @@ def readable_accent(accent: str, surface: Optional[str] = None) -> str:
 
 
 def palette_colors(accent: str) -> dict:
-    return {"ACCENT": accent, "ON_ACCENT": on_color(accent), "ACCENT_DIM": mix(SURFACE, accent, 0.22)}
+    dim = mix(SURFACE, accent, 0.22)
+    # 1.5.0 (C267) : reCOREdbox, sélection pleine (assez foncée pour garder le texte clair lisible)
+    select = dim if CURRENT_STYLE != "recoredbox" or luminance(SURFACE) > 0.5 else mix(SURFACE, accent, 0.42)
+    return {"ACCENT": accent, "ON_ACCENT": on_color(accent), "ACCENT_DIM": dim, "SELECT": select}
 
 
 def apply_palette(name: str) -> str:
     """Active une palette (identifiant inconnu -> défaut). Renvoie l'identifiant appliqué."""
-    global ACCENT, ON_ACCENT, ACCENT_DIM, CURRENT_THEME
+    global ACCENT, ON_ACCENT, ACCENT_DIM, SELECT, CURRENT_THEME
     from .palettes import RETIRED
 
     name = RETIRED.get(name, name)
     if name not in PALETTES:
         name = DEFAULT_THEME
     c = palette_colors(readable_accent(PALETTES[name]))
-    ACCENT, ON_ACCENT, ACCENT_DIM = c["ACCENT"], c["ON_ACCENT"], c["ACCENT_DIM"]
+    ACCENT, ON_ACCENT, ACCENT_DIM, SELECT = c["ACCENT"], c["ON_ACCENT"], c["ACCENT_DIM"], c["SELECT"]
     CURRENT_THEME = name
     return name
 
@@ -252,7 +279,9 @@ def check_image(color: str) -> str:
 def stylesheet() -> str:
     """Feuille de style de toute l'application (couleurs + marges au zoom courant)."""
     p = px
-    r6, r8, r10 = p(6), p(8), p(10)      # coins arrondis : boutons et champs / listes / cartes
+    rec = CURRENT_STYLE == "recoredbox"
+    # coins arrondis : boutons et champs / listes / cartes ; 1.5.0 (C267) : presque droits en reCOREdbox
+    r6, r8, r10 = (p(3), p(4), p(6)) if rec else (p(6), p(8), p(10))
     hover = mix(ELEV, TEXT, 0.07)
     row_hover = mix(SURFACE, TEXT, 0.045)
     accent_hover = mix(ACCENT, "#FFFFFF", 0.15)
@@ -324,6 +353,12 @@ QPushButton[kind="tab"]:checked {{ color: {TEXT}; border-bottom-color: {ACCENT};
 QPushButton[kind="tile"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: {r10}px;
               padding: {p(12)}px {p(14)}px; text-align: left; font-weight: 600; }}
 QPushButton[kind="tile"]:hover {{ border-color: {ACCENT}; background: {mix(SURFACE, ACCENT, 0.06)}; }}
+QPushButton[kind="live"] {{ background: {mix(SURFACE, ACCENT, 0.14)}; border: 1px solid {ACCENT}; color: {TEXT};
+              font-weight: 600; }}
+QPushButton[kind="live"]:hover {{ background: {mix(SURFACE, ACCENT, 0.24)}; }}
+QPushButton[kind="live_tile"] {{ background: {mix(SURFACE, ACCENT, 0.12)}; border: 2px solid {ACCENT};
+              border-radius: {r10}px; padding: {p(14)}px {p(16)}px; text-align: left; }}
+QPushButton[kind="live_tile"]:hover {{ background: {mix(SURFACE, ACCENT, 0.2)}; }}
 QToolButton {{ background: transparent; border: 1px solid transparent; border-radius: {r6}px; padding: {p(4)}px; }}
 QToolButton:hover {{ background: {ELEV}; }}
 QToolButton:checked {{ background: {ACCENT_DIM}; border-color: {ACCENT}; }}
@@ -350,10 +385,10 @@ QCheckBox::indicator:checked, QRadioButton::indicator:checked {{ background: {AC
 
 QTableView, QTreeWidget, QListWidget {{ background: {SURFACE}; alternate-background-color: {mix(SURFACE, BG, 0.35)};
               border: 1px solid {BORDER}; border-radius: {r8}px; gridline-color: transparent;
-              selection-background-color: {ACCENT_DIM}; selection-color: {TEXT}; }}
+              selection-background-color: {SELECT}; selection-color: {TEXT}; }}
 /* 1.4.4 (B118): no item rule for the track table (it paints its cells itself: smooth scrolling) */
 QTreeWidget::item:hover, QListWidget::item:hover {{ background: {row_hover}; }}
-QTreeWidget::item:selected, QListWidget::item:selected {{ background: {ACCENT_DIM}; color: {TEXT}; }}
+QTreeWidget::item:selected, QListWidget::item:selected {{ background: {SELECT}; color: {TEXT}; }}
 /* 1.4.3-rc.2 (B114): one continuous, square highlight per row (each column and the arrow area were rounded apart);
    rounded "pills" only for lone items (Settings sections, menus) */
 QTreeWidget::item, QListWidget::item {{ padding: {p(4)}px {p(4)}px; border-radius: 0; }}
@@ -399,7 +434,47 @@ QDialog {{ background: {BG}; }}
 QToolButton[kind="primary"], QFrame[role="bar"] QToolButton[kind="primary"] {{ background: {ACCENT}; border-color: {ACCENT};
               border-radius: {p(34) // 2}px; }}
 QToolButton[kind="primary"]:hover, QFrame[role="bar"] QToolButton[kind="primary"]:hover {{ background: {accent_hover}; }}
+""" + (_recoredbox_rules() if rec else "")
+
+
+def _recoredbox_rules() -> str:
+    """1.5.0 (C267) : style reCOREdbox, ajouté après la feuille commune (les règles suivantes l'emportent) :
+    plus dense, entrée du volet en gris neutre, en-têtes de table et barre du lecteur plus marqués."""
+    p = px
+    nav_on = mix(ELEV, TEXT, 0.06)
+    head = mix(SURFACE, TEXT, 0.035)
+    bar = mix(BG, "#000000", 0.45) if luminance(BG) < 0.5 else mix(BG, "#000000", 0.04)
+    return f"""
+QPushButton {{ padding: {p(4)}px {p(10)}px; min-height: {p(16)}px; }}
+QPushButton[kind="nav"] {{ padding: {p(6)}px {p(10)}px; }}
+QPushButton[kind="nav"]:checked {{ color: {TEXT}; background: {nav_on}; font-weight: 600; }}
+QFrame[role="sidebar"] QPushButton[kind="nav"]:checked {{ background: {nav_on}; }}
+QHeaderView::section {{ background: {head}; color: {DIM}; padding: {p(4)}px {p(8)}px; }}
+QTableCornerButton::section {{ background: {head}; }}
+QTreeWidget::item, QListWidget::item {{ padding: {p(3)}px {p(4)}px; }}
+QFrame[role="bar"] {{ background: {bar}; }}
+QFrame[role="bar"] QWidget {{ background: {bar}; }}
+QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {{ padding: {p(4)}px {p(7)}px; }}
 """
+
+
+_SYSTEM_FAMILY: Optional[str] = None
+
+
+def style_family() -> str:
+    """1.5.0 (C267) : police du style. reCOREdbox : Inter si elle est installée, sinon celle du système ; Vibe :
+    celle du système (retrouvée si on revient de reCOREdbox)."""
+    global _SYSTEM_FAMILY
+    try:
+        from PySide6.QtGui import QFontDatabase, QGuiApplication
+
+        if _SYSTEM_FAMILY is None:
+            _SYSTEM_FAMILY = QGuiApplication.font().family()
+        if CURRENT_STYLE == "recoredbox" and "Inter" in QFontDatabase.families():
+            return "Inter"
+        return _SYSTEM_FAMILY or ""
+    except Exception:  # noqa: BLE001 - sans application Qt : rien à changer
+        return ""
 
 
 def apply(app: object, zoom_percent: Optional[float] = None) -> None:
@@ -409,6 +484,9 @@ def apply(app: object, zoom_percent: Optional[float] = None) -> None:
     if zoom_percent is not None:
         set_zoom(zoom_percent)
     f = QFont(app.font())                       # type: ignore[attr-defined]
+    family = style_family()
+    if family:
+        f.setFamily(family)
     f.setPointSizeF(font_pt())
     app.setFont(f)                              # type: ignore[attr-defined]
     app.setStyleSheet(stylesheet())             # type: ignore[attr-defined]

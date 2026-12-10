@@ -283,7 +283,7 @@ def test_c217_no_transfer_button_on_the_cards(demo):  # noqa: F811
 
     home = demo.views["home"]
     demo.show_view("home")
-    assert "transfer" in home.actions                                      # la tuile reste
+    assert "transfer" not in home.actions                     # 1.5.0 (C275) : tuile retirée (Bibliothèque, volet)
     assert not home.findChildren(QPushButton, "transfer_sync")
 
 

@@ -422,10 +422,9 @@ def ch2_home(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
         s.until("Rekordbox")
         s.show(cards[1], margin=50)
         s.spot(cards[1])
-    say(s, "The main actions are right here: download, analyse, prepare a drive, clean up your tags, "
-           "transfer playlists, and live mode.")
-    s.show(home.actions_row, margin=40)
-    s.spot(home.actions_row)
+    say(s, "Live mode is right here, for a request in the middle of a set.")       # 1.5.0 (C275)
+    s.show(home.live_card, margin=40)
+    s.spot(home.live_card)
     say(s, "The sidebar takes you everywhere.")
     s.full()
     s.spot(app.nav_area)
@@ -932,7 +931,8 @@ def ch10_transfer(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     s.cut()
     s.full(now=True)
     say(s, "Pick the playlists and compare: you review everything first, and nothing is ever removed.")
-    s.click(find_button(home.actions_row, "Transfer"), after=0.5)
+    nav(s, app, "library", after=0.2)                                  # 1.5.0 (C275) : tuile retirée
+    s.click(app.views["library"].transfer_btn, after=0.5)
     page = app.stack.currentWidget()
     d = page.direction
     for i in range(d.count()):
@@ -1019,7 +1019,7 @@ def ch11_live(app: Any, s: vk.Studio, ctx: Dict[str, Any]) -> None:
     s.pump(0.3)
     s.full(now=True)
     say(s, "Someone asks for a track in the middle of your set. Rekordbox is open, and it stays open.")
-    tile = find_button(home.actions_row, "Live mode")
+    tile = home.live_card                                              # 1.5.0 (C275)
     s.show(tile, margin=60, min_w=900, dy=0.5)
     s.spot(tile, pad=6)
     s.hold(1.0)

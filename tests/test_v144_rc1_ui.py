@@ -68,7 +68,7 @@ def test_c231_c232_home_cards(demo):  # noqa: F811
     labels = [x for x in ok.findChildren(QLabel)]
     assert not [x for x in labels if x.text() == t("home.pdb_short_yes")]            # C232 : plus de pastille
     assert any(x.text() == t("home.connected") and x.toolTip() == t("home.pdb_yes") for x in labels)
-    assert t("diag.button") in [b.text() for b in ok.findChildren(QPushButton)]
+    assert t("diag.button") not in [b.text() for b in ok.findChildren(QPushButton)]     # 1.5.0 (C275)
     stale = home._card(DriveSummary(drive=drive, connected=True, tracks=3, playlists=1, has_pdb=True,
                                     pdb_state="stale", pdb_problem="x"))
     assert any(x.text() == t("home.pdb_stale") for x in stale.findChildren(QLabel))
@@ -136,30 +136,37 @@ def test_c226_palettes_backgrounds_and_themes(demo):  # noqa: F811
     pump(demo, 0.3)
     s = demo.ctrl.settings
     assert (s.background, s.brightness, s.theme) == ("navy", "dark", "sky") and theme.CURRENT_BACKGROUND == "navy"
-    s.background, s.brightness, s.theme = "default", "dark", "violet_light"
+    s.background, s.brightness, s.theme = "default", "dark", "violet"
     demo.ctrl._emit("restyle")
     pump(demo, 0.2)
 
 
 # ------------------------------------------------------------------ C227 : accueil en un seul écran
 def test_c227_welcome_single_screen(demo, monkeypatch):  # noqa: F811
+    """1.5.0 (C272) : l'écran unique de C227 devient un parcours en pleine page ; les mêmes choix y restent."""
     from djsync.ui.welcome import WelcomeDialog
 
     monkeypatch.setattr(demo.ctrl.settings, "save", lambda *a, **k: None)
     w = WelcomeDialog(demo, demo.ctrl)
-    assert w.lang_buttons and len(w.theme_tiles) == 6 and w.yt_buttons and w.zoom_lbl
-    assert w.skip_btn.property("kind") in (None, "") and w.skip_btn.width() == w.start_btn.width()
+    assert w.lang_buttons
+    w._path = "custom"
+    w.go("quality")
     w._pick_yt("best")
-    w.theme_tiles["forest"].click()                         # thème appliqué, écran redessiné, choix gardé
-    assert demo.ctrl.settings.background == "fir" and w.yt_buttons["best"].isChecked()
+    w.go("background")
+    assert len(w.theme_tiles) == 6
+    w.theme_tiles["forest"].click()                         # thème appliqué, page redessinée, choix gardé
+    assert demo.ctrl.settings.background == "fir" and w._yt == "best"
     z = demo.ctrl.settings.zoom
+    w.go("size")
+    assert w.zoom_lbl is not None
     w._zoom(1)
     assert demo.ctrl.settings.zoom > z
     quality = demo.ctrl.settings.download_quality
-    w.skip_btn.click()                                      # Passer : rien d'autre n'est changé
-    assert demo.ctrl.settings.welcome_done and demo.ctrl.settings.download_quality == quality
+    w._yt = None
+    w.skip_btn.click()                                      # Tout passer : valeurs par défaut, rien d'autre
     s = demo.ctrl.settings
-    s.background, s.theme, s.zoom = "default", "violet_light", z
+    assert s.welcome_done and s.download_quality == quality and s.zoom == 100 and s.background == "fir"   # pages vues gardées
+    s.background, s.theme, s.zoom = "default", "violet", z
     demo.ctrl._emit("restyle")
 
 

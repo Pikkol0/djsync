@@ -285,7 +285,7 @@ def test_c53_background_setting_rebuilds_the_window(import_demo):
         w.ctrl._emit("restyle")
         # 1.4.4 (C238) : l'ancien fond « bright » devient la luminosité Claire de la teinte neutre
         assert theme.CURRENT_BACKGROUND == "default" and theme.CURRENT_BRIGHTNESS == "light"
-        assert w._built_background == ("default", "light") and not w.errors
+        assert w._built_background[:2] == ("default", "light") and not w.errors   # 1.5.0 : + style
         w.show_view("settings")
         page = w.views["settings"]
         assert page.bg_menu.count() == len(theme.TINTS) == 16             # 1.4.4 (C238) : 16 teintes

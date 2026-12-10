@@ -7,10 +7,11 @@ TEXT = "#ECECF1"
 DIM = "#8D8D99"
 
 # ---- accents : identifiant -> couleur (le nom affiché est la clé i18n « theme.<identifiant> »)
-DEFAULT_THEME = "violet_light"
+DEFAULT_THEME = "violet"           # 1.5.0 (C267) : le violet des maquettes, celui du logo
 # 1.4.0 (C50) : 12 couleurs nettement différentes (il y en avait 20, dont plusieurs presque identiques)
 PALETTES = {
-    "violet_light": "#B79CFF",   # défaut
+    "violet": "#7C5CE0",         # 1.5.0 (C267) : défaut, couleur du logo (remplace l'améthyste)
+    "violet_light": "#B79CFF",   # défaut jusqu'à la 1.4.5
     "neon_violet": "#A855FF",
     "electric_blue": "#4D7CFF",
     "sky": "#7CC4FF",
@@ -48,7 +49,6 @@ PALETTES = {
     "olive": "#A3A132",
     "moss": "#7FA83F",
     "steel": "#5E8DBA",
-    "amethyst": "#9563DD",
     "lilac": "#C9B3F5",
     "pistachio": "#B8E6A0",
     "peach": "#F7B99A",
@@ -68,16 +68,16 @@ FAMILIES = {
     "vivid": ("red", "vermilion", "orange", "amber", "yellow", "lime", "grass", "neon_green", "turquoise", "aqua",
               "sky", "electric_blue", "violet_light", "neon_violet", "fuchsia", "hot_pink"),
     "deep": ("brick", "copper", "ochre", "olive", "moss", "forest", "green", "teal", "petrol", "steel", "royal_blue",
-             "indigo", "amethyst", "plum", "raspberry", "bordeaux"),
+             "indigo", "violet", "plum", "raspberry", "bordeaux"),
     "soft": ("salmon", "peach", "sand", "butter", "celery", "pistachio", "sage", "spearmint", "seafoam", "ice",
              "powder_blue", "periwinkle", "lilac", "orchid", "mauve", "rose"),
 }
 # 1.4.4 (C226) : couleurs montrées directement dans Paramètres (« Toutes… » ouvre la grille des familles)
-FEATURED = ("violet_light", "electric_blue", "turquoise", "neon_green", "amber", "red", "hot_pink")
+FEATURED = ("violet", "electric_blue", "turquoise", "neon_green", "amber", "red", "hot_pink")
 # 1.4.4 (C226) : thèmes prêts à choisir ; 1.4.4 (C238) : (teinte du fond, luminosité, couleur). Les 6 premiers sont
 # proposés à l'accueil.
 THEMES = {
-    "club": ("default", "dark", "violet_light"),
+    "club": ("default", "dark", "violet"),
     "night": ("navy", "dark", "sky"),
     "forest": ("fir", "dark", "sage"),
     "coffee": ("brown", "dark", "amber"),
@@ -94,6 +94,6 @@ THEMES = {
 }
 MIN_CONTRAST = 3.0            # accent lisible sur le fond des cartes (vérifié par les tests, C144)
 # couleurs retirées -> la plus proche gardée (réglages des versions précédentes)
-RETIRED = {"lavender": "violet_light", "cyan": "turquoise", "mint": "turquoise", "coral": "red",
+RETIRED = {"amethyst": "violet", "lavender": "violet_light", "cyan": "turquoise", "mint": "turquoise", "coral": "red",
            "magenta": "hot_pink", "pastel_pink": "hot_pink", "pastel_peach": "orange", "pastel_blue": "sky"}
 

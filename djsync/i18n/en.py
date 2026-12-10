@@ -2365,6 +2365,7 @@ STRINGS = {
     "theme.olive": "Olive",
     "theme.moss": "Moss",
     "theme.steel": "Steel blue",
+    "theme.violet": "Violet",  # 1.5.0 (C267)
     "theme.amethyst": "Amethyst",
     "theme.lilac": "Lilac",
     "theme.pistachio": "Pistachio",
@@ -2627,5 +2628,52 @@ STRINGS = {
     "info.unsaved_msg": "The info of “{title}” was changed but not saved.",
     "info.unsaved_stay": "Stay",
     "info.unsaved_discard": "Discard",
+    # 1.5.0 (C275, C276, C278, C279, C282)
+    "nav.switch_to": "Switch to {name}",
+    "nav.switch_tip": "Make “{name}” the active library (one click, from any page)",
+    "home.live_card_sub": "A request during a set: found, downloaded and analysed, ready in Rekordbox (open) in under a minute",
+    "lib.selection_count_one": "{n} track selected",
+    "lib.selection_count_many": "{n} tracks selected",
+    "lib.playlists_fold": "Hide playlists",
+    "lib.playlists_unfold": "Show playlists",
+    "lib.selection_clear": "Click to clear the selection",
     "import.spotify_links_streaming": "Reading Spotify links: {read}/{total} tracks read · matching {done}/{read}…",  # 1.4.5 (C286)
+    "settings.style": "Style",  # 1.5.0
+    "settings.style_tip": "reCOREdbox: neutral greys and a dense table, close to what DJs already know. Vibe: the previous look (near-black background, rounded corners). Colour and background stay yours in both.",  # 1.5.0
+    "style.recoredbox": "reCOREdbox",  # 1.5.0
+    "style.vibe": "Vibe",  # 1.5.0
+    "style.recoredbox_tip": "Neutral greys, dense table, full selection",  # 1.5.0
+    "style.vibe_tip": "Near-black background, rounded corners (previous look)",  # 1.5.0
+    "welcome.progress": "Step {i} of {n} · {left} to go",  # 1.5.0
+    "welcome.back": "Back",  # 1.5.0
+    "welcome.skip_page": "Skip this page",  # 1.5.0
+    "welcome.skip_page_tip": "Keeps this page's default and moves on",  # 1.5.0
+    "welcome.skip_all": "Skip all",  # 1.5.0
+    "welcome.skip_all_tip": "Defaults for every remaining page, no guided tour: straight to Home. Everything stays in Settings.",  # 1.5.0
+    "welcome.path_title": "How do you want to set up DJSync?",  # 1.5.0
+    "welcome.path_sub": "You can change everything later in Settings.",  # 1.5.0
+    "welcome.path_quick": "Quick",  # 1.5.0
+    "welcome.path_quick_sub": "Style and colour, then you're ready",  # 1.5.0
+    "welcome.path_custom": "Customise",  # 1.5.0
+    "welcome.path_custom_sub": "One page per setting: look, size, download quality, waveforms, help, light mode",  # 1.5.0
+    "welcome.style_title": "Pick a style",  # 1.5.0
+    "welcome.style_sub": "The whole app changes at once.",  # 1.5.0
+    "welcome.style_more": "Settings ▸ Accessibility ▸ Colours to switch back any time.",  # 1.5.0
+    "welcome.color_title": "Pick your colour",  # 1.5.0
+    "welcome.color_sub": "Buttons, selection and playhead follow it.",  # 1.5.0
+    "welcome.color_all": "All colours",  # 1.5.0
+    "welcome.background_title": "Background and brightness",  # 1.5.0
+    "welcome.background_sub": "A ready-made theme, or a background tint and a brightness (dark, pure black OLED, light).",  # 1.5.0
+    "welcome.size_title": "Text and button size",  # 1.5.0
+    "welcome.size_sub": "Also with Ctrl/Cmd + and − at any time.",  # 1.5.0
+    "welcome.size_sample": "Track title · Artist · 126.00 BPM · 8A",  # 1.5.0
+    "welcome.wave_title": "Waveform type",  # 1.5.0
+    "welcome.shortcut_title": "Shortcut",  # 1.5.0
+    "welcome.help_title": "Help on screen",  # 1.5.0
+    "welcome.help_sub": "Tooltips explain each button when you hover it.",  # 1.5.0
+    "welcome.help_more": "The ⓘ marks always stay available. More in Settings ▸ Accessibility.",  # 1.5.0
+    "welcome.light_title": "Light mode",  # 1.5.0
+    "welcome.ready_title": "You're ready",  # 1.5.0
+    "welcome.ready_sub": "Plug in your USB drive or open your computer's library, then search for your first tracks.",  # 1.5.0
+    "welcome.again": "Settings ▸ Accessibility ▸ \"Show the welcome again\" restarts these pages.",  # 1.5.0
 }

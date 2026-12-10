@@ -34,7 +34,7 @@ def settings_dir() -> Path:
 ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 80, 200, 10    # pourcentage d'affichage (option « Zoom de l'interface »)
 ZOOM_DEFAULT = 100
 DEFAULT_LANGUAGE = "en"
-DEFAULT_THEME = "violet_light"
+DEFAULT_THEME = "violet"            # 1.5.0 (C267) : comme ui/palettes.DEFAULT_THEME
 LANGUAGE_CODES = ("en", "fr")
 
 
@@ -192,6 +192,10 @@ class Settings:
     show_tooltips: bool = True         # C219 : infobulles au survol (les ⓘ restent toujours disponibles)
     track_info_open: bool = False      # C138 : volet « Infos » d'un son ouvert dans la Bibliothèque
     track_info_width: int = 0          # C138 : largeur choisie du volet (0 : par défaut)
+    # ---- 1.5.0
+    playlists_width: int = 0           # C278 : largeur choisie du panneau des playlists (0 : par défaut)
+    playlists_folded: bool = False     # C278 : panneau des playlists replié
+    ui_style: str = "recoredbox"       # C267 : recoredbox (gris neutres, dense) | vibe (style d'avant)
 
     @classmethod
     def path(cls) -> Path:
@@ -244,6 +248,8 @@ class Settings:
             self.background, self.brightness = "default", "light"
         if self.brightness not in ("dark", "oled", "light"):
             self.brightness = "dark"
+        if self.ui_style not in ("recoredbox", "vibe"):                                             # 1.5.0 (C267)
+            self.ui_style = "recoredbox"
         self.show_tooltips = bool(self.show_tooltips)                                              # 1.4.4 (C219)
         self.language = self.language if self.language in LANGUAGE_CODES else DEFAULT_LANGUAGE
         self.pdb_sync = self.pdb_sync if self.pdb_sync in ("auto", "off") else "auto"

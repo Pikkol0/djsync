@@ -155,6 +155,7 @@ def test_c187_welcome_more_choices_opens_download_settings(demo, monkeypatch):  
     w = WelcomeDialog(demo, demo.ctrl)
     w._choose(s.language)
     w._to_quality()
+    assert w.current_key() == "quality"                                 # 1.5.0 (C272) : une page à soi
     assert len(w.yt_buttons) == 6 and w.yt_buttons["m4a"].isChecked()
     assert w.more_box.isHidden() and not w.more_toggle.isChecked()       # les 2 recommandées en tête
     w.more_toggle.click()

@@ -124,6 +124,12 @@ class TaskCard(QFrame):
         title = t(task.stopping_title) if task.state == STOPPING else t(task.title)
         self.title.setText("" if compact else title.upper())
         self.label.setText("" if compact else card_text(task))
+        counts = _counts(task)
+        if counts != getattr(self, "_last_counts", counts) and not compact:   # 1.5.0 (C269) : compteur changé
+            from . import motion
+
+            motion.flash_text(self.line if line else self.label, theme.ACCENT, theme.DIM)
+        self._last_counts = counts
         if line:
             self.line.setText(line_text(task, title))
         role = "err" if failed else "dim"

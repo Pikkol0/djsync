@@ -29,7 +29,7 @@ TODO_TILES = (("missing", "warn"), ("dup", "duplicates"), ("quality", "wave"), (
 class _ActionTile(QPushButton):
     """1.4.2 (A2-17) : tuile d'action de l'Accueil : icône, titre en gras, sous-titre en gris normal."""
 
-    def __init__(self, icon: str, title: str, sub: str) -> None:
+    def __init__(self, icon: str, title: str, sub: str, icon_size: int = 24) -> None:
         super().__init__()
         from PySide6.QtWidgets import QSizePolicy
 
@@ -37,7 +37,7 @@ class _ActionTile(QPushButton):
         self.setCursor(Qt.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)      # même hauteur pour les 4
         lay = hbox(self, margins=theme.px(12), spacing=theme.px(10))
-        lay.addWidget(icon_label(icon, 24, theme.ACCENT), 0, Qt.AlignVCenter)
+        lay.addWidget(icon_label(icon, icon_size, theme.ACCENT), 0, Qt.AlignVCenter)
         text = vbox(spacing=theme.px(1))
         self.title_lbl = label(title)
         self.title_lbl.setStyleSheet("font-weight: 600; background: transparent;")
@@ -117,23 +117,17 @@ class HomeView(View):
         self.cards_lay = vbox(self.cards, spacing=theme.px(8))
         self.root.addWidget(self.cards)
 
-        # 1.4.2 (C178, maquette A) : les cartes des bibliothèques en haut, les 4 actions principales dessous
+        # 1.5.0 (C275) : « Que voulez-vous faire ? » retiré (chaque action a déjà sa place : recherche, cartes,
+        # « À régler », Bibliothèque) ; le Mode live prend sa place, en grand, à la couleur d'accent (pas en rouge)
         self.root.addSpacing(theme.px(8))
-        self.actions_title = label(t("home.actions"), "h2")
-        self.root.addWidget(self.actions_title)
-        self.actions_row = ColumnsBox(spacing=10)          # 1.4.2 (A2-17) : 2 colonnes si la place manque
-        self.actions: dict = {}
-        for key, icon, cmd in (("download", "download", self.act_download), ("analyse", "wave", self._analysis),
-                               ("prepare", "usb", self.act_prepare), ("uniformize", "tag", self._uniformize),
-                               ("transfer", "copy", self.act_transfer),                   # 1.4.3 (C203)
-                               ("live", "play", self.act_live)):                          # 1.4.4 (C15)
-            # 1.4.2 (A2-17) : titre en gras, sous-titre en gris normal (même graisse partout avant)
-            b = _ActionTile(icon, t(f"home.act_{key}"), t(f"home.act_{key}_sub"))
-            b.clicked.connect(lambda _c=False, f=cmd: f())
-            b.setToolTip(t(f"home.act_{key}_tip"))
-            self.actions_row.add(b)
-            self.actions[key] = b
-        self.root.addWidget(self.actions_row)
+        self.live_card = _ActionTile("play", t("home.act_live"), t("home.live_card_sub"), icon_size=32)
+        self.live_card.setProperty("kind", "live_tile")
+        self.live_card.setObjectName("home_live")
+        self.live_card.title_lbl.setProperty("role", "h2")
+        self.live_card.setToolTip(t("home.act_live_tip"))
+        self.live_card.clicked.connect(lambda _c=False: self.act_live())
+        self.root.addWidget(self.live_card)
+        self.actions: dict = {"live": self.live_card}
 
         # 1.4.2 (C182, A06) : les tuiles Outils (doublons du volet) laissent la place aux compteurs du Diagnostic
         self.root.addSpacing(theme.px(8))
@@ -445,12 +439,9 @@ class HomeView(View):
         else:
             actions.addWidget(button(t("action.connect"), lambda d=s.drive: self.ctrl.connect(d), kind="primary",
                                      icon=icon))
-        # 1.4.3-rc.2 (C217) : plus de bouton « Transférer et synchroniser » sur les cartes (la tuile reste ;
-        # aussi dans la Bibliothèque : menu ☰ et clic droit sur une playlist)
-        if s.connected:                 # 1.4.4 (C231) : bibliothèque pas ouverte -> seulement « Connecter »
-            diag = button(t("diag.button"), lambda d=s.drive, c=s.connected: self.diagnose(d, c), icon="diagnostic")
-            diag.setToolTip(t("diag.button_tip"))
-            actions.addWidget(diag)
+        # 1.4.3-rc.2 (C217) : plus de bouton « Transférer et synchroniser » sur les cartes (aussi dans la
+        # Bibliothèque : menu ☰ et clic droit sur une playlist). 1.5.0 (C275) : plus de bouton « Diagnostic »
+        # (doublon de l'entrée du volet et de « À régler »)
         mid.addLayout(actions)
         lay.addLayout(mid, 1)
 

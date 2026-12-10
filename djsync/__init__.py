@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Pikkol0 - DJSync, GPL-3.0 (see LICENSE and NOTICE.md: the DJSync name is not covered by the GPL)
 """DJSync - Gestionnaire de bibliothèque musicale pour clés USB Rekordbox."""
 
-__version__ = "1.4.5"
+__version__ = "1.5.0"
 
 try:                       # écrit par le workflow de build : version exacte publiée (ex. « 1.2.0-rc.4 »)
     from ._build_version import VERSION as BUILD_VERSION

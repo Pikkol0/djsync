@@ -136,11 +136,11 @@ def _qcolor(hexa: str) -> QColor:
 
 def _cell_colors() -> Tuple[QColor, QColor, QColor]:
     """(survol, sélection, ligne alternée) du thème courant."""
-    key = (theme.SURFACE, theme.TEXT, theme.ACCENT_DIM, theme.BG)
+    key = (theme.SURFACE, theme.TEXT, theme.SELECT, theme.BG)
     c = _CELL_COLORS.get(key)
     if c is None:
         _CELL_COLORS.clear()
-        c = _CELL_COLORS[key] = (QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.045)), QColor(theme.ACCENT_DIM),
+        c = _CELL_COLORS[key] = (QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.045)), QColor(theme.SELECT),
                                  QColor(theme.mix(theme.SURFACE, theme.BG, 0.35)))
     return c
 
@@ -1424,8 +1424,43 @@ class TrackTable(QTableView):
                               for row in list(rows.values())[:400] for k, v in (row.values or {}).items())
         return self._shine
 
+    def flash(self, iids: Sequence[str]) -> bool:
+        """1.5.0 (C269) : bref flash (400 ms) des lignes qui viennent de changer ; rien sans animation permise."""
+        from . import motion
+
+        fl = self.__dict__.get("_flashes")
+        if fl is None:
+            fl = self._flashes = motion.Flashes(self.viewport().update)
+        return fl.start([i for i in iids if i in self._rows])
+
+    def flash_level(self, iid: str) -> float:
+        fl = self.__dict__.get("_flashes")
+        return fl.level(iid) if fl is not None else 0.0
+
+    def _paint_flashes(self) -> None:
+        fl = self.__dict__.get("_flashes")
+        if fl is None or not fl.active():
+            return
+        p = None
+        width = self.viewport().width()
+        for r in range(self.rowAt(0) if self.rowAt(0) >= 0 else 0, len(self._shown)):
+            rect = self.visualRect(self._model.index(r, 0))
+            if rect.top() > self.viewport().height():
+                break
+            k = fl.level(self._shown[r])
+            if k <= 0:
+                continue
+            if p is None:
+                p = QPainter(self.viewport())
+            c = QColor(theme.ACCENT)
+            c.setAlphaF(0.32 * k)
+            p.fillRect(0, rect.top(), width, rect.height(), c)
+        if p is not None:
+            p.end()
+
     def paintEvent(self, e: Any) -> None:        # noqa: N802
         super().paintEvent(e)
+        self._paint_flashes()                                  # 1.5.0 (C269)
         if self._drop_at is None or self._drop_at[0] is None:
             return
         target, after = self._drop_at

@@ -64,7 +64,7 @@ def test_model_labels_follow_the_language():
 # --------------------------------------------------------------- settings
 def test_settings_defaults_are_v11():
     s = Settings()
-    assert (s.language, s.theme, s.zoom) == ("en", "violet_light", 100)
+    assert (s.language, s.theme, s.zoom) == ("en", "violet", 100)                  # 1.5.0 (C267)
 
 
 def test_settings_load_validates_and_roundtrips(tmp_path):
@@ -95,7 +95,7 @@ def test_palettes():
     pytest.importorskip("PySide6")
     from djsync.ui import theme
 
-    assert len(theme.PALETTES) == 48 and theme.DEFAULT_THEME == "violet_light"     # 1.4.0 (C50), 1.4.4 (C226)
+    assert len(theme.PALETTES) == 48 and theme.DEFAULT_THEME == "violet"     # 1.4.0 (C50), 1.4.4 (C226), 1.5.0 (C267)
     from djsync.ui.palettes import FAMILIES, MIN_CONTRAST, SURFACE
 
     assert sorted(n for names in FAMILIES.values() for n in names) == sorted(theme.PALETTES)
@@ -107,7 +107,7 @@ def test_palettes():
         assert theme.contrast(colors["ACCENT"], colors["ON_ACCENT"]) >= 4.4, name
     assert theme.apply_palette("turquoise") == "turquoise" and theme.ACCENT == "#2EE6C5"
     assert theme.apply_palette("cyan") == "turquoise"                 # couleur retirée : la plus proche
-    assert theme.apply_palette("inconnu") == "violet_light" and theme.ACCENT == "#B79CFF"
+    assert theme.apply_palette("inconnu") == "violet" and theme.ACCENT == "#7C5CE0"
     assert theme.ACCENT in theme.stylesheet()
 
 
