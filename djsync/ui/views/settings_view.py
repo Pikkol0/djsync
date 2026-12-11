@@ -432,7 +432,8 @@ class SettingsView(View):
         # B151 : couleur d'accent : pastilles principales, « Toutes les couleurs » (toute la liste), « Autre… »
         self.accent_picker = accent_picker(theme.CURRENT_THEME, self._theme_changed, self)
         self._featured = self.accent_picker.buttons
-        self._swatches = self.accent_picker.buttons
+        self._swatches = {**self.accent_picker.drawer_buttons, **self.accent_picker.buttons}     # toute la liste
+        self._family_cols = self.accent_picker.family_boxes
         self._row(card, t("settings.theme"), self.accent_picker, info=t("settings.theme_help"), grow=True)
         self.theme_name = self.accent_picker.name_lbl
         # B151 : fond : le même sélecteur

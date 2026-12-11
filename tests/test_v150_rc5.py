@@ -161,9 +161,12 @@ def test_c314_fade_painted_at_the_top_of_every_page(quiet):  # noqa: F811
         quiet.show_view(key)
         pump(quiet, 0.3, lambda: False)
         img = quiet.stack.grab().toImage()
-        top = QColor(img.pixel(img.width() - 30, 6))
-        low = QColor(img.pixel(img.width() - 30, img.height() // 2 + 40))
-        assert top.blue() > low.blue() or top.red() > low.red(), key            # violet en haut, noir plus bas
+
+        def blue(y):                                            # moyenne sur la ligne (boutons et textes compris)
+            xs = range(10, img.width() - 10, 15)
+            return sum(QColor(img.pixel(x, y)).blue() for x in xs) / len(xs)
+
+        assert blue(3) > blue(img.height() - 140) + 8, key                   # violet en haut, noir plus bas
     _use(quiet, "recoredbox")
     assert quiet.__dict__.get("_sticky") is None or not theme.is_ios()
 

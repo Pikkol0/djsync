@@ -461,7 +461,7 @@ class AudioPlayer:
 
             pcm = np.frombuffer(data, dtype="<i2").astype(np.float32) * level
             data = np.clip(pcm, -32768, 32767).astype("<i2").tobytes()
-        if self.meter:                                  # 1.5.0-rc.5 (C322) : niveau du paquet envoyé (vu-mètre)
+        if getattr(self, "meter", False):               # 1.5.0-rc.5 (C322) : niveau du paquet envoyé (vu-mètre)
             self._levels = peak_levels(data) + (now,)
         return data + silence[len(data):]
 

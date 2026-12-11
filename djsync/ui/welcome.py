@@ -308,7 +308,7 @@ class WelcomeDialog(QFrame):
         hl.setContentsMargins(side, theme.px(12), side, theme.px(12))
         col = QWidget()
         # 1.5.0-rc.2 : pages sans défilement ; 1.5.0-rc.4 (B146) : un peu plus serré en Liquid (police de Windows 11)
-        self.body = vbox(col, spacing=theme.px(8 if theme.is_ios() else 10))
+        self.body = vbox(col, spacing=theme.px(6 if theme.is_ios() else 8))
         hl.addWidget(col, 1)
         scroll.setWidget(holder)
         self.outer.addWidget(scroll, 1)
@@ -344,7 +344,7 @@ class WelcomeDialog(QFrame):
         self.next_btn.setDefault(True)
         foot.addWidget(self.next_btn)
         for b in (self.back_btn, self.skip_page_btn, self.skip_btn, self.next_btn):     # 1.5.0-rc.5 (C317)
-            b.setMinimumHeight(theme.px(38))
+            b.setMinimumHeight(theme.px(34))
         self.outer.addWidget(foot_w)
         back_to = getattr(self, "_scroll_to", 0)             # 1.5.0-rc.2 (C290) : la page longue reste où elle était
         if back_to:
@@ -358,12 +358,16 @@ class WelcomeDialog(QFrame):
 
     def _title(self, key: str, sub: str = "") -> None:
         title = label(t(key), "title", wrap=True)
-        # 1.5.0-rc.4 (B146) : pas de très grand titre d'iPad ici ; 1.5.0-rc.5 (C317) : un peu plus grand partout
-        title.setStyleSheet(f"font-size: {theme.font_pt(11):.1f}pt; font-weight: 800;")
+        # 1.5.0-rc.4 (B146) : pas de très grand titre d'iPad ici ; 1.5.0-rc.5 (C317) : plus grand sur les pages
+        # Style et Couleurs (les autres gardent leur taille : elles tiennent sans défiler en 1280 × 690)
+        big = self._key in ("appearance", "colors")
+        if big or theme.is_ios():
+            title.setStyleSheet(f"font-size: {theme.font_pt(11 if big else 9):.1f}pt; font-weight: {800 if big else 700};")
         self.body.addWidget(title)
         if sub:
             lead = label(t(sub), "dim", wrap=True)
-            lead.setStyleSheet(f"font-size: {theme.font_pt(1.5):.1f}pt;")
+            if big:
+                lead.setStyleSheet(f"font-size: {theme.font_pt(1.5):.1f}pt;")
             self.body.addWidget(lead)
 
     def _choice(self, text: str, on: bool, fn: Callable[[], None], height: int = 0) -> Any:
