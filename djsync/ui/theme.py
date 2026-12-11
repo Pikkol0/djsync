@@ -787,7 +787,7 @@ QFrame[role="bar"] {{ background: transparent; border: 0; }}
 QFrame[role="bar"] QWidget {{ background: transparent; }}
 
 QPushButton {{ background: transparent; border: 1px solid {c["outline"]}; border-radius: {pill}px;
-              padding: {p(6)}px {p(16)}px; min-height: {p(18)}px; font-weight: 700; color: {TEXT}; }}
+              padding: {p(5)}px {p(16)}px; min-height: {p(18)}px; font-weight: 700; color: {TEXT}; }}
 QPushButton:hover {{ border-color: {TEXT}; background: transparent; }}
 QPushButton:pressed {{ background: {c["chip"]}; }}
 QPushButton:disabled {{ background: transparent; color: {FAINT}; border-color: {c["chip_hover"]}; }}
@@ -801,7 +801,7 @@ QPushButton[kind="tab"] {{ background: {c["chip"]}; border: 0; border-radius: {p
               color: {TEXT}; font-weight: 600; }}
 QPushButton[kind="tab"]:hover {{ background: {c["chip_hover"]}; }}
 QPushButton[kind="tab"]:checked {{ background: {TEXT}; color: {BG}; font-weight: 700; border: 0; }}
-QPushButton[kind="tile"] {{ background: {c["card"]}; border: 0; border-radius: {p(10)}px; padding: {p(12)}px {p(14)}px;
+QPushButton[kind="tile"] {{ background: {c["card"]}; border: 0; border-radius: {p(10)}px; padding: {p(9)}px {p(14)}px;
               font-weight: 700; }}
 QPushButton[kind="tile"]:hover {{ background: {c["card_hover"]}; }}
 QPushButton[kind="tile"]:checked {{ background: {c["card_hover"]}; border: 2px solid {ACCENT}; }}
