@@ -18,7 +18,7 @@ def test_reset_to_defaults_keeps_state_and_optionally_choices(tmp_path):
     s = Settings()
     s.language, s.contents_dir, s.geometry = "fr", "Musique", "10,10,800,600"
     s.welcome_done = True
-    default = Settings()
+    default = Settings.fresh()                       # 1.5.0-rc.4 (C306) : valeurs d'une installation neuve (Liquid)
     changed = [f for f in ("theme", "accent", "volume") if hasattr(s, f)]
     for f in changed:
         v = getattr(s, f)
@@ -41,10 +41,12 @@ def test_first_run_only_without_a_settings_file(tmp_path):
 
     fresh = Settings.load(tmp_path / "none.json")
     assert fresh.first_run is True and fresh.welcome_done is False
+    assert (fresh.ui_style, fresh.background, fresh.theme) == ("ios", "ios", "apple_blue")    # 1.5.0-rc.4 (C306)
     old = tmp_path / "old.json"
     old.write_text(json.dumps({"language": "fr"}), encoding="utf-8")   # mise à jour d'une version d'avant
     upd = Settings.load(old)
     assert upd.first_run is False and upd.welcome_done is True
+    assert upd.ui_style == "recoredbox"                               # C306 : installation neuve seulement
 
 
 def test_welcome_two_steps_and_done(demo, monkeypatch):  # noqa: F811

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import sys
+import weakref
 from typing import Any, Optional
 
 log = logging.getLogger(__name__)
@@ -74,34 +75,165 @@ def blurred(pixmap: Any, step: int = BLUR_STEP) -> Any:
     return small.scaled(w, h, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
 
 
+BACKDROP_SCALE = 0.5                        # 1.5.0-rc.4 (C305) : image de la page rendue à mi-taille, puis floutée
+
+
+class _Shared:
+    """1.5.0-rc.4 (C305, B148) : une seule image floutée par page (source : la pile des pages de la fenêtre), partagée
+    par tous les cadres en verre (lecteur, haut de page) ; refaite seulement quand le contenu a été redessiné
+    (`dirty`, marqué par le filtre de l'application en Liquid), au plus ≈ 8 fois par seconde ; une fois, puis figée,
+    en mode léger (jusqu'au prochain changement de page ou de taille)."""
+
+    def __init__(self, source: Any) -> None:
+        from PySide6.QtCore import QTimer
+
+        self.source = source
+        self.frames: "weakref.WeakSet[Any]" = weakref.WeakSet()
+        self.pixmap: Any = None
+        self.dirty = True
+        self.stale = True                     # page ou taille changée : à refaire même en mode léger
+        self.rendering = False
+        self.renders = 0
+        self._timer = QTimer(source)
+        self._timer.setInterval(REFRESH_MS)
+        self._timer.timeout.connect(self.refresh)
+        self._timer.start()
+        _SHARED.add(self)
+        try:
+            source.currentChanged.connect(lambda *_a: self.invalidate())
+        except (AttributeError, RuntimeError):
+            pass
+
+    def invalidate(self) -> None:
+        self.dirty = self.stale = True
+
+    def watch_scrolls(self) -> None:
+        """Un défilement déplace le contenu sans le redessiner (copie de pixels) : les barres de défilement de la page
+        affichée marquent l'image comme à refaire."""
+        from PySide6.QtWidgets import QScrollBar
+
+        try:
+            page = self.source.currentWidget() if hasattr(self.source, "currentWidget") else self.source
+            for sb in (page.findChildren(QScrollBar) if page is not None else ()):
+                if not sb.property("glassWatched"):
+                    sb.setProperty("glassWatched", True)
+                    sb.valueChanged.connect(lambda *_a: self.mark())
+        except RuntimeError:
+            pass
+
+    def mark(self) -> None:
+        if not self.rendering:
+            self.dirty = True
+
+    def refresh(self, force: bool = False) -> None:
+        from PySide6.QtCore import QPoint
+        from PySide6.QtGui import QColor, QPainter, QPixmap, QRegion
+        from PySide6.QtWidgets import QWidget
+
+        from . import motion
+
+        from shiboken6 import isValid
+
+        src = self.source
+        if not isValid(src):
+            self._timer.stop()
+            return
+        try:
+            frames = [f for f in list(self.frames) if isValid(f) and f.isVisible()]
+            if not frames or src.window().isMinimized():
+                return
+            if not force and not self.dirty and not self.stale and self.pixmap is not None:
+                return
+            if not force and motion.light() and not self.stale and self.pixmap is not None:
+                return                                        # mode léger : une copie, figée
+            if self.stale:
+                self.watch_scrolls()
+            w, h = max(1, int(src.width() * BACKDROP_SCALE)), max(1, int(src.height() * BACKDROP_SCALE))
+            pm = QPixmap(w, h)
+            pm.fill(QColor(0, 0, 0, 0))
+            p = QPainter(pm)
+            p.scale(BACKDROP_SCALE, BACKDROP_SCALE)
+            self.rendering = True
+            try:
+                src.render(p, QPoint(0, 0), QRegion(src.rect()), QWidget.RenderFlag.DrawChildren
+                           | QWidget.RenderFlag.DrawWindowBackground)
+            finally:
+                self.rendering = False
+                p.end()
+            self.pixmap = blurred(pm, max(2, int(BLUR_STEP * BACKDROP_SCALE)))
+            self.dirty = self.stale = False
+            self.renders += 1
+            for f in frames:
+                f.update()
+        except RuntimeError:                                  # interface en cours de reconstruction
+            self.rendering = False
+
+
+_SHARED: "weakref.WeakSet[_Shared]" = weakref.WeakSet()
+
+
+def shared_backdrop(source: Any) -> _Shared:
+    """L'image floutée partagée d'une pile de pages (créée au premier cadre en verre)."""
+    sh = getattr(source, "_djsync_backdrop", None)
+    if sh is None:
+        sh = _Shared(source)
+        source._djsync_backdrop = sh
+    return sh
+
+
+def mark_painted(obj: Any, event: Any = None) -> None:
+    """Un widget vient d'être redessiné : les images floutées des pages qui le contiennent sont à refaire. Un dessin
+    limité à la place d'un cadre en verre (le cadre se redessine, Qt repeint ce qu'il y a dessous) ne compte pas :
+    sinon l'image se referait sans fin."""
+    for sh in list(_SHARED):
+        try:
+            src = sh.source
+            if sh.rendering or sh.dirty or not (obj is src or src.isAncestorOf(obj)):
+                continue
+            if event is not None:
+                from PySide6.QtCore import QRect
+
+                win = obj.window()
+                boxes = [QRect(f.mapTo(win, f.rect().topLeft()), f.size()) for f in list(sh.frames) if f.isVisible()]
+                rects = [QRect(obj.mapTo(win, r.topLeft()), r.size()) for r in event.region()]
+                if rects and all(any(b.contains(r) for b in boxes) for r in rects):
+                    continue
+            sh.dirty = True
+        except RuntimeError:
+            pass
+
+
 def _make_glass_frame() -> Any:
-    from PySide6.QtCore import QPoint, QRectF, Qt, QTimer
-    from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap, QRegion
+    from PySide6.QtCore import QPoint, QRectF, Qt
+    from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
     from PySide6.QtWidgets import QFrame, QWidget
 
     class GlassFrame(QFrame):
-        """Cadre en verre : dessine, sous son contenu, une copie floutée de ce qui est derrière lui (`source`), puis
-        un voile translucide et un liseré clair en haut. Sans `source` (autres styles) : un QFrame ordinaire."""
+        """Cadre en verre : dessine, sous son contenu, la partie de l'image floutée de la page (partagée, `_Shared`)
+        située derrière lui, puis un voile translucide et un liseré clair. Sans `source` (autres styles) : un QFrame
+        ordinaire."""
 
         def __init__(self, parent: Any = None) -> None:
             super().__init__(parent)
             self.source: Optional[QWidget] = None
+            self.shared: Optional[_Shared] = None
             self.radius = 0
             self.tint_top = QColor(58, 58, 60, 150)
             self.tint_bottom = QColor(36, 36, 38, 175)
             self.rim = QColor(255, 255, 255, 60)
-            self._backdrop: Optional[QPixmap] = None
-            self._timer = QTimer(self)
-            self._timer.setInterval(REFRESH_MS)
-            self._timer.timeout.connect(self.refresh)
+
+        @property
+        def _backdrop(self) -> Any:
+            return self.shared.pixmap if self.shared is not None else None
 
         def set_source(self, source: Optional[QWidget], radius: int = 0) -> None:
             self.source, self.radius = source, radius
-            if source is None:
-                self._timer.stop()
-                self._backdrop = None
-            else:
-                self._timer.start()
+            if self.shared is not None:
+                self.shared.frames.discard(self)
+            self.shared = shared_backdrop(source) if source is not None else None
+            if self.shared is not None:
+                self.shared.frames.add(self)
+                self.shared.invalidate()
             self.update()
 
         def live(self) -> bool:
@@ -110,27 +242,10 @@ def _make_glass_frame() -> Any:
             return self.source is not None and not motion.light()
 
         def refresh(self) -> None:
-            """Copie floutée de la zone du contenu située sous le cadre (hors du dessin : pas de récursion)."""
-            src = self.source
-            if src is None or not self.isVisible():
-                return
-            win = self.window()
-            if win is None or win.isMinimized():
-                return
-            if self._backdrop is not None and not self.live():
-                return                                   # mode léger : une copie, figée
-            try:
-                top_left = self.mapTo(win, QPoint(0, 0))
-                origin = src.mapFrom(win, top_left)
-                region = QRegion(origin.x(), origin.y(), self.width(), self.height())
-                pm = QPixmap(self.size())
-                pm.fill(QColor(0, 0, 0, 0))
-                src.render(pm, QPoint(0, 0), region, QWidget.RenderFlag.DrawChildren
-                           | QWidget.RenderFlag.DrawWindowBackground)
-                self._backdrop = blurred(pm)
-                self.update()
-            except RuntimeError:                          # interface en cours de reconstruction
-                self._timer.stop()
+            """Image floutée refaite tout de suite (après un déplacement ou un changement de taille du cadre)."""
+            if self.shared is not None:
+                self.shared.invalidate()
+                self.shared.refresh(force=True)
 
         def paintEvent(self, e: Any) -> None:            # noqa: N802
             if self.source is None:
@@ -142,8 +257,17 @@ def _make_glass_frame() -> Any:
             path = QPainterPath()
             path.addRoundedRect(r, self.radius, self.radius)
             p.setClipPath(path)
-            if self._backdrop is not None:
-                p.drawPixmap(0, 0, self._backdrop)
+            pm = self._backdrop
+            if pm is not None:
+                try:
+                    win = self.window()
+                    at = self.source.mapFrom(win, self.mapTo(win, QPoint(0, 0)))
+                    k = pm.width() / max(1, self.source.width())
+                    p.setRenderHint(QPainter.SmoothPixmapTransform)
+                    p.drawPixmap(QRectF(self.rect()), pm, QRectF(at.x() * k, at.y() * k, self.width() * k,
+                                                                 self.height() * k))
+                except RuntimeError:
+                    pass
             g = QLinearGradient(0, 0, 0, self.height())
             g.setColorAt(0, self.tint_top)
             g.setColorAt(1, self.tint_bottom)
@@ -190,16 +314,22 @@ def _popup_backdrop(widget: Any) -> bool:
         return False
 
 
-def make_popup_filter(is_glass: Any) -> Any:
+def make_popup_filter(is_glass: Any, parent: Any = None) -> Any:
     """Filtre d'application : en style LiquiDJ, menus, listes déroulantes et bulles deviennent translucides
     (fond transparent, verre dessiné par la feuille de style) ; flou Acrylic sous Windows 11. Le fond transparent
     est posé avant la création de la fenêtre (évènement Polish, avant l'affichage)."""
     from PySide6.QtCore import QEvent, QObject, Qt
 
+    polish, show, paint = QEvent.Polish, QEvent.Show, QEvent.Paint
+
     class PopupGlass(QObject):
         def eventFilter(self, obj: Any, e: Any) -> bool:  # noqa: N802 (API Qt)
             kind = e.type()
-            if kind not in (QEvent.Polish, QEvent.Show):
+            if kind is paint:                         # 1.5.0-rc.4 (C305) : image floutée à refaire
+                if _SHARED and obj.isWidgetType():
+                    mark_painted(obj, e)
+                return False
+            if kind is not polish and kind is not show:
                 return False
             try:
                 if not obj.isWidgetType() or not obj.isWindow():
@@ -209,14 +339,14 @@ def make_popup_filter(is_glass: Any) -> Any:
                 return False
             if name not in POPUP_CLASSES or not is_glass():
                 return False
-            if kind == QEvent.Polish and not obj.property("djsyncGlass"):
+            if kind is polish and not obj.property("djsyncGlass"):
                 obj.setProperty("djsyncGlass", True)
                 if not obj.testAttribute(Qt.WA_WState_Created):
                     obj.setAttribute(Qt.WA_TranslucentBackground, True)
                     obj.setWindowFlag(Qt.NoDropShadowWindowHint, True)
-            elif kind == QEvent.Show and obj.property("djsyncGlass") and not obj.property("djsyncBackdrop"):
+            elif kind is show and obj.property("djsyncGlass") and not obj.property("djsyncBackdrop"):
                 obj.setProperty("djsyncBackdrop", True)
                 _popup_backdrop(obj)
             return False
 
-    return PopupGlass()
+    return PopupGlass(parent)          # 1.5.0-rc.4 : détruit avec la fenêtre (retiré de l'application avec elle)

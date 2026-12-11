@@ -1,10 +1,18 @@
 """Tests d'interface Qt sans écran : plateforme « offscreen » (aucun Xvfb nécessaire)."""
 import os
+import sys
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("DJSYNC_AUDIO_NULL", "1")       # sortie audio « null » (miniaudio)
 os.environ.setdefault("DJSYNC_ANALYSIS_WORKERS", "1")   # 1.4.3 (A1-6) : un seul calcul ; tests du pool à part
 os.environ.setdefault("DJSYNC_ERROR_REPORTS", "off")  # 1.2.3 : jamais de rapport d'erreur envoyé par les tests
+# 1.5.0-rc.4 (B146) : sous Windows, la plateforme « offscreen » de Qt ne voit aucune police du système (base de
+# polices vide : textes mesurés sans vraie police). Inter, fournie jusqu'à la 1.5.0-rc.2, y servait par hasard
+# de seule police. Les tests lisent les polices de Windows, comme l'app réelle (plateforme « windows »).
+if sys.platform == "win32" and os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+    fonts = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
+    if os.path.isdir(fonts):
+        os.environ.setdefault("QT_QPA_FONTDIR", fonts)
 
 import pytest  # noqa: E402
 

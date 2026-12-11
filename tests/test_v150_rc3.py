@@ -36,6 +36,27 @@ def _library(window):
     return lib
 
 
+def _select_first(window, lib):
+    """1.5.0-rc.4 : premier son sélectionné, actions de la sélection montrées. Sur la CI macOS (lente), un
+    rechargement de la liste juste après son premier affichage pouvait retirer la sélection : on resélectionne."""
+    for _ in range(3):
+        lib.table.select([lib.table.displayed_rows()[0].iid])
+        if pump(window, 2, lambda: lib.sel_btn.isVisible() and lib.add_btn.isVisible()):
+            return lib.table.displayed_rows()[0]
+    raise AssertionError("selection not shown")
+
+
+def _signature_selected(window, lib):
+    """Signature prise avec un son sélectionné (actions de la sélection montrées avant et après la mesure)."""
+    for _ in range(4):
+        _select_first(window, lib)
+        pump(window, 0.2, lambda: False)
+        sig = _signature(window)
+        if lib.sel_btn.isVisible() and lib.add_btn.isVisible():
+            return sig
+    raise AssertionError("selection lost")
+
+
 def _order(widgets, axis="x"):
     """Noms des commandes visibles, dans l'ordre où elles apparaissent (de gauche à droite, ou de haut en bas)."""
     shown = [(name, w) for name, w in widgets if w is not None and w.isVisible()]
@@ -64,9 +85,7 @@ def test_same_functions_in_every_style(quiet, style):
     quiet.resize(1280, 760)
     _use(quiet, "recoredbox")
     lib = _library(quiet)
-    lib.table.select([lib.table.displayed_rows()[0].iid])
-    pump(quiet, 0.2, lambda: False)
-    reference = _signature(quiet)
+    reference = _signature_selected(quiet, lib)
     _use(quiet, style)
     # volet : chaque entrée mène à sa page
     for key in ("home", "search", "library", "downloads", "settings"):
@@ -90,10 +109,7 @@ def test_same_functions_in_every_style(quiet, style):
     lib._goto("all")
     assert pump(quiet, 5, lambda: len(lib.table.displayed_rows()) == n)
     first = lib.table.displayed_rows()[0]
-    lib.table.select([first.iid])
-    pump(quiet, 0.2, lambda: False)
-    assert lib.add_btn.isVisible() and lib.sel_btn.isVisible()
-    assert _signature(quiet) == reference, style                   # mêmes commandes, au même endroit
+    assert _signature_selected(quiet, lib) == reference, style      # mêmes commandes, au même endroit
     lib._play(first.iid)
     assert pump(quiet, 5, lambda: "playing" in (lib.table.row(first.iid).tags or ()))
     quiet.ctrl.player.stop()
@@ -179,7 +195,7 @@ def test_c299_liquidj_floating_glass_player_and_lists(quiet):
     from djsync.ui import theme
     from djsync.ui.table import _cell_colors, _cell_extras
 
-    assert t("style.ios") == "LiquiDJ"
+    assert t("style.ios") == "Liquid"                                # 1.5.0-rc.4 (C307) : nom affiché
     _use(quiet, "ios")
     bar = quiet.player_bar
     assert pump(quiet, 3, lambda: bar.box.source is quiet.stack and bar.box._backdrop is not None)
@@ -192,7 +208,8 @@ def test_c299_liquidj_floating_glass_player_and_lists(quiet):
     assert space > g.height()
     home = quiet.views["home"]
     quiet.show_view("home")
-    assert home.layout().contentsMargins().bottom() >= space                         # rien de caché sous la capsule
+    # 1.5.0-rc.4 (C304) : l'Accueil défile sous la capsule (marge de fin de page) au lieu de lui laisser la place
+    assert pump(quiet, 2, lambda: home.scroll.widget().layout().contentsMargins().bottom() >= space)
     lib = _library(quiet)
     assert lib.table.bottom_inset == space
     sb = lib.table.verticalScrollBar()

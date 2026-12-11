@@ -185,6 +185,7 @@ def flash_text(widget: Any, accent: str, base: str) -> bool:
         anim.valueChanged.connect(step)
         anim.finished.connect(done)
         widget.setProperty("_flash_anim", anim)
+        step(QColor(accent))          # 1.5.0-rc.4 (B146) : couleur d'accent tout de suite, sans attendre la 1re image
         anim.start()
         return True
     except Exception:  # noqa: BLE001 - un flash raté ne gêne rien

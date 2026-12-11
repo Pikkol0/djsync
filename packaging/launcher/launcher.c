@@ -18,6 +18,14 @@
  * d'administrateur, dossier protégé), .djsync va dans %LOCALAPPDATA%\DJSync à la place ; l'application
  * reçoit alors DJSYNC_CONTENTS_DIR = ce dossier (son app\ et son data\). Sur une clé, rien ne change.
  *
+ * 1.5.0-rc.4 (C311) : un seul écran de démarrage, dès le clic, dans les couleurs choisies (lues dans
+ * <.djsync>\data\splash.txt, écrit par l'application ; sinon celles de Liquid) : logo, nom, version, barre
+ * d'avancement et étape (vérification, installation ou mise à jour, démarrage, puis chargement des modules et
+ * ouverture de la bibliothèque, envoyés par l'application). L'application reçoit DJSYNC_SPLASH_HWND (fenêtre de
+ * l'écran) et y poste WM_APP+1 (wParam : avancement 0-100 de l'application, lParam : étape) puis WM_APP+2 quand
+ * sa fenêtre est prête : l'écran se ferme. Il se ferme aussi si l'application s'arrête (ou au bout de 120 s).
+ * L'écran natif de PyInstaller (Tcl/Tk) n'existe plus.
+ *
  * Compilation (Linux, mingw-w64) : packaging/build_launcher.sh
  */
 #ifndef UNICODE
@@ -39,7 +47,7 @@
 #define TRAILER_SIZE (8 + 8 + 8 + 32)
 #define CONTENTS L".djsync"
 
-static HWND g_win, g_bar, g_text;
+static HWND g_win;
 
 /* ------------------------------------------------------------------ messages */
 static void fail(const wchar_t *what, DWORD code) {
@@ -53,17 +61,30 @@ static void fail(const wchar_t *what, DWORD code) {
     OutputDebugStringW(msg);                       /* visible dans un débogueur */
     fwprintf(stderr, L"%ls\n", msg);               /* CI / Wine : sortie d'erreur héritée */
     fflush(stderr);
+    if (g_win) ShowWindow(g_win, SW_HIDE);         /* le message passe devant l'écran de démarrage */
     MessageBoxW(NULL, msg, L"DJSync", MB_ICONERROR | MB_OK);
 }
 
-/* ------------------------------------------------------------ petite fenêtre */
-/* 1.3.0-rc.3 (C35) : une seule langue (celle de Windows), « installation » ou « mise à jour A -> B »,
- * tailles à l'échelle de l'affichage (125 %, 150 %…), police de Windows, fond uni, pourcentage. */
-static HWND g_pct;
-static HFONT g_font;
-static int g_total = 1, g_last_pct = -1;
+/* ---------------------------------------------------- écran de démarrage (C311) */
+/* Étapes (mêmes numéros dans djsync/ui/startup.py) */
+#define STEP_CHECK 1
+#define STEP_UPDATE 2
+#define STEP_START 3
+#define STEP_MODULES 4
+#define STEP_LIBRARY 5
+#define WM_DJ_PROGRESS (WM_APP + 1)
+#define WM_DJ_READY (WM_APP + 2)
 
-static int is_french(void) { return PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_FRENCH; }
+static HFONT g_font, g_font_bold, g_font_small;
+static int g_dpi = 96, g_pct = 0, g_step = STEP_CHECK, g_app_from = 10, g_done = 0, g_french = -1;
+static COLORREF g_bg = RGB(0, 0, 0), g_surface = RGB(0x1C, 0x1C, 0x1E), g_text_c = RGB(0xFF, 0xFF, 0xFF),
+                g_dim = RGB(0x98, 0x98, 0x9D), g_accent = RGB(0x0A, 0x84, 0xFF);   /* Liquid, sombre (C306) */
+static wchar_t g_version[40], g_update_text[256];
+
+static int is_french(void) {
+    if (g_french >= 0) return g_french;
+    return PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_FRENCH;
+}
 
 static UINT screen_dpi(void) {
     typedef UINT(WINAPI * GetDpiForSystemFn)(void);
@@ -75,17 +96,43 @@ static UINT screen_dpi(void) {
     return dpi ? dpi : 96;
 }
 
-static LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
-    if (m == WM_CLOSE) return 0;                  /* pas d'interruption pendant l'extraction */
-    if (m == WM_CTLCOLORSTATIC) {                 /* texte sur le fond de la fenêtre (plus de rectangle gris) */
-        SetBkColor((HDC)w, GetSysColor(COLOR_WINDOW));
-        SetTextColor((HDC)w, GetSysColor(COLOR_WINDOWTEXT));
-        return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
-    }
-    return DefWindowProcW(h, m, w, l);
+/* « #RRGGBB » -> COLORREF ; 0 si la valeur n'est pas une couleur */
+static int parse_color(const char *s, COLORREF *out) {
+    unsigned r, g, b;
+    if (!s || s[0] != '#' || strlen(s) < 7 || sscanf(s + 1, "%2x%2x%2x", &r, &g, &b) != 3) return 0;
+    *out = RGB(r, g, b);
+    return 1;
 }
 
-/* Texte affiché : `previous` = version déjà sur la clé ("" si aucune). Exposé pour les tests. */
+/* Couleurs et langue de l'écran : <base>\data\splash.txt (« clé=valeur » par ligne), écrit par l'application.
+   Exposé pour les tests. */
+void read_look(const wchar_t *base) {
+    wchar_t path[MAX_PATH * 2];
+    swprintf(path, MAX_PATH * 2, L"%ls\\data\\splash.txt", base);
+    HANDLE h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
+    if (h == INVALID_HANDLE_VALUE) return;
+    char buf[1024];
+    DWORD n = 0;
+    ReadFile(h, buf, sizeof(buf) - 1, &n, NULL);
+    CloseHandle(h);
+    buf[n] = 0;
+    char *save = NULL;
+    for (char *line = strtok_s(buf, "\r\n", &save); line; line = strtok_s(NULL, "\r\n", &save)) {
+        char *eq = strchr(line, '=');
+        if (!eq) continue;
+        *eq = 0;
+        const char *k = line, *v = eq + 1;
+        if (!strcmp(k, "bg")) parse_color(v, &g_bg);
+        else if (!strcmp(k, "surface")) parse_color(v, &g_surface);
+        else if (!strcmp(k, "text")) parse_color(v, &g_text_c);
+        else if (!strcmp(k, "dim")) parse_color(v, &g_dim);
+        else if (!strcmp(k, "accent")) parse_color(v, &g_accent);
+        else if (!strcmp(k, "lang")) g_french = !strcmp(v, "fr");
+    }
+}
+
+/* Texte d'installation ou de mise à jour : `previous` = version déjà sur la clé ("" si aucune). Exposé pour les
+   tests. */
 void window_text(const char *previous, const char *version, int french, wchar_t *title, size_t ntitle,
                  wchar_t *text, size_t ntext) {
     wchar_t v[40], old[70];
@@ -99,6 +146,125 @@ void window_text(const char *previous, const char *version, int french, wchar_t 
                                      : L"Setting up DJSync %ls on this drive…", v);
 }
 
+/* Texte d'une étape (exposé pour les tests) */
+const wchar_t *step_text(int step, int french) {
+    switch (step) {
+    case STEP_CHECK: return french ? L"Vérification…" : L"Checking…";
+    case STEP_UPDATE: return g_update_text[0] ? g_update_text : (french ? L"Mise à jour…" : L"Updating…");
+    case STEP_START: return french ? L"Démarrage…" : L"Starting…";
+    case STEP_MODULES: return french ? L"Chargement des modules…" : L"Loading modules…";
+    case STEP_LIBRARY: return french ? L"Ouverture de la bibliothèque…" : L"Opening the library…";
+    default: return L"";
+    }
+}
+
+static COLORREF mix(COLORREF a, COLORREF b, int k_percent) {
+    return RGB((GetRValue(a) * (100 - k_percent) + GetRValue(b) * k_percent) / 100,
+               (GetGValue(a) * (100 - k_percent) + GetGValue(b) * k_percent) / 100,
+               (GetBValue(a) * (100 - k_percent) + GetBValue(b) * k_percent) / 100);
+}
+
+#define S(x) MulDiv((x), g_dpi, 96)
+#define SPLASH_W 380
+#define SPLASH_H 230
+
+static void fill_round(HDC dc, RECT r, int radius, COLORREF c) {
+    HBRUSH b = CreateSolidBrush(c);
+    HPEN p = CreatePen(PS_SOLID, 1, c);
+    HGDIOBJ ob = SelectObject(dc, b), op = SelectObject(dc, p);
+    RoundRect(dc, r.left, r.top, r.right, r.bottom, radius, radius);
+    SelectObject(dc, ob);
+    SelectObject(dc, op);
+    DeleteObject(b);
+    DeleteObject(p);
+}
+
+static void paint(HWND h) {
+    PAINTSTRUCT ps;
+    HDC wdc = BeginPaint(h, &ps);
+    RECT rc;
+    GetClientRect(h, &rc);
+    int w = rc.right, hh = rc.bottom;
+    HDC dc = CreateCompatibleDC(wdc);                     /* dessin hors écran : pas de scintillement */
+    HBITMAP bmp = CreateCompatibleBitmap(wdc, w, hh);
+    HGDIOBJ old_bmp = SelectObject(dc, bmp);
+    HBRUSH bg = CreateSolidBrush(g_surface);
+    FillRect(dc, &rc, bg);
+    DeleteObject(bg);
+    SetBkMode(dc, TRANSPARENT);
+    /* logo (icône de l'exe), nom, version */
+    int logo = S(56);
+    HICON icon = (HICON)LoadImageW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(1), IMAGE_ICON, logo, logo, 0);
+    if (icon) {
+        DrawIconEx(dc, (w - logo) / 2, S(26), icon, logo, logo, 0, NULL, DI_NORMAL);
+        DestroyIcon(icon);
+    }
+    RECT r = {0, S(88), w, S(120)};
+    SelectObject(dc, g_font_bold);
+    SetTextColor(dc, g_text_c);
+    DrawTextW(dc, L"DJSync", -1, &r, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
+    r.top = S(120);
+    r.bottom = S(140);
+    SelectObject(dc, g_font_small);
+    SetTextColor(dc, g_accent);
+    wchar_t ver[48];
+    swprintf(ver, 48, L"v%ls", g_version);
+    DrawTextW(dc, ver, -1, &r, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
+    /* barre d'avancement : piste, puis la part faite dans la couleur choisie */
+    int bx = S(40), bw = w - 2 * S(40), by = S(160), bh = S(6);
+    RECT track = {bx, by, bx + bw, by + bh};
+    fill_round(dc, track, bh, mix(g_surface, g_text_c, 18));
+    int done = bw * (g_pct < 0 ? 0 : g_pct > 100 ? 100 : g_pct) / 100;
+    if (done > bh) {
+        RECT fill = {bx, by, bx + done, by + bh};
+        fill_round(dc, fill, bh, g_accent);
+    }
+    /* étape */
+    r.top = by + bh + S(10);
+    r.bottom = r.top + S(22);
+    r.left = S(16);
+    r.right = w - S(16);
+    SelectObject(dc, g_font);
+    SetTextColor(dc, g_dim);
+    DrawTextW(dc, step_text(g_step, is_french()), -1, &r, DT_CENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+    /* liseré */
+    HPEN pen = CreatePen(PS_SOLID, 1, mix(g_surface, g_text_c, 14));
+    HGDIOBJ op = SelectObject(dc, pen), ob = SelectObject(dc, GetStockObject(NULL_BRUSH));
+    Rectangle(dc, 0, 0, w, hh);
+    SelectObject(dc, op);
+    SelectObject(dc, ob);
+    DeleteObject(pen);
+    BitBlt(wdc, 0, 0, w, hh, dc, 0, 0, SRCCOPY);
+    SelectObject(dc, old_bmp);
+    DeleteObject(bmp);
+    DeleteDC(dc);
+    EndPaint(h, &ps);
+}
+
+static void splash_set(int pct, int step) {
+    if (pct > g_pct || step != g_step) {
+        if (pct > g_pct) g_pct = pct > 100 ? 100 : pct;
+        if (step) g_step = step;
+        if (g_win) InvalidateRect(g_win, NULL, FALSE);
+    }
+}
+
+static LRESULT CALLBACK wndproc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    switch (m) {
+    case WM_CLOSE: return 0;                      /* pas d'interruption pendant l'extraction */
+    case WM_ERASEBKGND: return 1;
+    case WM_PAINT: paint(h); return 0;
+    case WM_NCHITTEST: return HTCAPTION;          /* on peut déplacer l'écran */
+    case WM_DJ_PROGRESS: {                        /* avancement de l'application, ramené à la fin de la barre */
+        int app = (int)w < 0 ? 0 : (int)w > 100 ? 100 : (int)w;
+        splash_set(g_app_from + (100 - g_app_from) * app / 100, (int)l);
+        return 0;
+    }
+    case WM_DJ_READY: g_done = 1; return 0;
+    }
+    return DefWindowProcW(h, m, w, l);
+}
+
 static void pump(void) {
     MSG msg;
     while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE)) {
@@ -107,72 +273,58 @@ static void pump(void) {
     }
 }
 
-static void show_window(int total, const char *previous, const char *version) {
-    INITCOMMONCONTROLSEX icc = {sizeof(icc), ICC_PROGRESS_CLASS};
-    InitCommonControlsEx(&icc);
+static void splash_open(const char *version) {
+    MultiByteToWideChar(CP_UTF8, 0, version && version[0] ? version : "", -1, g_version, 40);
+    if (g_win) { InvalidateRect(g_win, NULL, FALSE); pump(); return; }
     WNDCLASSW wc = {0};
     wc.lpfnWndProc = wndproc;
     wc.hInstance = GetModuleHandleW(NULL);
     wc.hIcon = LoadIconW(wc.hInstance, MAKEINTRESOURCEW(1));
-    wc.hCursor = LoadCursorW(NULL, (LPCWSTR)IDC_WAIT);
-    wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
-    wc.lpszClassName = L"DJSyncSetup";
+    wc.hCursor = LoadCursorW(NULL, (LPCWSTR)IDC_APPSTARTING);
+    wc.lpszClassName = L"DJSyncSplash";
     RegisterClassW(&wc);
-
-    wchar_t title[64], text[256];
-    window_text(previous, version, is_french(), title, 64, text, 256);
-    int dpi = (int)screen_dpi();
-#define S(x) MulDiv((x), dpi, 96)
-    g_font = CreateFontW(-MulDiv(10, dpi, 72), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+    g_dpi = (int)screen_dpi();
+    g_font = CreateFontW(-MulDiv(9, g_dpi, 72), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
                          CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
-    int margin = S(20), inner = S(400);
-    /* hauteur réelle du texte (retour à la ligne automatique) */
-    HDC dc = GetDC(NULL);
-    HGDIOBJ old = SelectObject(dc, g_font);
-    RECT r = {0, 0, inner, 0};
-    DrawTextW(dc, text, -1, &r, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
-    TEXTMETRICW tm;
-    GetTextMetricsW(dc, &tm);
-    SelectObject(dc, old);
-    ReleaseDC(NULL, dc);
-    int text_h = r.bottom - r.top, bar_y = margin + text_h + S(12), bar_h = S(18);
-    int pct_y = bar_y + bar_h + S(6), pct_h = tm.tmHeight;
-    int cw = inner + 2 * margin, ch = pct_y + pct_h + margin;
-
-    DWORD style = WS_OVERLAPPED | WS_CAPTION, ex = 0;
-    RECT wr = {0, 0, cw, ch};                     /* taille de la ZONE CLIENTE, cadre ajouté ensuite */
-    typedef BOOL(WINAPI * AdjustForDpiFn)(LPRECT, DWORD, BOOL, DWORD, UINT);
-    AdjustForDpiFn adjust = (AdjustForDpiFn)(void *)GetProcAddress(GetModuleHandleW(L"user32.dll"), "AdjustWindowRectExForDpi");
-    if (adjust) adjust(&wr, style, FALSE, ex, (UINT)dpi);
-    else AdjustWindowRectEx(&wr, style, FALSE, ex);
-    int w = wr.right - wr.left, h = wr.bottom - wr.top;
+    g_font_small = CreateFontW(-MulDiv(9, g_dpi, 72), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET,
+                               OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE,
+                               L"Segoe UI");
+    g_font_bold = CreateFontW(-MulDiv(18, g_dpi, 72), 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                              CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
+    int w = S(SPLASH_W), h = S(SPLASH_H);
     RECT work;
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
     int x = work.left + (work.right - work.left - w) / 2, y = work.top + (work.bottom - work.top - h) / 2;
-    g_win = CreateWindowExW(ex, wc.lpszClassName, title, style | WS_VISIBLE, x, y, w, h, NULL, NULL, wc.hInstance, NULL);
-    g_text = CreateWindowExW(0, L"STATIC", text, WS_CHILD | WS_VISIBLE | SS_NOPREFIX, margin, margin, inner, text_h,
-                             g_win, NULL, wc.hInstance, NULL);
-    g_bar = CreateWindowExW(0, PROGRESS_CLASSW, NULL, WS_CHILD | WS_VISIBLE, margin, bar_y, inner, bar_h, g_win, NULL,
+    g_win = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"DJSync", WS_POPUP, x, y, w, h, NULL, NULL,
                             wc.hInstance, NULL);
-    g_pct = CreateWindowExW(0, L"STATIC", L"0 %", WS_CHILD | WS_VISIBLE | SS_RIGHT, margin, pct_y, inner, pct_h,
-                            g_win, NULL, wc.hInstance, NULL);
-    SendMessageW(g_text, WM_SETFONT, (WPARAM)g_font, TRUE);
-    SendMessageW(g_pct, WM_SETFONT, (WPARAM)g_font, TRUE);
-#undef S
-    g_total = total > 0 ? total : 1;
-    SendMessageW(g_bar, PBM_SETRANGE32, 0, g_total);
+    /* Windows 11 : coins arrondis (dwmapi chargée à la demande : rien à lier) */
+    HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
+    if (dwm) {
+        typedef HRESULT(WINAPI * SetAttrFn)(HWND, DWORD, LPCVOID, DWORD);
+        SetAttrFn set_attr = (SetAttrFn)(void *)GetProcAddress(dwm, "DwmSetWindowAttribute");
+        int round = 2;                            /* DWMWCP_ROUND */
+        if (set_attr) set_attr(g_win, 33, &round, sizeof(round));
+    }
+    ShowWindow(g_win, SW_SHOWNORMAL);
+    UpdateWindow(g_win);
     pump();
 }
 
-static void set_progress(int done) {
-    SendMessageW(g_bar, PBM_SETPOS, done, 0);
-    int pct = (int)((long long)done * 100 / g_total);
-    if (pct != g_last_pct) {
-        g_last_pct = pct;
-        wchar_t s[16];
-        swprintf(s, 16, L"%d %%", pct);
-        SetWindowTextW(g_pct, s);
-    }
+static void splash_close(void) {
+    if (g_win) DestroyWindow(g_win);
+    g_win = NULL;
+    if (g_font) DeleteObject(g_font);
+    if (g_font_bold) DeleteObject(g_font_bold);
+    if (g_font_small) DeleteObject(g_font_small);
+    g_font = g_font_bold = g_font_small = NULL;
+}
+#undef S
+
+static int g_total = 1;
+
+static void set_progress(int done) {             /* installation / mise à jour : de 5 à 60 % de la barre */
+    splash_set(5 + (int)((long long)done * 55 / g_total), STEP_UPDATE);
+    if (g_win) UpdateWindow(g_win);
 }
 
 /* ------------------------------------------------------------------ fichiers */
@@ -242,7 +394,11 @@ static int extract(const wchar_t *self, uint64_t start, uint64_t size, const wch
         return 0;
     }
     int count = (int)mz_zip_reader_get_num_files(&zip);
-    show_window(count, previous, version);
+    wchar_t title[64];
+    window_text(previous, version, is_french(), title, 64, g_update_text, 256);
+    g_total = count > 0 ? count : 1;
+    splash_open(version);
+    splash_set(5, STEP_UPDATE);
     make_dirs((wchar_t *)base);
     remove_tree(staging);
     int ok = make_dirs(staging);
@@ -346,6 +502,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR args, int show) {
         }
         moved = 1;
     }
+    read_look(base);                               /* 1.5.0-rc.4 (C311) : couleurs et langue choisies */
     swprintf(exe, MAX_PATH * 2, L"%ls\\app\\DJSync.exe", base);
     swprintf(stamp, MAX_PATH * 2, L"%ls\\app\\VERSION.txt", base);
 
@@ -377,32 +534,47 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR args, int show) {
     }
     HeapFree(GetProcessHeap(), 0, tail);
     if (!found) { fail(L"DJSync.exe is incomplete: download it again", 0); return 1; }
+    splash_open(version);                          /* 1.5.0-rc.4 (C311) : l'écran, dès le clic */
+    splash_set(3, STEP_CHECK);
 
     char current[64] = {0};
     int ready = GetFileAttributesW(exe) != INVALID_FILE_ATTRIBUTES && read_text(stamp, current, sizeof(current))
                 && !strcmp(current, version);
     if (!ready) {
-        if (!extract(self, start, size, base, version, current)) return 1;
-        if (g_win) DestroyWindow(g_win);
-        if (g_font) DeleteObject(g_font);
+        if (!extract(self, start, size, base, version, current)) { splash_close(); return 1; }
+        g_app_from = 65;                           /* la suite de la barre : démarrage de l'application */
     }
+    splash_set(ready ? 8 : 62, STEP_START);
     if (!moved)                                    /* %LOCALAPPDATA%\DJSync reste un dossier normal */
         SetFileAttributesW(base, FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM | FILE_ATTRIBUTE_DIRECTORY);
 
     SetEnvironmentVariableW(L"DJSYNC_APP_DIR", dir);
     SetEnvironmentVariableW(L"DJSYNC_CONTENTS_DIR", moved ? base : NULL);   /* 1.4.1 (B84) */
     SetEnvironmentVariableW(L"DJSYNC_LAUNCHER", self);           /* V1.2.0 : « Retirer DJSync de cette clé » */
+    wchar_t hwnd_text[32];                                       /* 1.5.0-rc.4 (C311) : avancement de l'app */
+    swprintf(hwnd_text, 32, L"%llu", (unsigned long long)(uintptr_t)g_win);
+    SetEnvironmentVariableW(L"DJSYNC_SPLASH_HWND", g_win ? hwnd_text : NULL);
     wchar_t cmd[32768];
     swprintf(cmd, 32768, L"\"%ls\" %ls", exe, args ? args : L"");
     STARTUPINFOW si = {sizeof(si)};
     PROCESS_INFORMATION pi;
     if (!CreateProcessW(exe, cmd, NULL, NULL, FALSE, 0, NULL, dir, &si, &pi)) {
         fail(L"Cannot start DJSync", GetLastError());
+        splash_close();
         return 1;
     }
     /* 1.3.2 (B36) : Windows ne laisse passer au premier plan que le programme lancé par l'utilisateur ;
        le lanceur transmet ce droit à DJSync, sinon sa fenêtre s'ouvre derrière l'Explorateur. */
     AllowSetForegroundWindow(pi.dwProcessId);
+    /* 1.5.0-rc.4 (C311) : l'écran reste là, l'application y envoie son avancement ; il se ferme quand sa fenêtre
+       est prête, si elle s'arrête, ou au bout de 120 s */
+    DWORD started = GetTickCount();
+    while (g_win && !g_done && GetTickCount() - started < 120000) {
+        DWORD r = MsgWaitForMultipleObjects(1, &pi.hProcess, FALSE, 250, QS_ALLINPUT);
+        if (r == WAIT_OBJECT_0) break;                 /* l'application s'est arrêtée */
+        pump();
+    }
+    splash_close();
     DWORD code = 0;
     wchar_t flag[8];
     if (GetEnvironmentVariableW(L"DJSYNC_SELFTEST", flag, 8)) {   /* CI : attendre le résultat de l'autotest */

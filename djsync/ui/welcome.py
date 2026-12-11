@@ -171,7 +171,7 @@ class WelcomeDialog(QFrame):
         """Valeur par défaut d'une page (comme dans un réglage tout neuf)."""
         from ..settings import Settings
 
-        fresh, s = Settings(), self.ctrl.settings
+        fresh, s = Settings.fresh(), self.ctrl.settings          # 1.5.0-rc.4 (C306) : Liquid
         changed_look = False
         if key == "lang":
             code = system_language()
@@ -254,7 +254,8 @@ class WelcomeDialog(QFrame):
                     drop(item.layout())
 
         drop(self.outer)
-        for name in ("lang_buttons", "theme_tiles", "style_tiles", "yt_buttons", "color_buttons", "wave_buttons",
+        for name in ("lang_buttons", "theme_tiles", "style_tiles", "style_lines", "yt_buttons", "color_buttons",
+                     "wave_buttons",
                      "light_buttons"):
             setattr(self, name, {})
         for name in ("more_toggle", "more_box", "yt_warn", "mp3_warn", "shortcut", "tour_box",
@@ -299,11 +300,13 @@ class WelcomeDialog(QFrame):
         self.scroll = scroll
         holder = QWidget()
         hl = hbox(holder, margins=theme.px(24))
+        hl.setContentsMargins(theme.px(24), theme.px(12), theme.px(24), theme.px(12))   # 1.5.0-rc.4 (B146, C309)
         hl.addStretch(1)
         col = QWidget()
         col.setMaximumWidth(theme.px(680))
         col.setMinimumWidth(min(theme.px(420), max(theme.px(280), self.width() - theme.px(80))))
-        self.body = vbox(col, spacing=theme.px(8))           # 1.5.0-rc.2 : pages sans défilement
+        # 1.5.0-rc.2 : pages sans défilement ; 1.5.0-rc.4 (B146) : un peu plus serré en Liquid (police de Windows 11)
+        self.body = vbox(col, spacing=theme.px(6 if theme.is_ios() else 8))
         hl.addWidget(col, 3)
         hl.addStretch(1)
         scroll.setWidget(holder)
@@ -343,7 +346,10 @@ class WelcomeDialog(QFrame):
             QTimer.singleShot(0, lambda v=back_to, sc=scroll: _set_scroll(sc, v))
 
     def _title(self, key: str, sub: str = "") -> None:
-        self.body.addWidget(label(t(key), "title", wrap=True))
+        title = label(t(key), "title", wrap=True)
+        if theme.is_ios():          # 1.5.0-rc.4 (B146) : pas de très grand titre d'iPad ici (pages sans défilement)
+            title.setStyleSheet(f"font-size: {theme.font_pt(9):.1f}pt; font-weight: 700;")
+        self.body.addWidget(title)
         if sub:
             self.body.addWidget(label(t(sub), "dim", wrap=True))
 
@@ -410,6 +416,7 @@ class WelcomeDialog(QFrame):
         self._section("welcome.part_style")
         row = hbox(spacing=theme.px(10))
         self.style_tiles = {}
+        self.style_lines = {}
         w = theme.px(150)
         for key in theme.STYLES:
             b = QToolButton()
@@ -424,10 +431,19 @@ class WelcomeDialog(QFrame):
             b.setToolTip(t(f"style.{key}_tip"))
             b.setAccessibleName(t(f"style.{key}"))
             b.clicked.connect(lambda _c=False, k=key: self._pick_style(k))
-            row.addWidget(b, 1)
+            # 1.5.0-rc.4 (C309) : une ligne sous chaque style (remplace la description du seul style choisi)
+            cell = vbox(spacing=theme.px(2))
+            cell.addWidget(b)
+            line = label(t(f"style.{key}_line"), "faint", wrap=True)
+            line.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
+            f = line.font()
+            f.setPointSizeF(theme.font_pt(-1.5))
+            line.setFont(f)
+            cell.addWidget(line)
+            self.style_lines[key] = line
+            row.addLayout(cell, 1)
             self.style_tiles[key] = b
         self.body.addLayout(row)
-        self.body.addWidget(label(t(f"style.{s.ui_style}_tip"), "faint", wrap=True))
         # 2) thèmes prédéfinis
         self._section("welcome.part_themes")
         tiles = FlowLayout(spacing=theme.px(6))

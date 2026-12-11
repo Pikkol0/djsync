@@ -14,7 +14,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from PySide6.QtCore import QAbstractTableModel, QItemSelectionModel, QByteArray, QMimeData, QModelIndex, QPoint, Qt
 from PySide6.QtCore import QRectF, QSize, QTimer
-from PySide6.QtGui import QColor, QDrag, QIcon, QPainter, QPen
+from PySide6.QtGui import QColor, QDrag, QPainter, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QHeaderView, QLabel, QMenu, QStyle, QStyledItemDelegate, QStyleOptionViewItem,
     QTableView, QToolTip, QWidget,
@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 
 from ..i18n import t
 from . import theme
-from .shine import ShineDelegate
+from .shine import ShineDelegate, kind_of
 
 MIME_IDS = "application/x-djsync-ids"
 MenuEntry = Optional[Tuple[Any, ...]]      # (texte, action[, icône]) ; None = séparateur
@@ -58,6 +58,26 @@ class Row:
 
 
 _DOTS: Dict[Tuple[str, int], Any] = {}
+
+# 1.5.0-rc.4 (B148) : rôles et états en entiers. Qt passe le rôle à data() en entier ; le comparer à une énumération
+# de PySide6 coûtait ≈ 2,5 µs par comparaison (≈ 50 % du dessin d'une image) : comparaisons d'entiers seulement.
+R_DISPLAY = Qt.DisplayRole.value
+R_DECORATION = Qt.DecorationRole.value
+R_TOOLTIP = Qt.ToolTipRole.value
+R_ALIGN = Qt.TextAlignmentRole.value
+R_BACKGROUND = Qt.BackgroundRole.value
+R_FOREGROUND = Qt.ForegroundRole.value
+_HANDLED_ROLES = frozenset((R_DISPLAY, R_DECORATION, R_TOOLTIP, R_ALIGN, R_BACKGROUND, R_FOREGROUND))
+S_SELECTED = QStyle.State_Selected.value
+S_HOVER = QStyle.State_MouseOver.value
+F_ALTERNATE = QStyleOptionViewItem.Alternate.value
+ALIGN_INT = {k: int(v.value) for k, v in {"w": Qt.AlignLeft | Qt.AlignVCenter, "e": Qt.AlignRight | Qt.AlignVCenter,
+                                          "center": Qt.AlignCenter}.items()}
+_A_RIGHT = Qt.AlignRight.value
+_A_HCENTER = Qt.AlignHCenter.value
+TEXT_MARGIN = 3                   # marge du texte dans la cellule (comme Fusion : PM_FocusFrameHMargin + 1)
+_TAG_COLORS = (("err", "ERR"), ("dup", "WARN"), ("playing", None), ("ok", "ACCENT"), ("dim", "DIM"),
+               ("missing", "DIM"))
 
 
 def _dot(color: str, size: int) -> Any:
@@ -188,43 +208,135 @@ def _cell_extras() -> Tuple[Any, Any]:
     return e
 
 
-def cell_option(painter: QPainter, option: Any, index: QModelIndex) -> Any:
-    """Peint le fond de la cellule (sélection, survol de la ligne, fond de la ligne, ligne alternée) et rend
-    une copie de l'option sans ces états, réduite de la marge (6 px) : le style ne peint plus que le contenu."""
-    global _STATE_OFF
-    if _STATE_OFF is None:
-        _STATE_OFF = ~(QStyle.State_Selected | QStyle.State_MouseOver | QStyle.State_HasFocus)
+def paint_background(painter: QPainter, option: Any, index: QModelIndex, row: Optional["Row"] = None) -> bool:
+    """1.5.0-rc.4 (B148) : fond de la cellule (sélection, survol, fond de ligne, ligne alternée, trait de colonne,
+    séparateur iOS) ; rend True si la ligne est sélectionnée. Sans copie d'option ni appel au modèle."""
     hover_c, sel_c, alt_c, grid_c = _cell_colors()
-    sel_text, sep_c = _cell_extras()
-    st = option.state
+    st = option.state.value
     r = option.rect
-    selected = bool(st & QStyle.State_Selected)
+    selected = bool(st & S_SELECTED)
     if selected:
         painter.fillRect(r, sel_c)
-    elif st & QStyle.State_MouseOver:
+    elif st & S_HOVER:
         painter.fillRect(r, hover_c)
     else:
-        bg = index.data(Qt.BackgroundRole)
+        if row is None:
+            bg = index.data(Qt.BackgroundRole)
+        else:
+            bg = _qcolor(theme.ELEV) if "album" in row.tags else None      # 1.4.1 (C147)
         if bg is not None:
             painter.fillRect(r, bg)
-        elif option.features & QStyleOptionViewItem.Alternate:
+        elif option.features.value & F_ALTERNATE:
             painter.fillRect(r, alt_c)
     if grid_c is not None:                                   # 1.5.0-rc.2 (C295) : trait de colonne
         painter.fillRect(r.right(), r.top(), 1, r.height(), grid_c)
+    sep_c = _cell_extras()[1]
     if sep_c is not None and not selected:                   # 1.5.0-rc.3 (C299) : séparateur en retrait (iOS)
         inset = theme.px(14) if index.column() == 0 else 0
         painter.fillRect(r.left() + inset, r.bottom(), r.width() - inset, 1, sep_c)
+    return selected
+
+
+def cell_option(painter: QPainter, option: Any, index: QModelIndex) -> Any:
+    """Peint le fond de la cellule (sélection, survol de la ligne, fond de la ligne, ligne alternée) et rend
+    une copie de l'option sans ces états, réduite de la marge (6 px) : le style ne peint plus que le contenu.
+    1.5.0-rc.4 (B148) : les cases du tableau n'en ont plus besoin (dessin direct, `_draw_cell`)."""
+    global _STATE_OFF
+    if _STATE_OFF is None:
+        _STATE_OFF = ~(QStyle.State_Selected | QStyle.State_MouseOver | QStyle.State_HasFocus)
+    selected = paint_background(painter, option, index)
+    sel_text = _cell_extras()[0]
     opt = QStyleOptionViewItem(option)
     if selected and sel_text is not None:                    # 1.5.0-rc.3 (C297) : texte lisible sur la sélection
         from PySide6.QtGui import QPalette
 
         opt.palette.setColor(QPalette.Text, sel_text)
         opt.palette.setColor(QPalette.HighlightedText, sel_text)
-    opt.state = st & _STATE_OFF
+    opt.state = option.state & _STATE_OFF
     opt.features = opt.features & ~QStyleOptionViewItem.Alternate
     pad = theme.px(6)
-    opt.rect = r.adjusted(pad, 0, -pad, 0)
+    opt.rect = option.rect.adjusted(pad, 0, -pad, 0)
     return opt
+
+
+def _row_at(table: "TrackTable", r: int) -> Optional["Row"]:
+    try:
+        return table._rows.get(table._shown[r])
+    except IndexError:
+        return None
+
+
+def _draw_text(table: "TrackTable", painter: QPainter, x: int, y: int, w: int, h: int, text: str, align: int,
+               color: Any, kind: Optional[str] = None, row_index: int = 0) -> None:
+    """Texte d'une cellule, raccourci (« … ») à la largeur, en cache par (texte, largeur)."""
+    if not text or w <= 0:
+        return
+    cache = table._elided
+    key = (text, w)
+    shown = cache.get(key)
+    if shown is None:
+        if len(cache) > 6000:
+            cache.clear()
+        shown = cache[key] = table._fm.elidedText(text, Qt.ElideRight, w)
+    if kind is not None:                                     # 1.4.1 (C141) : or / argent en dégradé, reflet
+        import time as _time
+
+        from .shine import brush, reflection
+
+        font = table._bold_font
+        fm = table._bold_fm
+        shown = fm.elidedText(text, Qt.ElideRight, w)
+        tw = fm.horizontalAdvance(shown)
+        tx = x if not align & (_A_RIGHT | _A_HCENTER) else (x + w - tw if align & _A_RIGHT else x + (w - tw) / 2)
+        box = QRectF(tx, y, max(1, tw), h)
+        painter.setFont(font)
+        painter.setPen(QPen(brush(kind, box, reflection(_time.monotonic(), row_index)), 1))
+        painter.drawText(box.adjusted(-1, 0, 40, 0), int(Qt.AlignVCenter | Qt.AlignLeft), shown)
+        painter.setFont(table._font)
+        return
+    painter.setPen(color)
+    painter.drawText(x, y, w, h, align, shown)
+
+
+def _draw_cell(table: "TrackTable", painter: QPainter, option: Any, index: QModelIndex, *, text: Any = None,
+               deco: Any = False, deco_size: int = 0) -> Tuple[bool, Any]:
+    """1.5.0-rc.4 (B148) : case dessinée directement (fond, icône, texte), sans QStyleOptionViewItem copiée, sans
+    feuille de style et sans les ≈ 9 appels à data() par case de QStyledItemDelegate. Rend (sélectionnée, rangée).
+    `text` / `deco` : valeurs imposées par un délégué (None / False : celles de la rangée)."""
+    r, c = index.row(), index.column()
+    row = _row_at(table, r)
+    selected = paint_background(painter, option, index, row)
+    if row is None:
+        return selected, row
+    col = table.columns[c]
+    rect = option.rect
+    pad = table._pad
+    x, y, w, h = rect.x() + pad + TEXT_MARGIN, rect.y(), rect.width() - 2 * (pad + TEXT_MARGIN), rect.height()
+    if deco is False:
+        deco = table._decoration(row, col)
+    if deco is not None:
+        size = deco_size or (table._cover_px if (col.key == "title" and table.show_covers) else table._icon_px)
+        if hasattr(deco, "paint"):                                  # QIcon
+            deco.paint(painter, x, y + (h - size) // 2, size, size)
+        else:                                                       # QPixmap (pastille, pochette)
+            dpr = deco.devicePixelRatio() or 1.0
+            pw, ph = int(deco.width() / dpr), int(deco.height() / dpr)
+            if pw > size or ph > size:
+                pw = ph = size
+            painter.drawPixmap(x, y + (h - ph) // 2, pw, ph, deco)
+            size = pw
+        x += size + 2 * TEXT_MARGIN
+        w -= size + 2 * TEXT_MARGIN
+    if text is None:
+        text = table._text(row, col)
+    if text:
+        fg = table._foreground(row, col)
+        kind = kind_of(fg) if fg is not None and fg.rgb() in table._metal_rgb else None
+        if fg is None:
+            sel_text = _cell_extras()[0] if selected else None
+            fg = sel_text if sel_text is not None else table._text_color
+        _draw_text(table, painter, x, y, w, h, text, ALIGN_INT.get(col.anchor, ALIGN_INT["w"]), fg, kind, r)
+    return selected, row
 
 
 class _CellMixin:
@@ -236,10 +348,15 @@ class _CellMixin:
 
 
 class _RowDelegate(_CellMixin, ShineDelegate):
-    """Délégué par défaut (1.4.4, B118) : fond commun, puis texte (or / argent, C141)."""
+    """Délégué par défaut (1.4.4, B118) : fond commun, puis texte (or / argent, C141).
+    1.5.0-rc.4 (B148) : dessin direct de la case (`_draw_cell`)."""
+
+    def __init__(self, table: "TrackTable") -> None:
+        super().__init__(table)
+        self.table = table
 
     def paint(self, painter: Any, option: Any, index: Any) -> None:
-        ShineDelegate.paint(self, painter, cell_option(painter, option, index), index)
+        _draw_cell(self.table, painter, option, index)
 
 
 class _Model(QAbstractTableModel):
@@ -253,85 +370,63 @@ class _Model(QAbstractTableModel):
     def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:       # noqa: N802
         return 0 if parent.isValid() else len(self.table.columns)
 
-    def headerData(self, section: int, orientation: Qt.Orientation, role: int = Qt.DisplayRole) -> Any:  # noqa: N802
-        if orientation != Qt.Horizontal or not 0 <= section < len(self.table.columns):
+    def headerData(self, section: int, orientation: Qt.Orientation, role: int = 0) -> Any:  # noqa: N802
+        if role.__class__ is not int:                            # 1.5.0-rc.4 (C310) : rôles en entiers
+            role = role.value
+        if role not in _HANDLED_ROLES or orientation != Qt.Horizontal or not 0 <= section < len(self.table.columns):
             return None
         col = self.table.columns[section]
         if col.key == "chk" and col.on_header:                   # 1.4.0-rc.4 (C148) : case « tout cocher »
-            if role == Qt.ToolTipRole:
+            if role == R_TOOLTIP:
                 return t("table.check_all")
-            if role == Qt.DisplayRole:
+            if role == R_DISPLAY:
                 return ""
-        if role == Qt.ToolTipRole and col.tip:
+        if role == R_TOOLTIP and col.tip:
             return col.tip
-        if role == Qt.DisplayRole:
+        if role == R_DISPLAY:
             mark = ""
             if col.key == self.table._sort_key:
                 mark = " ▼" if self.table._sort_desc else " ▲"
             return col.title + mark
-        if role == Qt.TextAlignmentRole:
-            return int(ALIGN.get(col.anchor, ALIGN["w"]))
+        if role == R_ALIGN:
+            return ALIGN_INT.get(col.anchor, ALIGN_INT["w"])
         return None
 
-    def data(self, index: QModelIndex, role: int = Qt.DisplayRole) -> Any:
-        if not index.isValid():
+    def data(self, index: QModelIndex, role: int = 0) -> Any:
+        """1.5.0-rc.4 (B148) : rôles comparés en entiers, sortie immédiate pour les rôles non gérés ; le tableau ne
+        s'en sert plus pour se dessiner (dessin direct), seulement pour les bulles, l'accessibilité et les tests."""
+        if role.__class__ is not int:
+            role = role.value
+        if role not in _HANDLED_ROLES or not index.isValid():
             return None
-        row = self.table._rows.get(self.table._shown[index.row()])
-        col = self.table.columns[index.column()]
+        table = self.table
+        row = _row_at(table, index.row())
         if row is None:
             return None
-        if role == Qt.DisplayRole:
-            if col.key in ICON_COLUMNS:
-                return ""
-            v = row.values.get(col.key, "")
-            return "" if v is None else str(v)
-        if role == Qt.TextAlignmentRole:
-            return int(ALIGN.get(col.anchor, ALIGN["w"]))
-        if role == Qt.DecorationRole:
-            from .icons import qicon
-
-            if col.key in ICON_COLUMNS and row.values.get(col.key):
-                return qicon(ICON_COLUMNS[col.key][0], 16, theme.ACCENT)
-            icon = row.values.get(col.key + "__icon")         # 1.4.0-rc.5 (C160) : icône dans une cellule
-            if icon:
-                return qicon(icon, 14, theme.ACCENT)
-            hexa = row.values.get(col.key + "__dot")          # 1.3.1 (C37) : pastille de couleur
-            if hexa:
-                return _dot(hexa, theme.px(10))
-            if col.key == "title" and "playing" in row.tags:
-                return qicon("volume", 14, theme.loaded_color())            # 1.5.0-rc.3 (C297) : vert en reCOREdbox
-            if col.key == "title" and "missing" in row.tags:     # 1.3.2-rc.3 (C124) : fichier introuvable
-                return qicon("warn", 14, theme.ERR)
-            if col.key == "title" and self.table.show_covers:
-                return self.table._cover_for(row)
-            return None
-        if role == Qt.BackgroundRole and "album" in row.tags:     # 1.4.1 (C147) : un album se repère d'un coup d'œil
-            return _qcolor(theme.ELEV)
-        if role == Qt.ForegroundRole:
-            hexa = row.values.get(col.key + "__color")        # 1.3.1 (C37) : couleur imposée (couleur du son)
-            if hexa:
-                return _qcolor(hexa)
-            level = row.values.get(col.key + "__level")       # 1.3.1 (C29) : couleur d'une cellule
-            if level:
-                return _qcolor(theme.LEVELS.get(level, theme.DIM))
-            if row.tags:
-                for tag, color in (("err", theme.ERR), ("dup", theme.WARN), ("playing", theme.loaded_color()),
-                                   ("ok", theme.ACCENT), ("dim", theme.DIM), ("missing", theme.DIM)):
-                    if tag in row.tags:
-                        return _qcolor(color)
-        if role == Qt.ToolTipRole and col.key in ICON_COLUMNS and row.values.get(col.key):
+        col = table.columns[index.column()]
+        if role == R_DISPLAY:
+            return table._text(row, col)
+        if role == R_ALIGN:
+            return ALIGN_INT.get(col.anchor, ALIGN_INT["w"])
+        if role == R_DECORATION:
+            return table._decoration(row, col)
+        if role == R_BACKGROUND:
+            return _qcolor(theme.ELEV) if "album" in row.tags else None     # 1.4.1 (C147) : un album se repère
+        if role == R_FOREGROUND:
+            return table._foreground(row, col)
+        values = row.values                                       # bulles
+        if col.key in ICON_COLUMNS and values.get(col.key):
             return t(ICON_COLUMNS[col.key][1])
-        if role == Qt.ToolTipRole and row.values.get(col.key + "__tip"):    # 1.4.0 (C103) : bulle d'une cellule
-            return row.values[col.key + "__tip"]
-        if role == Qt.ToolTipRole and row.values.get("_tip"):        # 1.3.2-rc.3 (C124) : bulle de ligne
-            return row.values["_tip"]
+        if values.get(col.key + "__tip"):                         # 1.4.0 (C103) : bulle d'une cellule
+            return values[col.key + "__tip"]
+        if values.get("_tip"):                                    # 1.3.2-rc.3 (C124) : bulle de ligne
+            return values["_tip"]
         return None
 
+    _FLAGS = Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsDragEnabled
+
     def flags(self, index: QModelIndex) -> Qt.ItemFlags:
-        base = Qt.ItemIsEnabled | Qt.ItemIsSelectable
-        if index.isValid():
-            base |= Qt.ItemIsDragEnabled
-        return base
+        return self._FLAGS                                        # 1.5.0-rc.4 (B148) : calculé une fois
 
     def refresh(self) -> None:
         self.beginResetModel()
@@ -340,12 +435,7 @@ class _Model(QAbstractTableModel):
 
 class _CoverDelegate(_RowDelegate):
     """Colonne « title » avec pochette : icône à la taille de la vignette (les autres colonnes gardent
-    des icônes de 16 px)."""
-
-    def initStyleOption(self, option: Any, index: QModelIndex) -> None:  # noqa: N802 (API Qt)
-        super().initStyleOption(option, index)
-        size = theme.px(TrackTable.COVER_PX)
-        option.decorationSize = QSize(size, size)
+    des icônes de 16 px). 1.5.0-rc.4 (B148) : taille donnée par le tableau (`_cover_px`)."""
 
 
 class _ProgressDelegate(_CellMixin, QStyledItemDelegate):
@@ -357,18 +447,15 @@ class _ProgressDelegate(_CellMixin, QStyledItemDelegate):
         self.table = table
 
     def paint(self, painter: QPainter, option: Any, index: QModelIndex) -> None:
-        row = self.table._rows.get(self.table._shown[index.row()]) if 0 <= index.row() < len(self.table._shown) else None
+        row = _row_at(self.table, index.row())
         value = row.values.get("_progress") if row is not None else None
-        option = cell_option(painter, option, index)       # 1.4.4 (B118)
         if value is None:
-            super().paint(painter, option, index)
+            _draw_cell(self.table, painter, option, index)
             return
-        opt = option
-        self.initStyleOption(opt, index)
-        text, opt.text = opt.text, ""
-        style = opt.widget.style() if opt.widget else QApplication.style()
-        style.drawControl(QStyle.CE_ItemViewItem, opt, painter, opt.widget)
-        r = opt.rect.adjusted(theme.px(4), 0, -theme.px(6), 0)
+        paint_background(painter, option, index, row)
+        text = self.table._text(row, self.table.columns[index.column()])
+        pad = theme.px(6)
+        r = option.rect.adjusted(pad + theme.px(4), 0, -pad - theme.px(6), 0)
         h = max(3, theme.px(4))
         track = QRectF(r.x(), r.bottom() - h - theme.px(5), r.width(), h)
         painter.save()
@@ -386,34 +473,36 @@ class _ProgressDelegate(_CellMixin, QStyledItemDelegate):
 
 class _ButtonDelegate(_CellMixin, QStyledItemDelegate):
     """1.3.2 (C58) : colonnes d'action (Télécharger, Grille et cues…) dessinées comme de vrais petits
-    boutons : fond léger, bordure, survol visible. Un clic agit sans sélectionner la ligne."""
+    boutons : fond léger, bordure, survol visible. Un clic agit sans sélectionner la ligne.
+    1.5.0-rc.4 (B145) : le bouton ne dépasse jamais sa ligne (lignes basses de Pro et Analog)."""
 
     def __init__(self, table: "TrackTable", key: str) -> None:
         super().__init__(table)
         self.table, self.key = table, key
 
+    @staticmethod
+    def box_rect(rect: Any) -> QRectF:
+        """Cadre du bouton dans la case `rect` : 26 px au plus, jamais plus haut que la ligne (1 px de marge)."""
+        size = max(8, min(theme.px(26), rect.height() - 2, rect.width() - 2))
+        return QRectF(rect.center().x() - size / 2 + 0.5, rect.center().y() - size / 2 + 0.5, size, size)
+
     def paint(self, painter: QPainter, option: Any, index: QModelIndex) -> None:
-        hovered = bool(option.state & QStyle.State_MouseOver)
-        opt = cell_option(painter, option, index)          # 1.4.4 (B118)
-        self.initStyleOption(opt, index)
-        # 1.3.2-rc.2 (C58) : copie ! Avec PySide, `opt.icon` désigne le champ lui-même : le vider juste
-        # après vidait aussi l'icône lue, et le bouton n'était jamais dessiné (seule la bulle restait).
-        icon = QIcon(opt.icon)
-        opt.icon, opt.text = QIcon(), ""
-        style = opt.widget.style() if opt.widget else QApplication.style()
-        style.drawControl(QStyle.CE_ItemViewItem, opt, painter, opt.widget)
-        if icon.isNull():
+        hovered = bool(option.state.value & S_HOVER)
+        row = _row_at(self.table, index.row())
+        paint_background(painter, option, index, row)
+        icon = self.table._decoration(row, self.table.columns[index.column()]) if row is not None else None
+        if icon is None or icon.isNull():
             return
-        size = theme.px(26)
-        r = opt.rect
-        box = QRectF(r.center().x() - size / 2 + 0.5, r.center().y() - size / 2 + 0.5, size, size)
+        pad = theme.px(6)
+        box = self.box_rect(option.rect.adjusted(pad, 0, -pad, 0))
         hover = hovered and self.table._hover_cell == (index.row(), index.column())
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         painter.setPen(QColor(theme.ACCENT if hover else theme.mix(theme.SURFACE, theme.DIM, 0.6)))
         painter.setBrush(QColor(theme.mix(theme.SURFACE, theme.ACCENT, 0.30 if hover else 0.16)))
-        painter.drawRoundedRect(box, theme.px(6), theme.px(6))
-        ico = theme.px(16)
+        radius = min(theme.px(6), box.height() / 3)
+        painter.drawRoundedRect(box, radius, radius)
+        ico = min(theme.px(16), int(box.height()) - 2)
         icon.paint(painter, int(box.center().x() - ico / 2), int(box.center().y() - ico / 2), ico, ico)
         painter.restore()
 
@@ -490,13 +579,10 @@ class _CheckDelegate(_CellMixin, QStyledItemDelegate):
         self.table = table
 
     def paint(self, painter: QPainter, option: Any, index: QModelIndex) -> None:
-        hover = bool(option.state & QStyle.State_MouseOver)
-        opt = cell_option(painter, option, index)          # 1.4.4 (B118)
-        self.initStyleOption(opt, index)
-        opt.text = ""
-        style = opt.widget.style() if opt.widget else QApplication.style()
-        style.drawControl(QStyle.CE_ItemViewItem, opt, painter, opt.widget)
-        value = index.data(Qt.DisplayRole) or ""
+        hover = bool(option.state.value & S_HOVER)
+        row = _row_at(self.table, index.row())
+        paint_background(painter, option, index, row)
+        value = (row.values.get("chk") if row is not None else None) or ""
         if value not in (CHECK_ON, CHECK_OFF, CHECK_MIXED):
             return
         size = theme.px(16)
@@ -514,21 +600,15 @@ class _CuesDelegate(_CellMixin, QStyledItemDelegate):
 
     def paint(self, painter: QPainter, option: Any, index: QModelIndex) -> None:
         table = self.table
-        try:
-            row = table._rows.get(table._shown[index.row()])
-        except IndexError:
-            row = None
+        row = _row_at(table, index.row())
         dots = list((row.values.get("cues__dots") if row is not None else None) or [])
-        opt = cell_option(painter, option, index)          # 1.4.4 (B118)
-        self.initStyleOption(opt, index)
-        if dots:
-            opt.text = ""
-        style = opt.widget.style() if opt.widget else QApplication.style()
-        style.drawControl(QStyle.CE_ItemViewItem, opt, painter, opt.widget)
         if not dots:
+            _draw_cell(table, painter, option, index)
             return
+        paint_background(painter, option, index, row)
+        pad = theme.px(6)
         d, gap = theme.px(9), theme.px(3)
-        r = opt.rect
+        r = option.rect.adjusted(pad, 0, -pad, 0)
         n = max(1, min(len(dots), max(1, (r.width() - theme.px(6) + gap) // (d + gap))))
         total = n * d + (n - 1) * gap
         x = r.center().x() - total / 2 + 0.5
@@ -543,39 +623,54 @@ class _CuesDelegate(_CellMixin, QStyledItemDelegate):
         painter.restore()
 
 
+_KEY_COLORS: Dict[Tuple[str, str, str], Tuple[str, str]] = {}
+
+
+def _key_colors(code: str) -> Tuple[str, str]:
+    """1.5.0-rc.4 (B148) : (couleur Camelot, couleur du texte dessus), calculées une fois par thème."""
+    k = (code, theme.FAINT, theme.BG)
+    c = _KEY_COLORS.get(k)
+    if c is None:
+        if len(_KEY_COLORS) > 400:
+            _KEY_COLORS.clear()
+        color = theme.camelot_color(code)
+        c = _KEY_COLORS[k] = (color, theme.on_color(color))
+    return c
+
+
 class _KeyDelegate(_CellMixin, QStyledItemDelegate):
     """Colonne « key » : pastille arrondie à la couleur Camelot (comme sur les platines)."""
 
+    def __init__(self, table: "TrackTable") -> None:
+        super().__init__(table)
+        self.table = table
+
     def paint(self, painter: QPainter, option: Any, index: QModelIndex) -> None:
-        code = index.data(Qt.DisplayRole) or ""
-        opt = cell_option(painter, option, index)          # 1.4.4 (B118)
-        self.initStyleOption(opt, index)
-        opt.text = ""
-        style = opt.widget.style() if opt.widget else QApplication.style()
-        style.drawControl(QStyle.CE_ItemViewItem, opt, painter, opt.widget)
+        table = self.table
+        row = _row_at(table, index.row())
+        paint_background(painter, option, index, row)
+        code = table._text(row, table.columns[index.column()]) if row is not None else ""
         if not code:
             return
-        color = theme.camelot_color(code)
-        fm = opt.fontMetrics
+        color, on = _key_colors(code)
+        fm = table._bold_fm
         w = fm.horizontalAdvance(code) + theme.px(12)
-        h = fm.height() + theme.px(2)
-        r = opt.rect
+        h = table._fm.height() + theme.px(2)
+        r = option.rect
         box = QRectF(r.center().x() - w / 2 + 0.5, r.center().y() - h / 2 + 0.5, w, h)
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
-        f = opt.font
-        f.setBold(True)
-        painter.setFont(f)
+        painter.setFont(table._bold_font)
         if theme.is_recoredbox():                  # 1.5.0-rc.2 (C295) : texte coloré, comme la colonne Key de Rekordbox
-            painter.setPen(QColor(color))
+            painter.setPen(_qcolor(color))
             painter.drawText(box, Qt.AlignCenter, code)
             painter.restore()
             return
         painter.setPen(Qt.NoPen)
-        painter.setBrush(QColor(color))
+        painter.setBrush(_qcolor(color))
         radius = theme.px(3) if theme.is_vintage() else h / 2      # 1.5.0-rc.3 : pastille (Vibe, iOS), étiquette (Vintage)
         painter.drawRoundedRect(box, radius, radius)
-        painter.setPen(QColor(theme.on_color(color)))
+        painter.setPen(_qcolor(on))
         painter.drawText(box, Qt.AlignCenter, code)
         painter.restore()
 
@@ -711,7 +806,87 @@ class TrackTable(QTableView):
         self._hover_cell: Any = None
         self.setMouseTracking(True)
         self.setIconSize(QSize(theme.px(16), theme.px(16)))
+        self._refresh_paint_cache()
         self.apply_metrics()
+
+    # ------------------------------------------------------- 1.5.0-rc.4 (B148) : contenu d'une case, dessin direct
+    _elided: Dict[Tuple[str, int], str] = {}
+
+    def _refresh_paint_cache(self) -> None:
+        """Police, couleurs et tailles lues une fois (et à chaque changement de police, de palette ou de zoom),
+        jamais à chaque case."""
+        from PySide6.QtGui import QFont, QFontMetrics, QPalette
+
+        self._font = QFont(self.font())
+        self._fm = QFontMetrics(self._font)
+        self._bold_font = QFont(self._font)
+        self._bold_font.setBold(True)
+        self._bold_fm = QFontMetrics(self._bold_font)
+        self._text_color = QColor(self.palette().color(QPalette.Text))
+        self._pad = theme.px(6)
+        self._icon_px = theme.px(16)
+        self._cover_px = theme.px(self.COVER_PX)
+        self._metal_rgb = {QColor(theme.GOLD).rgb(), QColor(theme.SILVER).rgb()}
+        self._elided = {}
+
+    def changeEvent(self, e: Any) -> None:       # noqa: N802 (API Qt)
+        super().changeEvent(e)
+        from PySide6.QtCore import QEvent
+
+        if e.type() in (QEvent.FontChange, QEvent.PaletteChange, QEvent.StyleChange):
+            self._refresh_paint_cache()
+
+    def _text(self, row: Row, col: Column) -> str:
+        if col.key in ICON_COLUMNS:
+            return ""
+        v = row.values.get(col.key, "")
+        return "" if v is None else (v if v.__class__ is str else str(v))
+
+    def _decoration(self, row: Row, col: Column) -> Any:
+        values = row.values
+        key = col.key
+        if key in ICON_COLUMNS:
+            if values.get(key):
+                from .icons import qicon
+
+                return qicon(ICON_COLUMNS[key][0], 16, theme.ACCENT)
+            return None
+        icon = values.get(key + "__icon")                         # 1.4.0-rc.5 (C160) : icône dans une cellule
+        if icon:
+            from .icons import qicon
+
+            return qicon(icon, 14, theme.ACCENT)
+        hexa = values.get(key + "__dot")                          # 1.3.1 (C37) : pastille de couleur
+        if hexa:
+            return _dot(hexa, theme.px(10))
+        if key == "title":
+            tags = row.tags
+            if tags and "playing" in tags:
+                from .icons import qicon
+
+                return qicon("volume", 14, theme.loaded_color())   # 1.5.0-rc.3 (C297) : vert en reCOREdbox
+            if tags and "missing" in tags:                          # 1.3.2-rc.3 (C124) : fichier introuvable
+                from .icons import qicon
+
+                return qicon("warn", 14, theme.ERR)
+            if self.show_covers:
+                return self._cover_for(row)
+        return None
+
+    def _foreground(self, row: Row, col: Column) -> Optional[QColor]:
+        values = row.values
+        hexa = values.get(col.key + "__color")                    # 1.3.1 (C37) : couleur imposée
+        if hexa:
+            return _qcolor(hexa)
+        level = values.get(col.key + "__level")                   # 1.3.1 (C29) : couleur d'une cellule
+        if level:
+            return _qcolor(theme.LEVELS.get(level, theme.DIM))
+        tags = row.tags
+        if tags:
+            for tag, attr in _TAG_COLORS:
+                if tag in tags:
+                    return _qcolor(theme.loaded_color() if attr is None else getattr(theme, attr))
+        return None
 
     # ------------------------------------------------------------------ échelle
     bottom_inset = 0                          # 1.5.0-rc.3 (C299) : marge de fin de liste (lecteur flottant)
@@ -736,6 +911,7 @@ class TrackTable(QTableView):
             row_h = max(row_h, theme.px(self.COVER_PX) + theme.px(8))
         self.verticalHeader().setDefaultSectionSize(row_h)
         self.setIconSize(QSize(theme.px(16), theme.px(16)))
+        self._refresh_paint_cache()
         self._fit_columns()
 
     on_scale = apply_metrics
@@ -1495,9 +1671,16 @@ class TrackTable(QTableView):
 
             metal = {_th.GOLD.upper(), _th.SILVER.upper()}
             self._shine_key = key
-            self._shine = any(k.endswith("__color") and isinstance(v, str) and v.upper() in metal
-                              for row in list(rows.values())[:400] for k, v in (row.values or {}).items())
+            # 1.5.0-rc.4 (B148) : colonnes concernées, pour ne redessiner que ces cases au passage du reflet
+            keys = {k[:-7] for row in list(rows.values())[:400] for k, v in (row.values or {}).items()
+                    if k.endswith("__color") and isinstance(v, str) and v.upper() in metal}
+            self._shine_cols = [i for i, c in enumerate(self.columns) if c.key in keys]
+            self._shine = bool(self._shine_cols)
         return self._shine
+
+    def shine_columns(self) -> List[int]:
+        """1.5.0-rc.4 (B148) : colonnes (indices) qui ont des cases or ou argent."""
+        return list(getattr(self, "_shine_cols", [])) if self.has_shine() else []
 
     def flash(self, iids: Sequence[str]) -> bool:
         """1.5.0 (C269) : bref flash (400 ms) des lignes qui viennent de changer ; rien sans animation permise."""

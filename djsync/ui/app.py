@@ -243,8 +243,9 @@ class DJSyncApp(QMainWindow):
         self._bind_shortcuts()
         from .glass import make_popup_filter                  # 1.5.0-rc.3 (C299) : menus et bulles en verre
 
-        self._popup_glass = make_popup_filter(theme.is_ios)
-        self.qapp.installEventFilter(self._popup_glass)
+        self._popup_glass = make_popup_filter(theme.is_ios, self)
+        self._popup_glass_on = False
+        self._sync_popup_glass()
         self._place_window(settings)
 
         self.show_view("home")
@@ -316,8 +317,11 @@ class DJSyncApp(QMainWindow):
         if splash is not None:
             splash.close()
         from .splash import close_native
+        from .startup import attach, ready
 
         close_native()
+        attach(None)
+        ready()                                                  # 1.5.0-rc.4 (C311) : l'écran du lanceur se ferme
         # 1.4.0-rc.4 (B76) : volet replié refait une fois la fenêtre à sa taille et son zoom définitifs
         # (au lancement, la mise en forme était faite trop tôt : icônes serrées jusqu'à déplier / replier)
         def relayout() -> None:
@@ -666,6 +670,9 @@ class DJSyncApp(QMainWindow):
         self._float_follow = _Follow(central)
         central.installEventFilter(self._float_follow)
         self.stack.installEventFilter(self._float_follow)            # volet replié ou déplié
+        from .liquid import StickyTops
+
+        self._sticky = StickyTops(self, central, self.stack)        # 1.5.0-rc.4 (C305) : haut de page collé
         self.stack.widgetAdded.connect(lambda i: self._reserve_float(self.stack.widget(i)))
         for i in range(self.stack.count()):
             self._reserve_float(self.stack.widget(i))
@@ -673,18 +680,21 @@ class DJSyncApp(QMainWindow):
         QTimer.singleShot(0, self._place_player)
 
     def _reserve_float(self, page: Any) -> None:
-        """Place de la capsule en bas d'une page (ou, pour la Bibliothèque, marge de fin de liste)."""
+        """Bas d'une page sous la capsule. 1.5.0-rc.4 (C304) : les listes de toutes les pages défilent sous la capsule
+        (marge de fin de liste) ; une page sans liste en bas garde la place de la capsule (ui/liquid.py)."""
         space = self._float_space
         if page is None or not space or page.property("floatReserved"):
             return
         page.setProperty("floatReserved", True)
+        sticky = getattr(self, "_sticky", None)
+        if sticky is not None:
+            sticky.adopt(page)                                       # C305 : haut collé, en verre
         if hasattr(page, "float_under"):
             page.float_under(space)
             return
-        lay = page.layout()
-        if lay is not None:
-            m = lay.contentsMargins()
-            lay.setContentsMargins(m.left(), m.top(), m.right(), m.bottom() + space)
+        from .liquid import reserve
+
+        reserve(page, space)
 
     def _place_player(self) -> None:
         bar = getattr(self, "player_bar", None)
@@ -718,6 +728,7 @@ class DJSyncApp(QMainWindow):
         redessinée (elle part) ; seule la vue affichée est reconstruite, les autres à leur première ouverture."""
         current = self._current or "home"
         self._veil(True)
+        self._app_filters(False)                     # 1.5.0-rc.4 (C310)
         try:
             i18n.set_language(self.ctrl.settings.language)
             theme.apply_style(getattr(self.ctrl.settings, "ui_style", theme.DEFAULT_STYLE))   # 1.5.0 (C267)
@@ -731,12 +742,14 @@ class DJSyncApp(QMainWindow):
             self.ctrl.reset_listeners(self._listener_mark)
             old = self.centralWidget()
             if old is not None:
-                self.takeCentralWidget()
+                # 1.5.0-rc.4 (C310) : détruite sur place, sans takeCentralWidget (qui la détachait d'abord en fenêtre
+                # cachée : toute l'arborescence repassait par le style, ≈ 90 ms dans le cloud)
                 old.hide()
                 old.deleteLater()
                 # C289 : détruite tout de suite quand on n'est pas dans un clic de cette interface (Qt s'en charge
                 # sinon au retour dans la boucle) : la feuille de style ne repasse plus sur l'ancienne interface
                 QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+            self._sync_popup_glass()
             self._apply_theme()
             self._nav = {}
             self._build(lazy=True)
@@ -748,7 +761,34 @@ class DJSyncApp(QMainWindow):
             self._badge()
             self._analysis_changed()
         finally:
+            self._app_filters(True)
             self._veil(False)
+
+    def _sync_popup_glass(self) -> None:
+        """1.5.0-rc.4 (C310, B148) : le filtre des menus en verre n'écoute l'application qu'en Liquid (il voyait passer
+        chaque évènement de l'app, dans tous les styles)."""
+        want = theme.is_ios()
+        if want != self._popup_glass_on:
+            if want and not self._filters_off:
+                self.qapp.installEventFilter(self._popup_glass)
+            elif not want:
+                self.qapp.removeEventFilter(self._popup_glass)
+            self._popup_glass_on = want
+
+    _filters_off = False
+
+    def _app_filters(self, on: bool) -> None:
+        """1.5.0-rc.4 (C310) : filtres d'évènements de l'application (molette du zoom, menus en verre) retirés pendant
+        une reconstruction : des dizaines de milliers d'évènements ne repassent plus par Python."""
+        from . import zoom as _zoom
+
+        self._filters_off = not on
+        filters = [getattr(_zoom._AppFilter, "_instance", None)]
+        if getattr(self, "_popup_glass_on", False):
+            filters.append(self._popup_glass)
+        for flt in filters:
+            if flt is not None:
+                (self.qapp.installEventFilter if on else self.qapp.removeEventFilter)(flt)
 
     def _soon(self, fn: Callable[[], None]) -> None:
         """1.5.0-rc.2 (C289) : une reconstruction demandée par un évènement part au prochain tour de boucle
@@ -795,6 +835,10 @@ class DJSyncApp(QMainWindow):
                                   theme.CURRENT_STYLE)      # 1.4.3 (C53), C238, 1.5.0 (C267)
         self._built_zoom = self.ctrl.settings.zoom          # 1.5.0-rc.2 (C291)
         self._built_key = self._look_key()
+        if not os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("DJSYNC_HOME"):
+            from .startup import write_look
+
+            write_look()                                         # 1.5.0-rc.4 (C311) : couleurs du prochain écran
         try:
             self._window_chrome()
         except Exception:  # noqa: BLE001
@@ -805,7 +849,7 @@ class DJSyncApp(QMainWindow):
         retiré le temps que Qt repasse sur chaque widget (≈ 120 000 appels Python évités)."""
         from . import zoom as _zoom
 
-        flt = getattr(_zoom._AppFilter, "_instance", None)
+        flt = None if self._filters_off else getattr(_zoom._AppFilter, "_instance", None)
         if flt is not None:
             self.qapp.removeEventFilter(flt)
         try:
