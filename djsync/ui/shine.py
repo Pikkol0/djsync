@@ -130,11 +130,19 @@ class Clock(QObject):
             first = max(0, view.rowAt(0))
             last = view.rowAt(vp.height() - 1)
             last = view.model().rowCount() - 1 if last < 0 else last
-            # une ligne n'est redessinée que si son reflet passe (ou vient de finir)
+            # une case n'est redessinée que si son reflet passe (ou vient de finir) ; 1.5.0-rc.4 (B148) : seulement
+            # les cases or / argent, plus la ligne entière
+            cols = getattr(view, "shine_columns", lambda: [])()
+            spans = [(view.columnViewportPosition(c), view.columnWidth(c)) for c in cols if not view.isColumnHidden(c)]
+            if not cols:
+                spans = [(0, vp.width())]
             for row in range(first, last + 1):
                 t = (now + row * ROW_SHIFT) % PERIOD
                 if t < SWEEP + 1.0 / FPS:
-                    vp.update(0, view.rowViewportPosition(row), vp.width(), view.rowHeight(row))
+                    y, h = view.rowViewportPosition(row), view.rowHeight(row)
+                    for x, w in spans:
+                        if w > 0:
+                            vp.update(x, y, w, h)
                     self.ticks += 1
 
 

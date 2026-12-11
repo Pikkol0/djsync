@@ -179,7 +179,7 @@ def test_c299_liquidj_floating_glass_player_and_lists(quiet):
     from djsync.ui import theme
     from djsync.ui.table import _cell_colors, _cell_extras
 
-    assert t("style.ios") == "LiquiDJ"
+    assert t("style.ios") == "Liquid"                                # 1.5.0-rc.4 (C307) : nom affiché
     _use(quiet, "ios")
     bar = quiet.player_bar
     assert pump(quiet, 3, lambda: bar.box.source is quiet.stack and bar.box._backdrop is not None)

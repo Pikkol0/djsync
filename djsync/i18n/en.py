@@ -2639,9 +2639,9 @@ STRINGS = {
     "lib.selection_clear": "Click to clear the selection",
     "import.spotify_links_streaming": "Reading Spotify links: {read}/{total} tracks read · matching {done}/{read}…",  # 1.4.5 (C286)
     "settings.style": "Style",  # 1.5.0
-    "settings.style_tip": "reCOREdbox: the look of Rekordbox. Vibe: DJSync's original look. LiquiDJ: an iPad app in Liquid Glass. Vintage: 2000s software, metallic buttons. Every function stays in the same place; the colour and the background stay yours (remembered per style).",  # 1.5.0-rc.3
-    "style.recoredbox": "reCOREdbox",  # 1.5.0
-    "style.vibe": "Vibe",  # 1.5.0
+    "settings.style_tip": "Classic: DJSync's original look. Liquid: blurred glass and rounded shapes. Pro: dense and familiar, like Rekordbox. Analog: brushed metal, LCD screen and meters. Every function stays in the same place; the colour and the background stay yours (remembered per style).",  # 1.5.0-rc.4 (C307)
+    "style.recoredbox": "Pro",  # 1.5.0 ; 1.5.0-rc.4 (C307)
+    "style.vibe": "Classic",  # 1.5.0 ; 1.5.0-rc.4 (C307)
     "style.recoredbox_tip": "The look of Rekordbox: black, small text, dense rows, blue selection, loaded track in green",  # 1.5.0-rc.3
     "style.vibe_tip": "DJSync's original look: rounded and airy",  # 1.5.0-rc.3
     "welcome.progress": "Step {i} of {n} · {left} to go",  # 1.5.0
@@ -2693,10 +2693,14 @@ STRINGS = {
     "theme.apple_blue": "System blue",  # 1.5.0-rc.2
     "settings.background_rekordbox": "Rekordbox black",  # 1.5.0-rc.3
     "theme.family_styles": "Styles",  # 1.5.0-rc.2
-    "style.vintage": "Vintage",  # 1.5.0-rc.2
+    "style.vintage": "Analog",  # 1.5.0-rc.2 ; 1.5.0-rc.4 (C307)
     "style.vintage_tip": "2000s software, dark: brushed metal, glossy 3D buttons, glass play button, LCD display",  # 1.5.0-rc.3
-    "settings.background_vintage": "Brushed metal (Vintage)",  # 1.5.0-rc.3
-    "style.ios": "LiquiDJ",  # 1.5.0-rc.3 (C299)
+    "settings.background_vintage": "Brushed metal (Analog)",  # 1.5.0-rc.3
+    "style.ios": "Liquid",  # 1.5.0-rc.3 (C299) ; 1.5.0-rc.4 (C307)
+    "style.vibe_line": "DJSync's original look, dark and understated.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
+    "style.ios_line": "Blurred glass and rounded shapes, the most modern.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
+    "style.recoredbox_line": "Dense and familiar, like Rekordbox: more tracks on screen.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
+    "style.vintage_line": "Brushed metal, LCD screen and meters: the spirit of DJ hardware.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
     "style.ios_tip": "Like an iPad app (Liquid Glass): sidebar, large title, rounded lists, glass buttons and menus, a floating glass player over the content",  # 1.5.0-rc.3 (C299)
-    "settings.background_ios": "LiquiDJ black",  # 1.5.0-rc.3 (C299)
+    "settings.background_ios": "Liquid black",  # 1.5.0-rc.3 (C299)
 }

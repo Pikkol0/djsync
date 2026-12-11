@@ -910,15 +910,19 @@ _SYSTEM_FAMILY: Optional[str] = None
 # 1.5.0-rc.3 : police de chaque style, par ordre de préférence (la première installée ; sinon celle du système)
 STYLE_FONTS = {
     "recoredbox": ("Arial", "Helvetica", "Liberation Sans", "Arimo", "Helvetica Neue"),     # C297 : Rekordbox
-    "ios": ("Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI"),                    # C299 (SF Pro sur Mac)
+    # C299 (SF Pro sur Mac) ; 1.5.0-rc.4 (B146) : hors Mac et Windows, une police proche de SF Pro (Inter,
+    # Cantarell, Noto Sans…) plutôt que celle du système (souvent DejaVu Sans, bien plus large : la barre de la
+    # Bibliothèque ne tenait plus à 1280 px)
+    "ios": ("Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Inter", "Cantarell", "Noto Sans", "Roboto",
+            "Ubuntu", "Liberation Sans", "Arimo"),
     "vintage": ("Tahoma", "Verdana", "DejaVu Sans", "Bitstream Vera Sans"),                 # C300
 }
 
 
 def style_family() -> str:
     """1.5.0 (C267) : police du style. Vibe (C301) : celle du système (comme en 1.4.5). reCOREdbox : Arial /
-    Helvetica ; LiquiDJ : SF Pro (police du système) sur Mac, Segoe UI Variable sous Windows, celle du système
-    ailleurs (1.5.0-rc.3 : Inter n'est plus fournie) ;
+    Helvetica ; Liquid : SF Pro (police du système) sur Mac, Segoe UI Variable sous Windows, ailleurs une police
+    proche installée (Inter, Cantarell, Noto Sans… ; 1.5.0-rc.4, B146), sinon celle du système ;
     Vintage : Tahoma / Verdana. Aucune trouvée : celle du système."""
     global _SYSTEM_FAMILY
     try:

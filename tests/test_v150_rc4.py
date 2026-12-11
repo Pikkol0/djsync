@@ -1,0 +1,166 @@
+"""1.5.0-rc.4 : retours de la rc.3 (B145, C304 à C307, C309), CI de la rc.3 (B146), défilement (B148), interface
+instantanée (C310), démarrage (C311), site (B147)."""
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+import pytest
+
+from .qt_util import pump
+from .test_v122 import demo, usb  # noqa: F401  (fixtures)
+from .test_v150_rc3 import STYLES, _library, _use, quiet  # noqa: F401
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+# ------------------------------------------------------------------ B148 : dessin des cases
+def _repaint_ms(table, n=30):
+    vp = table.viewport()
+    for _ in range(3):
+        vp.repaint()
+    a = time.perf_counter()
+    for _ in range(n):
+        vp.repaint()
+    return (time.perf_counter() - a) * 1000 / n
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_b148_cells_drawn_without_asking_the_model(quiet, style, monkeypatch):  # noqa: F811
+    """Le tableau dessine ses cases sans passer par data() (≈ 9 appels par case et par image en 1.5.0-rc.3)."""
+    from djsync.ui import table as table_mod
+
+    quiet.resize(1600, 900)
+    _use(quiet, style)
+    lib = _library(quiet)
+    calls = []
+    real = table_mod._Model.data
+
+    def spy(self, index, role=0):
+        calls.append(role)
+        return real(self, index, role)
+
+    monkeypatch.setattr(table_mod._Model, "data", spy)
+    lib.table.viewport().repaint()
+    assert calls == []
+    rows = lib.table.displayed_rows()
+    assert rows and lib.table.model().index(0, lib.table.column_index("title")).data() == rows[0].values["title"]
+
+
+def test_b148_drawing_a_frame_is_fast(quiet):  # noqa: F811
+    """Objectif < 8 ms par image pour 80 cases (≈ 40 ms en 1.5.0-rc.3, mesuré dans le cloud) : mesure dans chaque
+    style, ramenée à 80 cases ; la limite du test garde de la marge pour les machines de la CI."""
+    quiet.resize(1600, 900)
+    worst = 0.0
+    for style in STYLES:
+        _use(quiet, style)
+        lib = _library(quiet)
+        t = lib.table
+        cells = t.model().rowCount() * sum(1 for i in range(t.model().columnCount()) if not t.isColumnHidden(i))
+        ms = _repaint_ms(t) * 80 / max(1, cells)
+        print(f"B148 {style}: {ms:.1f} ms / 80 cells")
+        worst = max(worst, ms)
+    assert worst < 16
+
+
+def test_b148_shine_redraws_only_metal_cells():
+    from PySide6.QtWidgets import QApplication
+
+    from djsync.ui import shine, theme
+    from djsync.ui.table import Column, Row, TrackTable
+
+    QApplication.instance() or QApplication([])
+    tbl = TrackTable(None, [Column("t", "T", 160), Column("q", "Q", 120)])
+    tbl.set_rows([Row(str(i), {"t": f"son {i}", "q": "FLAC", "q__color": theme.GOLD}) for i in range(12)])
+    tbl.resize(400, 300)
+    tbl.show()
+    try:
+        assert tbl.has_shine() and tbl.shine_columns() == [1]
+        updates = []
+        tbl.viewport().update = lambda *a: updates.append(a)                     # type: ignore[method-assign]
+        clock = shine.Clock.get()
+        real_time = shine.time.monotonic
+        shine.time.monotonic = lambda: 0.0                                        # reflet sur la 1re ligne
+        monkey_active = clock._active
+        clock._active = lambda v: v is tbl                                         # type: ignore[method-assign]
+        try:
+            clock._tick()
+        finally:
+            clock._active = monkey_active                                         # type: ignore[method-assign]
+            shine.time.monotonic = real_time
+        assert updates and all(a[0] == tbl.columnViewportPosition(1) and a[2] == tbl.columnWidth(1) for a in updates)
+    finally:
+        tbl.close()
+
+
+# ------------------------------------------------------------------ B145 : bouton d'analyse de chaque ligne
+@pytest.mark.parametrize("style", STYLES)
+def test_b145_row_button_stays_inside_its_row(style):
+    from PySide6.QtCore import QRect
+
+    from djsync.ui import theme
+    from djsync.ui.table import _ButtonDelegate
+
+    state = theme.snapshot() if hasattr(theme, "snapshot") else None
+    old = theme.CURRENT_STYLE
+    try:
+        theme.CURRENT_STYLE = style
+        h = theme.row_height(13)
+        rect = QRect(100, 40, 60, h)
+        box = _ButtonDelegate.box_rect(rect)
+        assert rect.top() <= box.top() and box.bottom() <= rect.top() + rect.height()
+        assert box.height() <= max(8, h - 2)
+    finally:
+        theme.CURRENT_STYLE = old
+        if state is not None:
+            theme.restore(state)
+
+
+def test_b145_analyse_button_of_the_analysis_list_fits_the_row(quiet):  # noqa: F811
+    """La liste d'analyse (Téléchargements) dans les 4 styles : chaque bouton « Analyser » reste dans sa ligne."""
+    from djsync.ui import theme
+    from djsync.ui.table import Row, _ButtonDelegate
+
+    quiet.resize(1400, 800)
+    for style in STYLES:
+        _use(quiet, style)
+        t = quiet.views["downloads"].an_table
+        t.set_rows([Row(str(i), {"title": f"son {i}", "an": "1"}) for i in range(3)])
+        t.apply_metrics()
+        pad = theme.px(6)
+        for r in range(2):
+            rect = t.visualRect(t.model().index(r, t.column_index("an")))
+            box = _ButtonDelegate.box_rect(rect.adjusted(pad, 0, -pad, 0))
+            assert box.top() >= rect.top() and box.bottom() <= rect.bottom() + 1, (style, rect, box)
+
+
+# ------------------------------------------------------------------ B146 : CI de la rc.3
+def test_b146_liquid_font_close_to_sf_pro_off_mac_and_windows():
+    from djsync.ui import theme
+
+    fonts = theme.STYLE_FONTS["ios"]
+    assert fonts[:3] == ("Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI")
+    assert "Inter" in fonts and "Liberation Sans" in fonts and "DejaVu Sans" not in fonts
+
+
+def test_b146_flash_shows_the_accent_at_once(demo):  # noqa: F811
+    from PySide6.QtWidgets import QLabel
+
+    from djsync.ui import motion, theme
+
+    motion.force(True)
+    try:
+        lbl = QLabel("3", demo)
+        assert motion.flash_text(lbl, theme.ACCENT, theme.DIM)
+        assert "color" in lbl.styleSheet()                         # sans attendre la première image
+        assert pump(demo, 2, lambda: lbl.styleSheet() == "")
+    finally:
+        motion.force(None)
+
+
+def test_b146_windows_tests_see_the_system_fonts():
+    import os
+    import sys
+
+    if sys.platform == "win32":
+        assert os.environ.get("QT_QPA_FONTDIR", "").lower().endswith("fonts")
