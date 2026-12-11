@@ -317,8 +317,11 @@ class DJSyncApp(QMainWindow):
         if splash is not None:
             splash.close()
         from .splash import close_native
+        from .startup import attach, ready
 
         close_native()
+        attach(None)
+        ready()                                                  # 1.5.0-rc.4 (C311) : l'écran du lanceur se ferme
         # 1.4.0-rc.4 (B76) : volet replié refait une fois la fenêtre à sa taille et son zoom définitifs
         # (au lancement, la mise en forme était faite trop tôt : icônes serrées jusqu'à déplier / replier)
         def relayout() -> None:
@@ -832,6 +835,10 @@ class DJSyncApp(QMainWindow):
                                   theme.CURRENT_STYLE)      # 1.4.3 (C53), C238, 1.5.0 (C267)
         self._built_zoom = self.ctrl.settings.zoom          # 1.5.0-rc.2 (C291)
         self._built_key = self._look_key()
+        if not os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("DJSYNC_HOME"):
+            from .startup import write_look
+
+            write_look()                                         # 1.5.0-rc.4 (C311) : couleurs du prochain écran
         try:
             self._window_chrome()
         except Exception:  # noqa: BLE001

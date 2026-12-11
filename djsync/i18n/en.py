@@ -2701,6 +2701,11 @@ STRINGS = {
     "style.ios_line": "Blurred glass and rounded shapes, the most modern.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
     "style.recoredbox_line": "Dense and familiar, like Rekordbox: more tracks on screen.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
     "style.vintage_line": "Brushed metal, LCD screen and meters: the spirit of DJ hardware.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
+    "startup.check": "Checking…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
+    "startup.update": "Updating…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
+    "startup.start": "Starting…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
+    "startup.modules": "Loading modules…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
+    "startup.library": "Opening the library…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
     "style.ios_tip": "Like an iPad app (Liquid Glass): sidebar, large title, rounded lists, glass buttons and menus, a floating glass player over the content",  # 1.5.0-rc.3 (C299)
     "settings.background_ios": "Liquid black",  # 1.5.0-rc.3 (C299)
 }

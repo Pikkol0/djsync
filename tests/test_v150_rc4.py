@@ -270,3 +270,92 @@ def test_b147_pages_built_then_deployed_in_two_jobs():
     build, deploy = jobs.split("\n  deploy:\n", 1)
     assert "actions/upload-pages-artifact" in build and "deploy-pages" not in build
     assert "needs: build" in deploy and "actions/deploy-pages@v4" in deploy and "name: github-pages" in deploy
+
+
+# ------------------------------------------------------------------ C311 : un seul écran de démarrage
+def test_c311_launcher_draws_the_screen_and_listens_to_the_app():
+    import re
+
+    from djsync.ui import startup
+
+    src = (ROOT / "packaging" / "launcher" / "launcher.c").read_text(encoding="utf-8")
+    steps = dict(re.findall(r"#define (STEP_[A-Z]+) (\d+)", src))
+    assert {k: int(v) for k, v in steps.items()} == {"STEP_CHECK": startup.STEP_CHECK,
+                                                    "STEP_UPDATE": startup.STEP_UPDATE,
+                                                    "STEP_START": startup.STEP_START,
+                                                    "STEP_MODULES": startup.STEP_MODULES,
+                                                    "STEP_LIBRARY": startup.STEP_LIBRARY}
+    assert "#define WM_DJ_PROGRESS (WM_APP + 1)" in src and "#define WM_DJ_READY (WM_APP + 2)" in src
+    assert startup.WM_DJ_PROGRESS == 0x8001 and startup.WM_DJ_READY == 0x8002
+    assert 'L"DJSYNC_SPLASH_HWND"' in src and "MsgWaitForMultipleObjects(1, &pi.hProcess" in src
+    assert "data\\\\splash.txt" in src and "read_look(base)" in src
+    main = src[src.index("int WINAPI wWinMain"):]
+    assert main.index("splash_open(version)") < main.index("extract(self")             # l'écran, dès le clic
+    assert main.index("splash_open(version)") < main.index("CreateProcessW(exe, cmd")
+    assert "PROGRESS_CLASSW" not in src                                                 # plus de petite fenêtre grise
+    spec = (ROOT / "packaging" / "DJSync.spec").read_text(encoding="utf-8")
+    assert "Splash(" not in spec and "splash.binaries" not in spec                      # Tcl/Tk retiré
+
+
+def test_c311_app_reports_its_steps_and_closes_the_launcher_screen(monkeypatch):
+    from djsync.ui import startup
+
+    posted = []
+    monkeypatch.setattr(startup, "launcher_window", lambda: 1234)
+    monkeypatch.setattr(startup, "_post", lambda msg, w, l: posted.append((msg, w, l)) or True)
+
+    class Screen:
+        steps = []
+
+        def set_step(self, step, pct):
+            self.steps.append((step, pct))
+
+    scr = Screen()
+    startup.attach(scr)
+    startup.report(startup.STEP_MODULES, 30)
+    startup.report(startup.STEP_LIBRARY, 140)
+    startup.ready()
+    startup.attach(None)
+    assert posted == [(startup.WM_DJ_PROGRESS, 30, startup.STEP_MODULES),
+                      (startup.WM_DJ_PROGRESS, 100, startup.STEP_LIBRARY), (startup.WM_DJ_READY, 0, 0)]
+    assert scr.steps == [(startup.STEP_MODULES, 30), (startup.STEP_LIBRARY, 100)]
+
+
+def test_c311_launch_shows_the_qt_screen_only_without_the_launcher():
+    import inspect
+
+    from djsync.ui import launcher
+
+    src = inspect.getsource(launcher.main)
+    assert "None if startup.launcher_window() else splash.show(app)" in src
+    assert src.index("startup.report(startup.STEP_MODULES, 10)") < src.index("from PySide6.QtWidgets import")
+
+
+def test_c311_qt_screen_has_the_bar_and_the_step():
+    from PySide6.QtWidgets import QApplication
+
+    from djsync.i18n import set_language, t
+    from djsync.ui import splash, startup
+
+    app = QApplication.instance() or QApplication([])
+    set_language("en")
+    s = splash.Splash(app)
+    try:
+        empty = s.frame(None).toImage()
+        s.set_step(startup.STEP_LIBRARY, 60)
+        assert s.step_text() in (t("startup.library"), "Opening the library…")
+        half = s.frame(None).toImage()
+        assert empty != half
+        x = int(40 + (splash.WIDTH - 80) * 0.3 * s.ratio)
+        assert half.pixelColor(int(x), int(190 * s.ratio)) != empty.pixelColor(int(x), int(190 * s.ratio))
+    finally:
+        s.close()
+
+
+def test_c311_colours_for_the_next_screen(tmp_path):
+    from djsync.ui import startup, theme
+
+    assert startup.write_look(tmp_path)
+    text = (tmp_path / "splash.txt").read_text(encoding="utf-8")
+    assert f"accent={theme.ACCENT}" in text and f"bg={theme.BG}" in text and "lang=" in text
+    assert not startup.write_look(tmp_path)                       # inchangé : pas réécrit

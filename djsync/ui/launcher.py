@@ -72,6 +72,9 @@ def main() -> int:
 
     if portable.translocated() and portable.leave_translocation():
         return 0                                    # macOS : relancé depuis la clé, sans quarantaine
+    from . import startup                           # 1.5.0-rc.4 (C311) : avancement sur l'écran du lanceur
+
+    startup.report(startup.STEP_MODULES, 10)
     _setup_logging()
     portable.prepare_environment()
     from ..core import usage                        # 1.4.5 (C246) : session fermée proprement ou non
@@ -89,10 +92,14 @@ def main() -> int:
     app = QApplication(sys.argv[:1])
     app.setStyle("Fusion")
     app.setApplicationName("DJSync")
-    screen = splash.show(app)
+    # 1.5.0-rc.4 (C311) : un seul écran ; dans l'exe Windows, celui du lanceur (affiché dès le clic), sinon l'écran Qt
+    screen = None if startup.launcher_window() else splash.show(app)
+    startup.attach(screen)
+    startup.report(startup.STEP_MODULES, 30)
     try:
         from .app import DJSyncApp      # import lourd : pendant que l'écran de démarrage est visible
 
+        startup.report(startup.STEP_LIBRARY, 65)
         window = DJSyncApp(splash=screen)
         from ..core import error_reports            # 1.2.3 : exceptions non rattrapées -> rapport proposé
 
@@ -101,6 +108,7 @@ def main() -> int:
         if screen is not None:
             screen.close()
         splash.close_native()
+        startup.ready()                             # l'écran du lanceur ne reste pas ouvert
         raise
     window.reveal()
     from .. import full_version

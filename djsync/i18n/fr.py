@@ -2701,6 +2701,11 @@ STRINGS = {
     "style.ios_line": "Verre flouté et formes arrondies, le plus moderne.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
     "style.recoredbox_line": "Dense et familier comme Rekordbox, plus de sons à l'écran.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
     "style.vintage_line": "Métal brossé, écran LCD et jauges, l'esprit du matériel DJ.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
+    "startup.check": "Vérification…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
+    "startup.update": "Mise à jour…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
+    "startup.start": "Démarrage…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
+    "startup.modules": "Chargement des modules…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
+    "startup.library": "Ouverture de la bibliothèque…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
     "style.ios_tip": "Comme une app d'iPad (Liquid Glass) : barre latérale, grand titre, listes arrondies, boutons et menus en verre, lecteur en verre flottant sur le contenu",  # 1.5.0-rc.3 (C299)
     "settings.background_ios": "Noir Liquid",  # 1.5.0-rc.3 (C299)
 }
