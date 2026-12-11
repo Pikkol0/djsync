@@ -286,3 +286,47 @@ style mis à jour (Apparence à part, accueil en deux pages Style puis Couleurs,
 | BIB-13 | Auteur | Windows | Liquid puis Classic : ouvrir une playlist de 4 sons ou plus, une de moins de 4, « Tous les sons » ; cliquer l'image ▸ « Changer l'image… », choisir une photo, redémarrer ; puis « Revenir aux pochettes ». En Pro et Analog : pas d'image. | Mosaïque des 4 premières pochettes ; dégradé de la couleur sinon ; la photo choisie reste après redémarrage, gardée dans les données de DJSync seulement (rien sur la clé ni dans Rekordbox). |
 | BIB-14 | Auteur | Windows | Dans les 4 styles : playlist vide ; recherche sans résultat ; débrancher la clé (Bibliothèque) ; Diagnostic ▸ Fichiers introuvables sur une bibliothèque propre. | Un dessin adapté au style (trait fin, verre, carré, LCD), une phrase et le bouton utile : Rechercher ; Haute qualité / Soulseek ; Utiliser Cet ordinateur ; coche « Rien à régler ». |
 | STY-32 | Auteur | Windows | Style Analog : lire un son, mettre en pause ; passer en mode léger, puis Animations = Aucune. | Vu-mètre gauche / droite dans le lecteur, vert → jaune → rouge, crête maintenue un instant ; au repos en pause ; figé en mode léger et avec Aucune. |
+
+## rc.6 (retours de la rc.5 : micro-fenêtres, Liquid plus fin, Apparence)
+
+Fiches codées : B152, B153, B154, B155, C324, C325, C326, C327, C328, C329, C330.
+Micro-fenêtres (B152) : trouvées en lançant l'app et en notant chaque fenêtre de premier niveau montrée pendant les
+changements de style, de couleur et de fond, l'ouverture des pages et l'accueil. Causes : l'aide des lignes de
+Paramètres (≈ 32 petites fenêtres à chaque reconstruction), deux boutons de l'accueil et la mosaïque de playlist,
+rendus visibles avant d'être placés dans la page. Barre du haut (B153) : le cadre Windows (sombre, Acrylic, coins) et
+l'icône étaient refaits à chaque reconstruction ; ils ne le sont plus que s'ils changent (à juger sous Windows 11).
+Écrans de chargement vérifiés : le voile « Application… » s'affiche avant chaque reconstruction (et prend maintenant
+la nouvelle couleur) ; écrans de démarrage et pages vides : tests verts. L'accueil garde les couleurs repliées (il
+doit tenir sans défiler) ; les Paramètres les montrent toutes.
+Tests automatiques : `tests/test_v150_rc6.py` (dont un espion qui échoue si une fenêtre éclair s'ouvre), tests des
+rc précédentes mis à jour (62 couleurs, familles en rangées, aide en infobulle, styles en ligne).
+
+### Fenêtres éclair et barre du haut (B152, B153)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| FEN-1 | Auteur | Windows | Paramètres ▸ Apparence : changer de style, de couleur d'accent puis de fond ; ouvrir la Bibliothèque, une playlist, l'accueil (Aide ▸ Revoir l'accueil). | Aucune petite fenêtre ne s'ouvre, même un instant. |
+| FEN-2 | Auteur | Windows | Changer plusieurs fois de couleur d'accent sans changer de style ni de luminosité, en regardant la barre de titre Windows. | La barre de titre ne tremble plus ; le voile « Application… » montre le logo dans la nouvelle couleur. |
+
+### Liquid (C325, C327)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| STY-33 | Auteur | Windows | Style Liquid, zoom par défaut : Accueil, Bibliothèque, Paramètres. | Texte, titres et icônes plus petits et plus fins qu'en rc.5 (plus de graisses très épaisses) ; lignes de liste un peu moins hautes ; rien ne change de place. |
+| STY-34 | Auteur | Windows | Liquid : regarder le lecteur et le haut de page au-dessus d'une liste colorée, faire défiler. | Verre plus transparent, flou doux, sans grain ni damier. |
+
+### Bibliothèque (C324, C326)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| BIB-15 | Auteur | Windows | Survoler les lignes de la Bibliothèque (animations « Toutes »). | Plus de bouton lecture rond sur la ligne ; le double-clic lance toujours la lecture ; la carte Mode live garde le sien. |
+| BIB-16 | Auteur | Windows | Liquid ou Classic : ouvrir une playlist dont seuls quelques sons ont une pochette, puis une sans aucune pochette. | Mosaïque de 4 vraies pochettes prises dans la playlist (aucune case grise) ; 1 à 3 pochettes : la première en grand ; aucune : dégradé. |
+
+### Paramètres ▸ Apparence (B154, C328, C329, C330)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| PAR-4 | Auteur | Windows | Parcourir les sections des Paramètres ; survoler le titre d'une ligne. | Plus d'aide sous les titres ni de ⓘ ; l'aide s'affiche en infobulle au survol de la ligne. La recherche des Paramètres trouve toujours un réglage par un mot de son aide. |
+| PAR-5 | Auteur | Windows | Apparence : regarder le choix du style. | 4 petites miniatures sur une ligne (nom seul, description en infobulle), bien moins de place qu'en rc.5. |
+| PAR-6 | Auteur | Windows | Apparence : couleur d'accent et fond, en Sombre puis en Clair. | Toutes les couleurs affichées d'office par famille (Néon en tête, puis Vives, Profondes, Pastel, Styles) ; tous les fonds affichés d'office, chacun en mini-fenêtre (volet teinté, carte, trait de couleur) bien distincte en sombre comme en clair ; le fond choisi est entouré de la couleur d'accent. |
+| PRE-20 | Auteur | Windows | Premier accueil, page Couleurs (1280 × 720). | « Star DJSync on GitHub » entier (page Langue) ; la page Couleurs tient toujours sans défiler (couleurs repliées derrière « Toutes les couleurs »). |

@@ -657,8 +657,8 @@ class DJSyncApp(QMainWindow):
 
         bar.box.tint_top = QColor(theme.mix(theme.BG, theme.TEXT, 0.10 if dark else 0.02))
         bar.box.tint_bottom = QColor(theme.mix(theme.BG, theme.TEXT, 0.06 if dark else 0.08))
-        bar.box.tint_top.setAlpha(140 if dark else 170)
-        bar.box.tint_bottom.setAlpha(170 if dark else 200)
+        bar.box.tint_top.setAlpha(105 if dark else 135)          # 1.5.0-rc.6 (C327) : verre plus transparent
+        bar.box.tint_bottom.setAlpha(135 if dark else 165)
         bar.box.rim = QColor(255, 255, 255, 36) if dark else QColor(0, 0, 0, 30)
         bar.box.sheen = QColor(255, 255, 255, 56) if dark else QColor(255, 255, 255, 200)     # C314 : reflet du verre
         bar.box.base_tints = (QColor(bar.box.tint_top), QColor(bar.box.tint_bottom))   # C320 : teinte de la pochette
@@ -739,6 +739,7 @@ class DJSyncApp(QMainWindow):
             theme.apply_background(getattr(self.ctrl.settings, "background", "default"),
                                    getattr(self.ctrl.settings, "brightness", "dark"))
             theme.apply_palette(self.ctrl.settings.theme)
+            self._veil(True)                         # 1.5.0-rc.6 (B153) : voile repeint dans la nouvelle couleur
             from .widgets import InfoDot, set_tooltips_enabled
 
             InfoDot.close_any()
@@ -759,7 +760,9 @@ class DJSyncApp(QMainWindow):
             self._build(lazy=True)
             QTimer.singleShot(0, self._name_buttons)                 # 1.4.3 (A2-20)
             self._remember_built()
-            self.setWindowIcon(QIcon(logo_pixmap(64, theme.ACCENT)))
+            if getattr(self, "_icon_accent", None) != theme.ACCENT:      # 1.5.0-rc.6 (B153) : seulement si elle change
+                self._icon_accent = theme.ACCENT
+                self.setWindowIcon(QIcon(logo_pixmap(64, theme.ACCENT)))
             self.show_view(current)
             self._drive_changed()
             self._badge()
@@ -831,7 +834,13 @@ class DJSyncApp(QMainWindow):
         """1.5.0-rc.2 (C299) : barre de titre native accordée au style (Windows 11)."""
         from .glass import apply_window_chrome
 
-        apply_window_chrome(self, theme.CURRENT_STYLE, theme.luminance(theme.BG) < 0.5)
+        # 1.5.0-rc.6 (B153) : cadre Windows réappliqué seulement s'il change (sinon la barre de titre se redessinait et
+        # tremblait à chaque changement de couleur)
+        want = (theme.CURRENT_STYLE == "ios", theme.luminance(theme.BG) < 0.5)
+        if getattr(self, "_chrome_applied", None) == want:
+            return
+        if apply_window_chrome(self, theme.CURRENT_STYLE, want[1]):
+            self._chrome_applied = want
 
     def _remember_built(self) -> None:
         self._built_accent = theme.ACCENT          # 1.3.0-rc.4 (B23)

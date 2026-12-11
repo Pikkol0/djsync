@@ -119,9 +119,10 @@ def test_c226_palettes_backgrounds_and_themes(demo):  # noqa: F811
 
     from .qt_util import pump
 
-    assert all(len(v) == 16 for v in FAMILIES.values()) and len(PALETTES) == 50   # rc.2 : + bleus des styles
+    # rc.2 : + bleus des styles ; 1.5.0-rc.6 (C330) : + famille Néon (12)
+    assert all(len(v) == (12 if k == "neon" else 16) for k, v in FAMILIES.items()) and len(PALETTES) == 62
     for names in FAMILIES.values():                        # rangées par teinte, pas deux couleurs identiques
-        assert len({PALETTES[n].upper() for n in names}) == 16
+        assert len({PALETTES[n].upper() for n in names}) == len(names)
     assert {"navy", "brown", "fir", "prune"} <= set(theme.BACKGROUNDS)
     assert all(bg in theme.BACKGROUNDS and light in theme.BRIGHTNESSES and acc in PALETTES
                for bg, light, acc in THEMES.values())                       # 1.4.4 (C238)
@@ -132,7 +133,7 @@ def test_c226_palettes_backgrounds_and_themes(demo):  # noqa: F811
         assert t(key) != key
     demo.show_view("settings")
     view = demo.views["settings"]
-    assert set(view.theme_tiles) == set(THEMES) and len(view._featured) == 8   # rc.2 : + couleur du style
+    assert set(view.theme_tiles) == set(THEMES) and len(view._featured) == len(PALETTES)   # rc.6 (C330) : tout déplié
     view.theme_tiles["night"].click()
     pump(demo, 0.3)
     s = demo.ctrl.settings

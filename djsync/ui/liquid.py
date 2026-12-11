@@ -267,8 +267,8 @@ class StickyTops(QObject):
         # 1.5.0-rc.5 (C314) : verre léger (maquette : voile de 18 %), la couleur du haut de page passe à travers
         bar.tint_top = QColor(theme.mix(theme.BG, theme.TEXT, 0.05 if dark else 0.02))
         bar.tint_bottom = QColor(theme.BG)
-        bar.tint_top.setAlpha(70 if dark else 150)
-        bar.tint_bottom.setAlpha(95 if dark else 175)
+        bar.tint_top.setAlpha(50 if dark else 115)               # 1.5.0-rc.6 (C327) : verre plus transparent
+        bar.tint_bottom.setAlpha(70 if dark else 140)
         bar.rim = QColor(255, 255, 255, 30) if dark else QColor(0, 0, 0, 20)
         bar._page = page                                           # type: ignore[attr-defined]
         bar._area = area                                           # type: ignore[attr-defined]

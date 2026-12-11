@@ -95,7 +95,7 @@ def test_palettes():
     pytest.importorskip("PySide6")
     from djsync.ui import theme
 
-    assert len(theme.PALETTES) == 50 and theme.DEFAULT_THEME == "violet"     # 1.4.0 (C50), 1.4.4 (C226), 1.5.0 (C267)
+    assert len(theme.PALETTES) == 62 and theme.DEFAULT_THEME == "violet"     # 1.4.0 (C50), 1.4.4 (C226), 1.5.0 (C267)
     from djsync.ui.palettes import FAMILIES, MIN_CONTRAST, STYLE_COLORS, SURFACE
 
     assert sorted([n for names in FAMILIES.values() for n in names] + list(STYLE_COLORS)) == sorted(theme.PALETTES)
