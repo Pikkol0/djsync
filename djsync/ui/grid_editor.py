@@ -64,6 +64,13 @@ class _SegmentButton(QPushButton):
     def __init__(self, text: str = "") -> None:
         super().__init__(text)
         self.setProperty("shift", True)
+        # 1.5.0-rc.4 (B146) : tous les segments à la hauteur de la rangée (une flèche venue d'une autre police
+        # donnait un segment plus haut d'un pixel, centré, décalé des autres sous Windows)
+        from PySide6.QtWidgets import QSizePolicy
+
+        policy = self.sizePolicy()
+        policy.setVerticalPolicy(QSizePolicy.Preferred)
+        self.setSizePolicy(policy)
 
     def sizeHint(self) -> Any:  # noqa: N802
         hint = super().sizeHint()

@@ -36,6 +36,16 @@ def _library(window):
     return lib
 
 
+def _select_first(window, lib):
+    """1.5.0-rc.4 : premier son sélectionné, actions de la sélection montrées. Sur la CI macOS (lente), un
+    rechargement de la liste juste après son premier affichage pouvait retirer la sélection : on resélectionne."""
+    for _ in range(3):
+        lib.table.select([lib.table.displayed_rows()[0].iid])
+        if pump(window, 2, lambda: lib.sel_btn.isVisible() and lib.add_btn.isVisible()):
+            return lib.table.displayed_rows()[0]
+    raise AssertionError("selection not shown")
+
+
 def _order(widgets, axis="x"):
     """Noms des commandes visibles, dans l'ordre où elles apparaissent (de gauche à droite, ou de haut en bas)."""
     shown = [(name, w) for name, w in widgets if w is not None and w.isVisible()]
@@ -64,9 +74,7 @@ def test_same_functions_in_every_style(quiet, style):
     quiet.resize(1280, 760)
     _use(quiet, "recoredbox")
     lib = _library(quiet)
-    lib.table.select([lib.table.displayed_rows()[0].iid])
-    # 1.5.0-rc.4 : la référence attend que la sélection soit montrée (CI macOS lente : référence prise sans elle)
-    assert pump(quiet, 3, lambda: lib.sel_btn.isVisible() and lib.add_btn.isVisible())
+    _select_first(quiet, lib)
     pump(quiet, 0.2, lambda: False)
     reference = _signature(quiet)
     _use(quiet, style)
@@ -91,8 +99,7 @@ def test_same_functions_in_every_style(quiet, style):
     assert pump(quiet, 5, lambda: len(lib.table.displayed_rows()) == pl.track_count)
     lib._goto("all")
     assert pump(quiet, 5, lambda: len(lib.table.displayed_rows()) == n)
-    first = lib.table.displayed_rows()[0]
-    lib.table.select([first.iid])
+    first = _select_first(quiet, lib)
     pump(quiet, 0.2, lambda: False)
     assert lib.add_btn.isVisible() and lib.sel_btn.isVisible()
     assert _signature(quiet) == reference, style                   # mêmes commandes, au même endroit
