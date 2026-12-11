@@ -667,6 +667,9 @@ class DJSyncApp(QMainWindow):
         self._float_follow = _Follow(central)
         central.installEventFilter(self._float_follow)
         self.stack.installEventFilter(self._float_follow)            # volet replié ou déplié
+        from .liquid import StickyTops
+
+        self._sticky = StickyTops(self, central, self.stack)        # 1.5.0-rc.4 (C305) : haut de page collé
         self.stack.widgetAdded.connect(lambda i: self._reserve_float(self.stack.widget(i)))
         for i in range(self.stack.count()):
             self._reserve_float(self.stack.widget(i))
@@ -674,18 +677,21 @@ class DJSyncApp(QMainWindow):
         QTimer.singleShot(0, self._place_player)
 
     def _reserve_float(self, page: Any) -> None:
-        """Place de la capsule en bas d'une page (ou, pour la Bibliothèque, marge de fin de liste)."""
+        """Bas d'une page sous la capsule. 1.5.0-rc.4 (C304) : les listes de toutes les pages défilent sous la capsule
+        (marge de fin de liste) ; une page sans liste en bas garde la place de la capsule (ui/liquid.py)."""
         space = self._float_space
         if page is None or not space or page.property("floatReserved"):
             return
         page.setProperty("floatReserved", True)
+        sticky = getattr(self, "_sticky", None)
+        if sticky is not None:
+            sticky.adopt(page)                                       # C305 : haut collé, en verre
         if hasattr(page, "float_under"):
             page.float_under(space)
             return
-        lay = page.layout()
-        if lay is not None:
-            m = lay.contentsMargins()
-            lay.setContentsMargins(m.left(), m.top(), m.right(), m.bottom() + space)
+        from .liquid import reserve
+
+        reserve(page, space)
 
     def _place_player(self) -> None:
         bar = getattr(self, "player_bar", None)

@@ -192,7 +192,8 @@ def test_c299_liquidj_floating_glass_player_and_lists(quiet):
     assert space > g.height()
     home = quiet.views["home"]
     quiet.show_view("home")
-    assert home.layout().contentsMargins().bottom() >= space                         # rien de caché sous la capsule
+    # 1.5.0-rc.4 (C304) : l'Accueil défile sous la capsule (marge de fin de page) au lieu de lui laisser la place
+    assert pump(quiet, 2, lambda: home.scroll.widget().layout().contentsMargins().bottom() >= space)
     lib = _library(quiet)
     assert lib.table.bottom_inset == space
     sb = lib.table.verticalScrollBar()

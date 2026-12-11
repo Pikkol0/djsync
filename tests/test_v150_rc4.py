@@ -198,3 +198,62 @@ def test_c310_filters_live_again_after_a_rebuild_and_glass_filter_only_in_liquid
     assert zoom._AppFilter._instance is not None
     _use(quiet, "vintage")
     assert not quiet._popup_glass_on
+
+
+# ------------------------------------------------------------------ C304, C305 : Liquid
+def test_c304_lists_of_every_page_scroll_under_the_player(quiet):  # noqa: F811
+    """Les listes qui touchent le bas de leur page défilent sous la capsule, avec une marge de fin de liste ;
+    une page dont le bas n'est pas une liste (Recherche : boutons sous le tableau) garde la place de la capsule."""
+    quiet.resize(1280, 760)
+    _use(quiet, "ios")
+    space = quiet._float_space
+    for key in ("home", "settings", "downloads", "search"):
+        quiet.show_view(key)
+        page = quiet.stack.currentWidget()
+        assert pump(quiet, 3, lambda: page.property("liquidUnder") is not None), key
+    home = quiet.views["home"]
+    assert home.scroll.widget().layout().contentsMargins().bottom() >= space
+    settings = quiet.views["settings"]
+    assert settings.area.property("liquidInset") and settings.sections.property("liquidInset")
+    assert quiet.views["downloads"].an_table.bottom_inset == space
+    search = quiet.stack.currentWidget()
+    assert search.property("liquidUnder") == 0 and search.layout().contentsMargins().bottom() >= space
+    sb = settings.sections.verticalScrollBar()
+    assert sb.maximum() > 0                                       # fin de liste : la dernière section remonte
+    _use(quiet, "recoredbox")
+    assert quiet.views["home"].scroll.widget().layout().contentsMargins().bottom() < space
+    assert not quiet.errors
+
+
+def test_c305_home_top_stays_in_glass_while_the_page_scrolls(quiet):  # noqa: F811
+    from djsync.ui import glass
+
+    quiet.resize(1280, 520)
+    _use(quiet, "ios")
+    quiet.show_view("home")
+    home = quiet.views["home"]
+    bars = quiet._sticky.bars
+    assert pump(quiet, 3, lambda: any(b.isVisible() for b in bars.values()))
+    bar = next(b for b in bars.values() if b._page is home)
+    assert home.top.parentWidget() is bar and home.omnibar.isVisible()          # même fonction, même endroit
+    top = bar.mapTo(quiet, bar.rect().topLeft()).y()
+    sb = home.scroll.verticalScrollBar()
+    assert pump(quiet, 2, lambda: sb.maximum() > 0)
+    sb.setValue(sb.maximum())
+    pump(quiet, 0.3, lambda: False)
+    assert bar.mapTo(quiet, bar.rect().topLeft()).y() == top                     # collé en haut
+    assert bar.shared is quiet.player_bar.box.shared                             # une seule image floutée
+    shared = bar.shared
+    assert pump(quiet, 2, lambda: shared.pixmap is not None)
+    n = shared.renders
+    pump(quiet, 0.6, lambda: False)
+    assert shared.renders - n <= 1                                               # rien ne bouge : pas recopiée
+    before = sb.value()
+    sb.setValue(sb.maximum() if before == 0 else 0)
+    assert sb.value() != before
+    assert pump(quiet, 1, lambda: shared.renders > n)                            # la page bouge : recopiée
+    quiet.show_view("library")
+    assert pump(quiet, 1, lambda: not bar.isVisible())
+    assert glass.BACKDROP_SCALE < 1
+    _use(quiet, "vibe")
+    assert home.__class__ is not None and not quiet.errors

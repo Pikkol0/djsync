@@ -95,7 +95,11 @@ class HomeView(View):
         self._summaries: List[DriveSummary] = []
         self._pending_diag: str = ""          # bibliothèque à diagnostiquer dès qu'elle est ouverte
         self.root.setSpacing(theme.px(10))
-        self.root.addWidget(label(t("home.title"), "title"))     # 1.4.2 (A2-17) : « Accueil »
+        # 1.5.0-rc.4 (C305) : titre et recherche dans un même bloc (haut de page collé en Liquid, `sticky_top`)
+        self.top = QWidget()
+        top_lay = vbox(self.top, spacing=theme.px(10))
+        top_lay.addWidget(label(t("home.title"), "title"))     # 1.4.2 (A2-17) : « Accueil »
+        self.root.addWidget(self.top)
 
         row = hbox(spacing=theme.px(8))
         self.omnibar = line_edit(t("home.omnibar"), "search", big=True)
@@ -105,7 +109,7 @@ class HomeView(View):
         self.go_btn = button("", self._go, kind="primary", icon="go", tooltip=t("action.search"))
         self.go_btn.setMinimumHeight(self.omnibar.sizeHint().height())
         row.addWidget(self.go_btn)
-        self.root.addLayout(row)
+        top_lay.addLayout(row)
 
         head = hbox()
         head.addWidget(label(t("home.drives"), "h2"))
@@ -170,6 +174,12 @@ class HomeView(View):
         controller.on("drives", self.refresh)
         controller.on("drive", self.refresh)
         controller.on("library", self.refresh)
+
+    def sticky_top(self) -> Any:
+        """1.5.0-rc.4 (C305) : en Liquid, titre et recherche restent en haut (barre en verre), l'Accueil défile
+        dessous."""
+        m = self.root.contentsMargins()
+        return self.top, self.scroll, [], (m.left(), m.top(), m.right())
 
     def _show_version(self) -> None:
         from ... import full_version

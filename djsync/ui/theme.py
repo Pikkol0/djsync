@@ -675,7 +675,8 @@ QFrame[role="toast"] {{ border-radius: {p(16)}px; border: 1px solid {rim}; }}
 QFrame[role="banner"] {{ border-radius: {p(12)}px; }}
 QFrame[role="sidebar"] {{ background: {SURFACE}; border: 0; border-right: 1px solid {mix(SURFACE, BG, 0.5)}; }}
 QFrame[role="sidebar"] QWidget {{ background: transparent; }}
-QFrame[role="sidebar"] QFrame[role="panel"] {{ background: {ELEV}; border: 0; border-radius: {p(12)}px; }}
+QFrame[role="sidebar"] QFrame[role="panel"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {glass_top},
+              stop:1 {glass_bottom}); border: 1px solid {rim}; border-bottom-color: {rim_low}; border-radius: {p(14)}px; }}
 QPushButton[kind="nav"], QFrame[role="sidebar"] QPushButton[kind="nav"] {{ border-radius: {p(10)}px; padding: {p(8)}px {p(12)}px;
               color: {TEXT}; }}
 QPushButton[kind="nav"]:hover, QFrame[role="sidebar"] QPushButton[kind="nav"]:hover {{ background: {mix(SURFACE, TEXT, 0.07)}; color: {TEXT}; }}
