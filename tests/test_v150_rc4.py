@@ -257,3 +257,16 @@ def test_c305_home_top_stays_in_glass_while_the_page_scrolls(quiet):  # noqa: F8
     assert glass.BACKDROP_SCALE < 1
     _use(quiet, "vibe")
     assert home.__class__ is not None and not quiet.errors
+
+
+# ------------------------------------------------------------------ B147 : site en deux jobs
+def test_b147_pages_built_then_deployed_in_two_jobs():
+    import re
+
+    wf = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+    jobs = wf.split("\njobs:\n", 1)[1]
+    names = re.findall(r"^  ([a-z]+):$", jobs, re.M)
+    assert names == ["build", "deploy"]
+    build, deploy = jobs.split("\n  deploy:\n", 1)
+    assert "actions/upload-pages-artifact" in build and "deploy-pages" not in build
+    assert "needs: build" in deploy and "actions/deploy-pages@v4" in deploy and "name: github-pages" in deploy
