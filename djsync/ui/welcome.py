@@ -343,8 +343,9 @@ class WelcomeDialog(QFrame):
             self.next_btn = button(t("welcome.next"), self.next_page, kind="primary", icon="go")
         self.next_btn.setDefault(True)
         foot.addWidget(self.next_btn)
-        for b in (self.back_btn, self.skip_page_btn, self.skip_btn, self.next_btn):     # 1.5.0-rc.5 (C317)
-            b.setMinimumHeight(theme.px(34))
+        if self._key in ("appearance", "colors"):            # 1.5.0-rc.5 (C317) : un peu plus grands, sans gêner
+            for b in (self.back_btn, self.skip_page_btn, self.skip_btn, self.next_btn):   # les pages longues
+                b.setMinimumHeight(theme.px(36))
         self.outer.addWidget(foot_w)
         back_to = getattr(self, "_scroll_to", 0)             # 1.5.0-rc.2 (C290) : la page longue reste où elle était
         if back_to:
