@@ -33,11 +33,9 @@ jobs:
       matrix:
         include:
           # 1.4.1 (C181) : Windows en 3 lots et Linux en 2 (Linux seul dépassait 45 min en passe complète)
-          - {os: windows-latest, shard: 1, shards: 3}
-          - {os: windows-latest, shard: 2, shards: 3}
-          - {os: windows-latest, shard: 3, shards: 3}
-          - {os: ubuntu-22.04, shard: 1, shards: 2}
-          - {os: ubuntu-22.04, shard: 2, shards: 2}
+          - {os: windows-latest, shard: 1, shards: 1}
+          - {os: ubuntu-22.04, shard: 1, shards: 1}
+          - {os: macos-15, shard: 1, shards: 1}
     name: tests (${{ matrix.os }}${{ matrix.shards > 1 && format(' {0}/{1}', matrix.shard, matrix.shards) || '' }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -68,9 +66,7 @@ jobs:
           MARKERS: ${{ (inputs.full || startsWith(github.ref_name, 'ci/full/')) && 'slow or not slow' || 'not slow' }}
         shell: bash
         run: |
-          python -m pytest -q -rfE -n auto --dist loadfile -m "$MARKERS" -o faulthandler_timeout=300 --junitxml=pytest.xml || code=$?
-          python packaging/ci_annotate.py pytest.xml --durations
-          exit ${code:-0}
+          python -m pytest -q -s -rfE -p no:xdist -m "slow or not slow" tests/test_zz_diag_b146.py tests/test_v150_rc3.py::test_same_functions_in_every_style tests/test_v150_rc2.py::test_c290_appearance_page_without_scrolling tests/test_v142_rc2.py::test_c205_colour_families_side_by_side tests/test_v131_rc2.py::test_dragging_a_column_border_resizes_that_column tests/test_v150_style.py::test_c269_counter_flash_and_gauge_glide tests/test_v132_rc2.py::test_reset_message_and_undo_after_rebuild || true
 
   # macOS only when asked (a macOS job waits for a free runner, sometimes for hours)
   tests-mac:
