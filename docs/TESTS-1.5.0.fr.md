@@ -189,3 +189,48 @@ emplacements dans les quatre styles), et les tests de la rc.2 et du style mis à
 | DEM-2 | Auteur | Windows | Version **portable** (exe sur le bureau ou la clé) : quitter DJSync, supprimer le dossier `.djsync\data` (ou `DJSync_Data`) à côté de l'exe, PC avec Rekordbox, clé débranchée, relancer. Version installée : supprimer `%APPDATA%\DJSync`. | Les pages d'accueil s'affichent ; en version portable seulement, la question « Ouvrir la bibliothèque de cet ordinateur ? » vient après « Commencer » (la version installée l'ouvre d'office). Si l'accueil manque : envoyer le journal (Retours ▸ rapport), il dit où sont lus les réglages. |
 | LEC-5 | Auteur | Windows | Lire un son, cliquer sur son titre dans le lecteur ; puis menu du son (⋯) ▸ « Afficher dans la bibliothèque ». | Le clic sur le titre ne fait plus rien ; le menu du son affiche toujours le son dans la Bibliothèque. |
 | PRE-16 | Auteur | Windows | Revoir l'accueil, parcours **Personnaliser**. | 6 pages : Langue, Parcours, Apparence, Qualité, Forme d'onde, Presque prêt (« Étape 2 sur 6 · encore 4 ») : plus de page Taille (le zoom reste dans les Paramètres et avec Ctrl + molette). |
+
+## rc.4 (retours de la rc.3, CI, fluidité, démarrage)
+
+Fiches codées : B145, B146, B147, B148, C304, C305, C306, C307, C309, C310, C311.
+Noms affichés des styles (C307) : **Classic** (clé `vibe`), **Liquid** (`ios`), **Pro** (`recoredbox`), **Analog**
+(`vintage`) ; réglages gardés. Options choisies en session : C310, reconstruction accélérée (couleurs « lues au
+dessin » : fiche à part, après la 1.5.0) ; C305, pages qui défilent et cartes (tableaux, en-têtes de colonnes et
+volet latéral : fiche à part). C306 : le mode léger d'office sur un PC lent n'est pas fait (proposition à confirmer).
+B146 : les tests Windows lisent les polices du système (la plateforme sans écran n'en voyait aucune depuis le
+retrait d'Inter) ; Liquid hors Mac et Windows : police proche de SF Pro.
+Mesures sur un vrai PC (pas d'accès à la tour pendant la session) : BIB-12 et GEL-5 ci-dessous.
+Tests automatiques : `tests/test_v150_rc4.py` (dont les mesures B148 et C310), tests de la rc.2, de la rc.3 et du
+style mis à jour (C306 : Liquid par défaut sur une installation neuve ; C307 : nom affiché).
+
+### Fluidité et interface instantanée (B148, C310)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| BIB-12 | Auteur | Windows | Bibliothèque « Tous les sons », fenêtre agrandie, toutes les colonnes : faire défiler vite à la molette puis au pavé, dans les 4 styles ; recommencer avec des sons or / argent (Qualité) visibles. | Défilement fluide, sans saccade (en 1.5.0-rc.3 : 15-25 images/s). Mesure dans le cloud : ≈ 28 → 6 ms par image pour 80 cases. Le reflet or / argent passe toujours. |
+| GEL-5 | Auteur | Windows | Bibliothèque ouverte : changer la couleur (Paramètres ▸ Apparence), puis le zoom (Ctrl + molette), puis le fond, en Pro et en Liquid. | Le voile « Application… » ne fait que passer ; changement environ deux fois plus rapide qu'en rc.3 (cloud : ≈ 350 → 150 ms). La page affichée reste la même. |
+
+### Retours de la rc.3 (B145, C307, C309, C306)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| STY-25 | Auteur | Windows | Styles **Pro** et **Analog** : Téléchargements ▸ Analyse (sons à analyser). | Le bouton « Analyser » de chaque ligne tient dans sa ligne, sans déborder sur les voisines (aussi en Classic et Liquid). |
+| STY-26 | Auteur | Windows | Paramètres ▸ Apparence, accueil (Apparence), bulle des styles, en anglais puis en français. | Les styles s'appellent **Classic**, **Liquid**, **Pro**, **Analog** ; le style choisi avant la mise à jour est gardé. |
+| PRE-17 | Auteur | Windows 11 | Accueil, parcours Personnaliser ▸ Apparence, fenêtre de 690 px de haut, dans les 4 styles. | Sous chaque style, une ligne : Classic « l'apparence d'origine de DJSync, sombre et sobre », Liquid « verre flouté et formes arrondies, le plus moderne », Pro « dense et familier comme Rekordbox, plus de sons à l'écran », Analog « métal brossé, écran LCD et jauges, l'esprit du matériel DJ ». La page tient sans défiler, Liquid compris. |
+| PRE-18 | Auteur | Windows | Installation neuve (supprimer `.djsync\data` à côté de l'exe, ou `%APPDATA%\DJSync`), lancer ; puis « Réglages par défaut » sur une installation existante. | Premier lancement en **Liquid** (noir, bleu système) ; « Passer » sur la page Apparence garde Liquid. Une installation qui avait déjà un style le garde. |
+
+### Liquid : listes sous le lecteur, verre (C304, C305)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| STY-27 | Auteur | Windows | Style Liquid : Accueil, Paramètres, Téléchargements, Bibliothèque, Doublons : faire défiler jusqu'en bas. | Les listes passent sous la capsule du lecteur (floutées dessous) ; tout en bas, la fin de la liste remonte au-dessus. Une page dont le bas n'est pas une liste (Recherche : boutons Écouter / Télécharger) garde la place de la capsule. Rien ne change de place. |
+| STY-28 | Auteur | Windows | Style Liquid, Accueil (fenêtre basse) : faire défiler ; regarder le volet avec une tâche en cours (Téléchargements, Activité) ; laisser l'app sans bouger une minute (Gestionnaire des tâches). | Titre et recherche restent collés en haut dans une barre en verre, l'Accueil défile dessous, flouté. Cartes du volet en verre. Au repos, presque pas de calcul (le flou n'est refait que quand la page bouge). En mode léger : verre figé. |
+
+### Démarrage et site (C311, B147)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| DEM-15 | Auteur | Windows | Double-clic sur DJSync.exe (déjà installé), dans deux styles et deux couleurs différents (quitter entre les deux). | **Un seul écran**, dès le clic, aux couleurs choisies au lancement d'avant : logo, nom, version, barre qui avance et étape (« Démarrage… », « Chargement des modules… », « Ouverture de la bibliothèque… ») ; il se ferme quand la fenêtre apparaît. Plus d'image violette fixe avant. |
+| DEM-16 | Auteur | Windows | Mettre à jour la clé avec un nouvel exe (version différente), puis premier lancement d'un exe sur une clé vide. | Même écran : « Mise à jour de DJSync A → B… » puis « Installation de DJSync … sur cette clé… », barre jusqu'à environ 60 %, puis les étapes de l'app. Si l'app ne démarre pas, l'écran se ferme (au plus 2 min). |
+| DEM-17 | Testeur Mac | macOS | Lancer DJSync. | Écran de démarrage avec la même barre et les mêmes étapes, fermé quand la fenêtre est prête. |
+| SIT-2 | Auteur | GitHub | Après la fusion de la PR (le site change sur `main`), Actions ▸ Pages. | Deux étapes, « build » puis « deploy » : le site se publie sans « paquet introuvable ». |
