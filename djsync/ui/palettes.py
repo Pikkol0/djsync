@@ -64,10 +64,26 @@ PALETTES = {
     # 1.5.0-rc.2 (C297, C299) : couleurs proposées par les styles reCOREdbox (bleu de Rekordbox) et macOS (bleu système)
     "rekordbox_blue": "#1F6FE5",          # 1.5.0-rc.3 (C297) : bleu de sélection de Rekordbox
     "apple_blue": "#0A84FF",
+    # 1.5.0-rc.6 (C330) : famille Néon (couleurs saturées au maximum, façon tubes de néon)
+    "neon_red": "#FF1744",
+    "neon_orange": "#FF6E1A",
+    "neon_yellow": "#FFF01F",
+    "neon_lime": "#CCFF00",
+    "neon_grass": "#39FF14",
+    "neon_mint": "#00FF9C",
+    "neon_cyan": "#00F0FF",
+    "neon_azure": "#00B3FF",
+    "neon_blue": "#2E5CFF",
+    "neon_purple": "#BC13FE",
+    "neon_magenta": "#FF00E6",
+    "neon_pink": "#FF2E88",
 }
 STYLE_COLORS = ("rekordbox_blue", "apple_blue")    # hors familles : montrées en tête quand leur style est choisi
 # 1.4.2 (C144) : familles présentées dans Paramètres ▸ Apparence (dans cet ordre)
 FAMILIES = {
+    # 1.5.0-rc.6 (C330) : Néon en tête (12 couleurs, du rouge au rose)
+    "neon": ("neon_red", "neon_orange", "neon_yellow", "neon_lime", "neon_grass", "neon_mint", "neon_cyan",
+             "neon_azure", "neon_blue", "neon_purple", "neon_magenta", "neon_pink"),
     # 1.4.4 (C226) : rangées par teinte (du rouge au rose), 16 par famille
     "vivid": ("red", "vermilion", "orange", "amber", "yellow", "lime", "grass", "neon_green", "turquoise", "aqua",
               "sky", "electric_blue", "violet_light", "neon_violet", "fuchsia", "hot_pink"),

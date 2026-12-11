@@ -1,6 +1,6 @@
 """1.5.0-rc.5 (C319) : image de l'en-tête de la Bibliothèque (styles Liquid et Classic).
 
-- playlist d'au moins 4 sons : mosaïque des pochettes des 4 premiers ;
+- playlist : mosaïque de 4 vraies pochettes prises dans la liste (1.5.0-rc.6, C326 ; 1 à 3 : la première en grand) ;
 - moins de 4 sons, « Tous les sons » et listes automatiques : dégradé de la couleur choisie avec une icône ;
 - « Changer l'image… » (clic sur l'image) : une photo choisie, gardée seulement dans les données de DJSync
   (dossier des réglages, `playlist_images/`), jamais écrite dans Rekordbox ni sur la clé ; « Revenir aux pochettes ».
@@ -80,8 +80,8 @@ def gradient_pixmap(size: int, icon: str, radius: int) -> QPixmap:
     return pm
 
 
-def mosaic_pixmap(size: int, images: Sequence[Any], radius: int) -> QPixmap:
-    """4 images (QPixmap) en 2 × 2, coins arrondis."""
+def mosaic_pixmap(size: int, images: Sequence[Any], radius: int, single: bool = False) -> QPixmap:
+    """4 images (QPixmap) en 2 × 2, coins arrondis ; `single` : la première image seule, en grand (C326)."""
     pm = QPixmap(size * 2, size * 2)
     pm.setDevicePixelRatio(2.0)
     pm.fill(Qt.transparent)
@@ -91,6 +91,11 @@ def mosaic_pixmap(size: int, images: Sequence[Any], radius: int) -> QPixmap:
     path = QPainterPath()
     path.addRoundedRect(QRectF(0, 0, size, size), radius, radius)
     p.setClipPath(path)
+    if single and images:
+        img = list(images)[0]
+        p.drawPixmap(QRectF(0, 0, size, size), img, QRectF(img.rect()))
+        p.end()
+        return pm
     half = size / 2
     for i, img in enumerate(list(images)[:4]):
         target = QRectF((i % 2) * half, (i // 2) * half, half, half)
@@ -161,7 +166,8 @@ class PlaylistArt(QLabel):
         return True
 
     def show_mosaic(self, refs: List[Any], loader: Any, key: Any) -> None:
-        """4 pochettes chargées en arrière-plan (placeholder si l'une manque), puis la mosaïque."""
+        """1.5.0-rc.6 (C326) : `refs` = pochettes candidates (dans l'ordre de la liste) ; seules les vraies pochettes
+        comptent (plus de cases grises) : 4 trouvées -> mosaïque, 1 à 3 -> la première en grand, aucune -> dégradé."""
         full = ("m", key, self.size_px)
         if full == self._key:
             return
@@ -172,23 +178,39 @@ class PlaylistArt(QLabel):
         got: dict = {}
         from .icons import to_qpixmap
 
+        def finish() -> None:
+            found = [got[k] for k in sorted(got) if got[k] is not None][:4]
+            if len(found) >= 4:
+                self.kind = "mosaic"
+                self.setPixmap(mosaic_pixmap(self.size_px, found, self.radius))
+            elif found:
+                self.kind = "cover"
+                self.setPixmap(mosaic_pixmap(self.size_px, found[:1], self.radius, single=True))
+            else:
+                self.kind = "gradient"
+                self.setPixmap(gradient_pixmap(self.size_px, "playlist", self.radius))
+
         def one(i: int) -> Callable[[Any], None]:
             def ok(img: Any) -> None:
                 if token != self._token:
                     return
                 try:
-                    got[i] = to_qpixmap(img)
+                    got[i] = to_qpixmap(img) if img is not None else None
+                    head = []                    # résultats arrivés sans trou depuis le début de la liste
+                    for k in range(len(refs)):
+                        if k not in got:
+                            break
+                        head.append(got[k])
+                    if sum(v is not None for v in head) >= 4 or len(got) == len(refs):
+                        finish()
                 except RuntimeError:
                     return
-                if len(got) == len(refs):
-                    try:
-                        self.kind = "mosaic"
-                        self.setPixmap(mosaic_pixmap(self.size_px, [got[k] for k in sorted(got)], self.radius))
-                    except RuntimeError:
-                        pass
             return ok
 
-        if self.kind != "mosaic":
+        if self.kind not in ("mosaic", "cover"):
             self.setPixmap(gradient_pixmap(self.size_px, "playlist", self.radius))
+        if not refs:
+            finish()
+            return
         for i, ref in enumerate(refs):
-            loader.load_pil(ref, half, one(i))
+            loader.load_pil_or_none(ref, half, one(i))

@@ -100,9 +100,7 @@ def test_b151_accent_picker_has_every_colour_once_and_other(quiet):  # noqa: F81
     picker = view.accent_picker
     names = [b.accessibleName() for b in picker.buttons.values()]
     assert len(names) == len(set(names))                           # plus de « Violet » en double
-    assert picker.drawer.isHidden()
-    picker.all_btn.click()
-    assert not picker.drawer.isHidden()
+    assert not picker.drawer.isHidden()                             # rc.6 (C330) : déplié d'office
     keys = {k for k, _b in picker._extra}
     assert set(k for fam in FAMILIES.values() for k in fam) <= keys and set(PALETTES) <= keys
     picker.pick("teal")
@@ -139,7 +137,7 @@ def test_c314_liquid_material(quiet):  # noqa: F811
     assert theme.TINTS["ios"][:2] == ("#121212", "#181818") and theme.STYLE_LOOKS["ios"][2] == "violet"
     c = theme.liquid_colors()
     css = theme.stylesheet()
-    assert 'kind="tab"' in css and "font-weight: 800" in css and c["fade"] != theme.BG
+    assert 'kind="tab"' in css and "font-weight: 700" in css and c["fade"] != theme.BG    # rc.6 (C325) : plus fin
     assert theme.nav_active_icon() == theme.TEXT and theme.play_icon() == theme.BG
     assert isinstance(quiet._sticky.fade, liquid.Fade)
     assert pump(quiet, 2, lambda: quiet.stack.currentWidget().property("liquidClear") in (None, True))
@@ -204,9 +202,7 @@ def test_c316_appearance_section_and_accessibility(quiet):  # noqa: F811
     assert [b.objectName() for b in view.section_cards("appearance")] == ["card_colors"]
     assert [b.objectName() for b in view.section_cards("accessibility")] == ["card_size", "card_help", "card_motion"]
     assert isinstance(view.style_grid, StyleGrid) and tuple(view.style_tiles) == STYLES
-    grid = view.style_grid.layout()
-    pos = {k: grid.getItemPosition(grid.indexOf(t))[:2] for k, t in view.style_tiles.items()}
-    assert sorted(pos.values()) == [(0, 0), (0, 1), (1, 0), (1, 1)]                     # 2 × 2
+    assert view.style_grid.cols == 4                                # rc.6 (C329) : 4 petites miniatures en ligne
     view.show_section("appearance")
     pump(quiet, 0.3, lambda: False)
     sizes = {(t.width(), t.height()) for t in view.style_tiles.values()}
@@ -274,7 +270,9 @@ def test_c315_motion_levels_and_setting(quiet, monkeypatch):  # noqa: F811
 
 def test_c315_hover_play_on_rows_and_live_card(quiet, anim):  # noqa: F811
     lib = _library(quiet)
-    assert lib.table.hover_play and lib.table.play_rect(0) is not None
+    assert not lib.table.hover_play                                # rc.6 (C324) : retiré de la Bibliothèque
+    lib.table.hover_play = True                                    # le mécanisme reste (tableau générique)
+    assert lib.table.play_rect(0) is not None
     anim.set_level("essential")
     assert lib.table.play_rect(0) is None                          # agrément : seulement avec « Toutes »
     anim.set_level("all")
@@ -342,9 +340,8 @@ def test_c319_mosaic_gradient_and_own_photo(quiet, tmp_path):  # noqa: F811
     pl = next(p for p in lib.playlists if not p.is_folder and p.track_count)
     lib._goto(f"p{pl.playlist_id}")
     assert pump(quiet, 5, lambda: len(lib.table.displayed_rows()) == pl.track_count)
-    assert pump(quiet, 5, lambda: lib.art.kind in ("gradient", "mosaic"))
     pump(quiet, 0.5, lambda: False)
-    assert lib.art.kind == ("mosaic" if pl.track_count >= 4 else "gradient")
+    assert lib.art.kind in ("gradient", "cover", "mosaic")       # rc.6 (C326) : selon les vraies pochettes
     photo = tmp_path / "photo.png"
     Image.new("RGB", (800, 500), (10, 200, 120)).save(photo)
     assert lib.change_art(str(photo))
@@ -352,8 +349,8 @@ def test_c319_mosaic_gradient_and_own_photo(quiet, tmp_path):  # noqa: F811
     assert (images_dir() / name).is_file() and lib.art.kind == "photo"
     root = str(quiet.ctrl.drive.root)
     assert not str(images_dir()).startswith(root)                               # jamais sur la clé
-    lib.art.show_mosaic([None] * 4, lib.loader, ("test", 4))      # 4 pochettes (manquantes : remplaçantes)
-    assert pump(quiet, 5, lambda: lib.art.kind == "mosaic")
+    lib.art.show_mosaic([None] * 4, lib.loader, ("test", 4))      # rc.6 (C326) : aucune pochette -> dégradé
+    assert pump(quiet, 5, lambda: lib.art.kind == "gradient")
     lib.art._key = None
     lib.reset_art()
     assert lib._art_key() not in quiet.ctrl.settings.playlist_images and not (images_dir() / name).exists()

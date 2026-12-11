@@ -2691,6 +2691,19 @@ STRINGS = {
     "settings.part_custom": "Personnalisation",  # 1.5.0-rc.2
     "theme.rekordbox_blue": "Bleu Rekordbox",  # 1.5.0-rc.2
     "theme.apple_blue": "Bleu système",  # 1.5.0-rc.2
+    "theme.neon_red": "Rouge néon",  # 1.5.0-rc.6 (C330)
+    "theme.neon_orange": "Orange flamme",  # 1.5.0-rc.6 (C330)
+    "theme.neon_yellow": "Jaune électrique",  # 1.5.0-rc.6 (C330)
+    "theme.neon_lime": "Citron néon",  # 1.5.0-rc.6 (C330)
+    "theme.neon_grass": "Vert laser",  # 1.5.0-rc.6 (C330)
+    "theme.neon_mint": "Menthe néon",  # 1.5.0-rc.6 (C330)
+    "theme.neon_cyan": "Cyan néon vif",  # 1.5.0-rc.6 (C330)
+    "theme.neon_azure": "Azur néon",  # 1.5.0-rc.6 (C330)
+    "theme.neon_blue": "Bleu néon",  # 1.5.0-rc.6 (C330)
+    "theme.neon_purple": "Pourpre néon",  # 1.5.0-rc.6 (C330)
+    "theme.neon_magenta": "Magenta néon",  # 1.5.0-rc.6 (C330)
+    "theme.neon_pink": "Rose néon",  # 1.5.0-rc.6 (C330)
+    "theme.family_neon": "Néon",  # 1.5.0-rc.6 (C330)
     "settings.background_rekordbox": "Noir Rekordbox",  # 1.5.0-rc.3
     "theme.family_styles": "Styles",  # 1.5.0-rc.2
     "style.vintage": "Analog",  # 1.5.0-rc.2 ; 1.5.0-rc.4 (C307)
