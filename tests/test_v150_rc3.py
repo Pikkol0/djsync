@@ -46,6 +46,17 @@ def _select_first(window, lib):
     raise AssertionError("selection not shown")
 
 
+def _signature_selected(window, lib):
+    """Signature prise avec un son sélectionné (actions de la sélection montrées avant et après la mesure)."""
+    for _ in range(4):
+        _select_first(window, lib)
+        pump(window, 0.2, lambda: False)
+        sig = _signature(window)
+        if lib.sel_btn.isVisible() and lib.add_btn.isVisible():
+            return sig
+    raise AssertionError("selection lost")
+
+
 def _order(widgets, axis="x"):
     """Noms des commandes visibles, dans l'ordre où elles apparaissent (de gauche à droite, ou de haut en bas)."""
     shown = [(name, w) for name, w in widgets if w is not None and w.isVisible()]
@@ -74,9 +85,7 @@ def test_same_functions_in_every_style(quiet, style):
     quiet.resize(1280, 760)
     _use(quiet, "recoredbox")
     lib = _library(quiet)
-    _select_first(quiet, lib)
-    pump(quiet, 0.2, lambda: False)
-    reference = _signature(quiet)
+    reference = _signature_selected(quiet, lib)
     _use(quiet, style)
     # volet : chaque entrée mène à sa page
     for key in ("home", "search", "library", "downloads", "settings"):
@@ -99,10 +108,8 @@ def test_same_functions_in_every_style(quiet, style):
     assert pump(quiet, 5, lambda: len(lib.table.displayed_rows()) == pl.track_count)
     lib._goto("all")
     assert pump(quiet, 5, lambda: len(lib.table.displayed_rows()) == n)
-    first = _select_first(quiet, lib)
-    pump(quiet, 0.2, lambda: False)
-    assert lib.add_btn.isVisible() and lib.sel_btn.isVisible()
-    assert _signature(quiet) == reference, style                   # mêmes commandes, au même endroit
+    first = lib.table.displayed_rows()[0]
+    assert _signature_selected(quiet, lib) == reference, style      # mêmes commandes, au même endroit
     lib._play(first.iid)
     assert pump(quiet, 5, lambda: "playing" in (lib.table.row(first.iid).tags or ()))
     quiet.ctrl.player.stop()
