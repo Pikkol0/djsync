@@ -164,3 +164,37 @@ def test_b146_windows_tests_see_the_system_fonts():
 
     if sys.platform == "win32":
         assert os.environ.get("QT_QPA_FONTDIR", "").lower().endswith("fonts")
+
+
+# ------------------------------------------------------------------ C310 : couleur, fond et zoom plus rapides
+def test_c310_colour_and_zoom_changes_are_quick(quiet):  # noqa: F811
+    """Mesure (≈ 350 ms en 1.5.0-rc.3 dans le cloud, ≈ 150 ms en rc.4) ; la limite du test garde de la marge pour la
+    CI. Mesure sur un vrai PC : scénario C310 de docs/TESTS-1.5.0.fr.md."""
+    from PySide6.QtWidgets import QApplication
+
+    s = quiet.ctrl.settings
+    quiet.resize(1400, 850)
+    _use(quiet, "recoredbox")
+    _library(quiet)
+    times = []
+    for theme_name, zoom in (("teal", 100), ("violet", 100), ("violet", 110), ("violet", 100)):
+        s.theme, s.zoom = theme_name, zoom
+        a = time.perf_counter()
+        quiet.restyle()
+        QApplication.processEvents()
+        times.append((time.perf_counter() - a) * 1000)
+    print("C310", [round(x) for x in times])
+    assert max(times[1:]) < 600
+    assert quiet.current == "library" and not quiet.errors
+
+
+def test_c310_filters_live_again_after_a_rebuild_and_glass_filter_only_in_liquid(quiet):  # noqa: F811
+    from djsync.ui import zoom
+
+    _use(quiet, "recoredbox")
+    assert not quiet._popup_glass_on and not quiet._filters_off
+    _use(quiet, "ios")
+    assert quiet._popup_glass_on and not quiet._filters_off
+    assert zoom._AppFilter._instance is not None
+    _use(quiet, "vintage")
+    assert not quiet._popup_glass_on

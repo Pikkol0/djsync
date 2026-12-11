@@ -370,24 +370,26 @@ class _Model(QAbstractTableModel):
     def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:       # noqa: N802
         return 0 if parent.isValid() else len(self.table.columns)
 
-    def headerData(self, section: int, orientation: Qt.Orientation, role: int = Qt.DisplayRole) -> Any:  # noqa: N802
-        if orientation != Qt.Horizontal or not 0 <= section < len(self.table.columns):
+    def headerData(self, section: int, orientation: Qt.Orientation, role: int = 0) -> Any:  # noqa: N802
+        if role.__class__ is not int:                            # 1.5.0-rc.4 (C310) : rôles en entiers
+            role = role.value
+        if role not in _HANDLED_ROLES or orientation != Qt.Horizontal or not 0 <= section < len(self.table.columns):
             return None
         col = self.table.columns[section]
         if col.key == "chk" and col.on_header:                   # 1.4.0-rc.4 (C148) : case « tout cocher »
-            if role == Qt.ToolTipRole:
+            if role == R_TOOLTIP:
                 return t("table.check_all")
-            if role == Qt.DisplayRole:
+            if role == R_DISPLAY:
                 return ""
-        if role == Qt.ToolTipRole and col.tip:
+        if role == R_TOOLTIP and col.tip:
             return col.tip
-        if role == Qt.DisplayRole:
+        if role == R_DISPLAY:
             mark = ""
             if col.key == self.table._sort_key:
                 mark = " ▼" if self.table._sort_desc else " ▲"
             return col.title + mark
-        if role == Qt.TextAlignmentRole:
-            return int(ALIGN.get(col.anchor, ALIGN["w"]))
+        if role == R_ALIGN:
+            return ALIGN_INT.get(col.anchor, ALIGN_INT["w"])
         return None
 
     def data(self, index: QModelIndex, role: int = 0) -> Any:

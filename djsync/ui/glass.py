@@ -190,7 +190,7 @@ def _popup_backdrop(widget: Any) -> bool:
         return False
 
 
-def make_popup_filter(is_glass: Any) -> Any:
+def make_popup_filter(is_glass: Any, parent: Any = None) -> Any:
     """Filtre d'application : en style LiquiDJ, menus, listes déroulantes et bulles deviennent translucides
     (fond transparent, verre dessiné par la feuille de style) ; flou Acrylic sous Windows 11. Le fond transparent
     est posé avant la création de la fenêtre (évènement Polish, avant l'affichage)."""
@@ -219,4 +219,4 @@ def make_popup_filter(is_glass: Any) -> Any:
                 _popup_backdrop(obj)
             return False
 
-    return PopupGlass()
+    return PopupGlass(parent)          # 1.5.0-rc.4 : détruit avec la fenêtre (retiré de l'application avec elle)

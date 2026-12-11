@@ -243,8 +243,9 @@ class DJSyncApp(QMainWindow):
         self._bind_shortcuts()
         from .glass import make_popup_filter                  # 1.5.0-rc.3 (C299) : menus et bulles en verre
 
-        self._popup_glass = make_popup_filter(theme.is_ios)
-        self.qapp.installEventFilter(self._popup_glass)
+        self._popup_glass = make_popup_filter(theme.is_ios, self)
+        self._popup_glass_on = False
+        self._sync_popup_glass()
         self._place_window(settings)
 
         self.show_view("home")
@@ -718,6 +719,7 @@ class DJSyncApp(QMainWindow):
         redessinée (elle part) ; seule la vue affichée est reconstruite, les autres à leur première ouverture."""
         current = self._current or "home"
         self._veil(True)
+        self._app_filters(False)                     # 1.5.0-rc.4 (C310)
         try:
             i18n.set_language(self.ctrl.settings.language)
             theme.apply_style(getattr(self.ctrl.settings, "ui_style", theme.DEFAULT_STYLE))   # 1.5.0 (C267)
@@ -731,12 +733,14 @@ class DJSyncApp(QMainWindow):
             self.ctrl.reset_listeners(self._listener_mark)
             old = self.centralWidget()
             if old is not None:
-                self.takeCentralWidget()
+                # 1.5.0-rc.4 (C310) : détruite sur place, sans takeCentralWidget (qui la détachait d'abord en fenêtre
+                # cachée : toute l'arborescence repassait par le style, ≈ 90 ms dans le cloud)
                 old.hide()
                 old.deleteLater()
                 # C289 : détruite tout de suite quand on n'est pas dans un clic de cette interface (Qt s'en charge
                 # sinon au retour dans la boucle) : la feuille de style ne repasse plus sur l'ancienne interface
                 QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
+            self._sync_popup_glass()
             self._apply_theme()
             self._nav = {}
             self._build(lazy=True)
@@ -748,7 +752,34 @@ class DJSyncApp(QMainWindow):
             self._badge()
             self._analysis_changed()
         finally:
+            self._app_filters(True)
             self._veil(False)
+
+    def _sync_popup_glass(self) -> None:
+        """1.5.0-rc.4 (C310, B148) : le filtre des menus en verre n'écoute l'application qu'en Liquid (il voyait passer
+        chaque évènement de l'app, dans tous les styles)."""
+        want = theme.is_ios()
+        if want != self._popup_glass_on:
+            if want and not self._filters_off:
+                self.qapp.installEventFilter(self._popup_glass)
+            elif not want:
+                self.qapp.removeEventFilter(self._popup_glass)
+            self._popup_glass_on = want
+
+    _filters_off = False
+
+    def _app_filters(self, on: bool) -> None:
+        """1.5.0-rc.4 (C310) : filtres d'évènements de l'application (molette du zoom, menus en verre) retirés pendant
+        une reconstruction : des dizaines de milliers d'évènements ne repassent plus par Python."""
+        from . import zoom as _zoom
+
+        self._filters_off = not on
+        filters = [getattr(_zoom._AppFilter, "_instance", None)]
+        if getattr(self, "_popup_glass_on", False):
+            filters.append(self._popup_glass)
+        for flt in filters:
+            if flt is not None:
+                (self.qapp.installEventFilter if on else self.qapp.removeEventFilter)(flt)
 
     def _soon(self, fn: Callable[[], None]) -> None:
         """1.5.0-rc.2 (C289) : une reconstruction demandée par un évènement part au prochain tour de boucle
@@ -805,7 +836,7 @@ class DJSyncApp(QMainWindow):
         retiré le temps que Qt repasse sur chaque widget (≈ 120 000 appels Python évités)."""
         from . import zoom as _zoom
 
-        flt = getattr(_zoom._AppFilter, "_instance", None)
+        flt = None if self._filters_off else getattr(_zoom._AppFilter, "_instance", None)
         if flt is not None:
             self.qapp.removeEventFilter(flt)
         try:
