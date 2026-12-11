@@ -234,3 +234,55 @@ style mis à jour (C306 : Liquid par défaut sur une installation neuve ; C307 :
 | DEM-16 | Auteur | Windows | Mettre à jour la clé avec un nouvel exe (version différente), puis premier lancement d'un exe sur une clé vide. | Même écran : « Mise à jour de DJSync A → B… » puis « Installation de DJSync … sur cette clé… », barre jusqu'à environ 60 %, puis les étapes de l'app. Si l'app ne démarre pas, l'écran se ferme (au plus 2 min). |
 | DEM-17 | Testeur Mac | macOS | Lancer DJSync. | Écran de démarrage avec la même barre et les mêmes étapes, fermé quand la fenêtre est prête. |
 | SIT-2 | Auteur | GitHub | Après la fusion de la PR (le site change sur `main`), Actions ▸ Pages. | Deux étapes, « build » puis « deploy » : le site se publie sans « paquet introuvable ». |
+
+## rc.5 (Liquid d'après le moodboard, Paramètres, animations, premier accueil, ajouts)
+
+Fiches codées : B149, B150, B151, C314, C315, C316, C317, C319, C320, C321, C322, C323.
+Moodboard validé le 11/12 (canevas « DJSync — moodboard rc.5 ») ; retouches appliquées : Fond avec le même sélecteur
+que la couleur d'accent (pastilles, « Tous les fonds », « Autre… »), styles en 2 × 2, fondu de la couleur choisie en
+haut de toutes les pages Liquid. Liquid propose maintenant le **violet** (installation neuve et « Réglages par
+défaut ») ; un style déjà réglé garde ses couleurs. Le nom de l'application qui a inspiré le style n'apparaît nulle
+part dans DJSync. Règle des styles : `test_same_functions_in_every_style` reste vert ; l'en-tête de playlist
+(C319) n'existe qu'en Liquid et Classic, comme validé. Paramètres : les listes de 2 à 5 choix courts deviennent des
+segments ; une liste aux libellés longs (format des FLAC pour les anciennes platines) reste une liste. Au passage :
+le réglage « Luminosité » portait le même nom interne que le mode léger, et changer la luminosité pouvait écrire
+une valeur inconnue dans le mode léger ; corrigé.
+Tests automatiques : `tests/test_v150_rc5.py` (dont les mesures B148 et C310 en Liquid), tests des rc.2 à rc.4 et du
+style mis à jour (Apparence à part, accueil en deux pages Style puis Couleurs, segments, violet).
+
+### Liquid façon moodboard (C314, C320, B149)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| STY-29 | Auteur | Windows | Style Liquid : Accueil, Recherche, Bibliothèque, Téléchargements, Paramètres ; survoler les cartes de l'Accueil. | Fond noir profond, volet noir, couleur choisie en fondu en haut de chaque page, gros titres gras, boutons en pilule (pleins de la couleur ou contour gris), cartes qui s'éclairent au survol, vignettes d'icônes en dégradé (bibliothèques, Transférer, Mode live), puces « À régler ». Rien ne change de place par rapport à Pro. |
+| STY-30 | Auteur | Windows | Liquid, Accueil : regarder le haut de page (titre et recherche), puis faire défiler. | Plus de bandeau noir derrière le titre et la recherche : verre léger sur toute la largeur, la couleur passe à travers ; recherche en pilule et bouton rond. |
+| STY-31 | Auteur | Windows | Liquid : lire un son avec une pochette colorée, puis un son sans pochette ; recommencer en mode léger. | La capsule du lecteur se teinte légèrement de la couleur de la pochette ; sans pochette, verre d'origine ; en mode léger, jamais teintée. Bouton lecture blanc, icône noire. |
+
+### Animations (C315, B150)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| ANI-9 | Auteur | Windows | Bibliothèque : analyser un son, corriger un titre, puis ouvrir une playlist pendant qu'une analyse se termine. | La ligne changée flashe (comme dans Tâches en cours), y compris quand la liste vient d'être rechargée ; un son téléchargé ou ajouté glisse dans la liste (bande de la couleur qui la parcourt) puis flashe. |
+| ANI-10 | Auteur | Windows | Paramètres ▸ Accessibilité ▸ Animations : Toutes, puis Essentielles, puis Aucune ; à chaque fois : survoler une ligne de la Bibliothèque et la carte Mode live, sélectionner un son, rouvrir le volet des playlists (›), ouvrir un menu. | Toutes : bouton lecture rond au survol (ligne et carte ; un clic lance la lecture), actions de la sélection et volet qui glissent, menus qui glissent (fondu en Liquid). Essentielles : seulement les flashs, jauges et coches. Aucune : rien ne bouge. Le choix est gardé au redémarrage. |
+
+### Paramètres et sélecteurs de couleur (C316, C323, B151)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| PAR-1 | Auteur | Windows | Paramètres ▸ Apparence, dans les 4 styles. | Style : 4 miniatures de même taille en 2 × 2, une ligne de description, sélection par contour. Thèmes prêts en grille régulière. Couleur d'accent et Fond : mêmes sélecteurs ; Luminosité en segments. Titre à gauche, aide sous le titre, réglage juste à côté. |
+| PAR-2 | Auteur | Windows | Couleur d'accent : « Toutes les couleurs », choisir une couleur du tiroir ; puis « Autre… » et une couleur libre ; même chose pour le Fond (« Tous les fonds », « Autre… »). | Plus de Violet en double ; le tiroir montre toute la liste de la 1.4.5 (Vives, Profondes, Douces, Styles) ; la couleur libre est appliquée et nommée « Autre (#RRGGBB) » ; un fond libre trop clair est assombri pour rester lisible. Choix retenus par style. |
+| PAR-3 | Auteur | Windows | Parcourir toutes les sections des Paramètres, fenêtre large puis étroite (860 px). | Une page par section, volet gardé ; listes de 2 à 5 choix en segments, cases en interrupteurs, curseurs inchangés ; en fenêtre étroite, le titre passe au-dessus du réglage, rien ne déborde. Accessibilité : Taille, Aide à l'écran, Animations. |
+
+### Premier accueil (C317)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| PRE-19 | Auteur | Windows | Installation neuve (ou Paramètres ▸ Revoir l'accueil), fenêtre en 1280 × 720 puis agrandie, dans 2 styles. | Page Style : 4 grandes miniatures en 2 × 2 qui se partagent la page ; page Couleurs ensuite (thèmes prêts, couleur, fond, luminosité). Les pages occupent toute la largeur ; aucune ne défile, même en 1280 × 720. |
+
+### Ajouts (C319, C321, C322)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| BIB-13 | Auteur | Windows | Liquid puis Classic : ouvrir une playlist de 4 sons ou plus, une de moins de 4, « Tous les sons » ; cliquer l'image ▸ « Changer l'image… », choisir une photo, redémarrer ; puis « Revenir aux pochettes ». En Pro et Analog : pas d'image. | Mosaïque des 4 premières pochettes ; dégradé de la couleur sinon ; la photo choisie reste après redémarrage, gardée dans les données de DJSync seulement (rien sur la clé ni dans Rekordbox). |
+| BIB-14 | Auteur | Windows | Dans les 4 styles : playlist vide ; recherche sans résultat ; débrancher la clé (Bibliothèque) ; Diagnostic ▸ Fichiers introuvables sur une bibliothèque propre. | Un dessin adapté au style (trait fin, verre, carré, LCD), une phrase et le bouton utile : Rechercher ; Haute qualité / Soulseek ; Utiliser Cet ordinateur ; coche « Rien à régler ». |
+| STY-32 | Auteur | Windows | Style Analog : lire un son, mettre en pause ; passer en mode léger, puis Animations = Aucune. | Vu-mètre gauche / droite dans le lecteur, vert → jaune → rouge, crête maintenue un instant ; au repos en pause ; figé en mode léger et avec Aucune. |
