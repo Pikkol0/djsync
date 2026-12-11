@@ -289,8 +289,9 @@ def test_c53_background_setting_rebuilds_the_window(import_demo):
         assert w._built_background[:2] == ("default", "light") and not w.errors   # 1.5.0 : + style
         w.show_view("settings")
         page = w.views["settings"]
-        assert page.bg_menu.count() == len(theme.TINTS) == 20   # 1.4.4 (C238) : 16 teintes ; 1.5.0-rc.3 : + Gris neutre, Rekordbox, iOS, Vintage
-        assert page.light_menu.count() == 3
+        # 1.5.0-rc.5 (B151) : fond au sélecteur de la couleur (toutes les teintes dans « Tous les fonds »)
+        assert {k for k, _b in page.bg_picker._extra} >= set(theme.TINTS) and len(theme.TINTS) == 20
+        assert page.brightness_menu.count() == 3
     finally:
         w.ctrl.settings.background, w.ctrl.settings.brightness = "default", "dark"
         w.ctrl._emit("restyle")

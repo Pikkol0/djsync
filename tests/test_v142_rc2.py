@@ -531,24 +531,22 @@ def test_c204_grid_is_right_marks_the_grid_without_writing(demo):  # noqa: F811
 
 # ------------------------------------------------------------------ C205 : familles de couleurs côte à côte
 def test_c205_colour_families_side_by_side(demo):  # noqa: F811
-    from PySide6.QtWidgets import QBoxLayout
-
-    from djsync.ui.palettes import FAMILIES
+    """1.5.0-rc.5 (B151) : les familles sont côte à côte dans le tiroir « Toutes les couleurs » de la couleur d'accent."""
+    from djsync.ui.palettes import FAMILIES, STYLE_COLORS
 
     from .qt_util import pump
 
     demo.show_view("settings")
     view = demo.views["settings"]
-    box = view._family_box
-    assert box.layout().direction() == QBoxLayout.LeftToRight
-    box.adjustSize()
-    box.layout().activate()
+    view.show_section("appearance")
+    picker = view.accent_picker
+    picker.all_btn.click()
+    pump(demo, 0.3)
     lefts = [col.itemAt(0).widget().geometry().left() for col in view._family_cols]
     assert lefts == sorted(lefts) and len(set(lefts)) == 4      # trois familles + couleurs des styles (rc.2)
-    from djsync.ui.palettes import STYLE_COLORS
-
-    assert [col.count() - 2 for col in view._family_cols] == [len(v) for v in FAMILIES.values()] + [len(STYLE_COLORS)]
-    view._swatches["teal"].trigger()
+    assert [col.itemAt(1).layout().count() for col in view._family_cols] == \
+        [len(v) for v in FAMILIES.values()] + [len(STYLE_COLORS)]
+    view._swatches["teal"].click()
     pump(demo, 0.3)
     assert demo.ctrl.settings.theme == "teal"
 

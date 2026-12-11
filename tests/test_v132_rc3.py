@@ -175,6 +175,7 @@ def test_wheel_scrolls_the_settings_instead_of_changing_a_value(demo):  # noqa: 
 
     view = demo.views["settings"]
     demo.show_view("settings")
+    view.show_section("download")            # 1.5.0-rc.5 (C323) : Général n'a plus de liste (segments)
     pump(demo, 0.5)
     combos = [c for c in view.area.findChildren(QComboBox) if c.isVisibleTo(view) and c.count() > 1]
     assert combos

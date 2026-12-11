@@ -230,7 +230,7 @@ def test_c238_settings_brightness_menu_rebuilds(demo):  # noqa: F811
     demo.show_view("settings")
     view = demo.views["settings"]
     try:
-        view.light_menu.setCurrentText(view._light_labels["light"])
+        view.brightness_menu.setCurrentText(view._brightness_labels["light"])    # 1.5.0-rc.5 : nom à part
         pump(demo, 0.3)
         assert demo.ctrl.settings.brightness == "light" and theme.CURRENT_BRIGHTNESS == "light"
         assert not demo.errors

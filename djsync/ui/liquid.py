@@ -1,5 +1,10 @@
 """1.5.0-rc.4 : style Liquid (clé « ios ») : listes sous le lecteur flottant (C304) et haut de page collé en verre (C305).
 
+1.5.0-rc.5 (C314) : fondu de la couleur choisie en haut de toutes les pages (`Fade`, dessiné par la pile des pages) ;
+les simples conteneurs des pages deviennent transparents (`clear_backgrounds`) pour qu'on le voie ; le haut collé
+en verre est plus léger (la couleur passe à travers). B149 : le bloc titre + recherche de l'Accueil, posé dans la
+barre en verre, peignait son propre fond (noir) : il est transparent.
+
 Service tenu par la fenêtre (règle A3-10 : pas de nouveau mixin) ; rien n'est actif dans les autres styles.
 
 C304 : les listes de chaque page (tableaux, listes, pages qui défilent) vont jusqu'en bas et défilent sous la capsule
@@ -138,6 +143,68 @@ def reserve(page: QWidget, space: int) -> None:
         page.installEventFilter(_OnFirstShow(page, decide))
 
 
+# ------------------------------------------------------------------ C314 : fondu et conteneurs transparents
+CLEAR_CLASSES = ("QWidget", "QStackedWidget", "QScrollArea", "QSplitter", "QFrame")
+
+
+def clear_backgrounds(root: QWidget) -> int:
+    """Conteneurs simples de `root` (et `root` lui-même) transparents en Liquid (propriété `liquidClear`, règle de la
+    feuille de style) : le fondu de la page se voit à travers. Les vues des tableaux et listes, les cartes (rôle) et
+    les fenêtres gardent leur fond. Renvoie le nombre de widgets changés."""
+    n = 0
+    try:
+        widgets = [root] + root.findChildren(QWidget)
+    except RuntimeError:
+        return 0
+    for w in widgets:
+        try:
+            if w.property("liquidClear") or w.isWindow():
+                continue
+            name = w.metaObject().className()
+            if name not in CLEAR_CLASSES or (name == "QFrame" and w.property("role")):
+                continue
+            if isinstance(w.parentWidget(), QAbstractItemView):          # zone d'un tableau ou d'une liste
+                continue
+            w.setProperty("liquidClear", True)
+            st = w.style()
+            st.unpolish(w)
+            st.polish(w)
+            n += 1
+        except RuntimeError:
+            continue
+    return n
+
+
+class Fade(QObject):
+    """Fondu de la couleur choisie en haut des pages (dessiné par la pile des pages, sous les pages)."""
+
+    def __init__(self, stack: QWidget) -> None:
+        super().__init__(stack)
+        self.stack = stack
+        stack.installEventFilter(self)
+
+    def eventFilter(self, obj: Any, e: Any) -> bool:  # noqa: N802 (API Qt)
+        if e.type() == QEvent.Paint and theme.is_ios():
+            paint_fade(obj, e.rect())
+        return False
+
+
+def paint_fade(widget: QWidget, rect: Any = None) -> None:
+    from PySide6.QtGui import QLinearGradient, QPainter
+
+    h = min(theme.fade_height(), widget.height())
+    if rect is not None and rect.top() > h:
+        return
+    p = QPainter(widget)
+    g = QLinearGradient(0, 0, 0, h)
+    top = QColor(theme.liquid_colors()["fade"])
+    g.setColorAt(0, top)
+    end = QColor(theme.BG)
+    g.setColorAt(1, end)
+    p.fillRect(0, 0, widget.width(), h, g)
+    p.end()
+
+
 # ------------------------------------------------------------------ C305 : haut de page collé en verre
 class StickyTops(QObject):
     """Barres du haut des pages, collées et en verre (Liquid) ; une par page qui en propose une (`sticky_top()`)."""
@@ -148,8 +215,20 @@ class StickyTops(QObject):
         self.bars: Dict[int, Any] = {}           # id(page) -> barre
         self.pages: Dict[int, Any] = {}
         stack.currentChanged.connect(lambda *_a: self.place())
+        stack.currentChanged.connect(lambda *_a: QTimer.singleShot(0, self.clear_current))     # C314
         central.installEventFilter(self)
         stack.installEventFilter(self)
+        self.fade = Fade(stack)                                   # 1.5.0-rc.5 (C314)
+        QTimer.singleShot(0, self.clear_current)
+
+    def clear_current(self) -> None:
+        """C314 : conteneurs de la page affichée transparents (nouveaux widgets compris)."""
+        try:
+            page = self.stack.currentWidget()
+        except RuntimeError:
+            return
+        if page is not None:
+            clear_backgrounds(page)
 
     def eventFilter(self, obj: Any, e: Any) -> bool:  # noqa: N802 (API Qt)
         if e.type() == QEvent.Resize:
@@ -176,17 +255,21 @@ class StickyTops(QObject):
         bar.setObjectName("liquidTop")
         bar.setStyleSheet("#liquidTop { background: transparent; border: 0; }")
         inner = vbox(bar, margins=0)
-        pad = theme.px(10)
-        inner.setContentsMargins(pad + theme.px(4), pad, pad + theme.px(4), pad)
+        # 1.5.0-rc.5 (C314) : barre sur toute la largeur de la page, contenu aligné sur celui de la page (maquette)
+        left, top_m, right = tuple(margins)
+        inner.setContentsMargins(left, top_m + theme.px(10), right, theme.px(16))
         inner.addWidget(top)                    # retiré de la page (Qt le sort de son ancienne mise en page)
         top.show()
-        bar.set_source(self.stack, radius=theme.px(18))
+        clear_backgrounds(top)                  # 1.5.0-rc.5 (B149) : plus de fond noir sous le verre
+        bar.set_source(self.stack, radius=0)
+        bar.hairline = True
         dark = theme.luminance(theme.BG) < 0.5
-        bar.tint_top = QColor(theme.mix(theme.BG, theme.TEXT, 0.16 if dark else 0.02))
-        bar.tint_bottom = QColor(theme.mix(theme.BG, theme.TEXT, 0.10 if dark else 0.06))
-        bar.tint_top.setAlpha(165 if dark else 185)
-        bar.tint_bottom.setAlpha(195 if dark else 210)
-        bar.rim = QColor(255, 255, 255, 52) if dark else QColor(0, 0, 0, 26)
+        # 1.5.0-rc.5 (C314) : verre léger (maquette : voile de 18 %), la couleur du haut de page passe à travers
+        bar.tint_top = QColor(theme.mix(theme.BG, theme.TEXT, 0.05 if dark else 0.02))
+        bar.tint_bottom = QColor(theme.BG)
+        bar.tint_top.setAlpha(70 if dark else 150)
+        bar.tint_bottom.setAlpha(95 if dark else 175)
+        bar.rim = QColor(255, 255, 255, 30) if dark else QColor(0, 0, 0, 20)
         bar._page = page                                           # type: ignore[attr-defined]
         bar._area = area                                           # type: ignore[attr-defined]
         bar._pushed = list(pushed or [])                           # type: ignore[attr-defined]
@@ -235,13 +318,12 @@ class StickyTops(QObject):
                 if not on:
                     bar.hide()
                     continue
-                left, top_m, right = bar._margins
                 at = page.mapTo(self.central, page.rect().topLeft())
-                width = page.width() - left - right
+                width = page.width()                      # 1.5.0-rc.5 (C314) : toute la largeur de la page
                 lay = bar.layout()
                 height = lay.heightForWidth(width) if lay.hasHeightForWidth() else bar.sizeHint().height()
-                bar.setGeometry(at.x() + left, at.y() + top_m, width, height)
-                self._set_inset(bar, height + theme.gap(8))
+                bar.setGeometry(at.x(), at.y(), width, height)
+                self._set_inset(bar, height + theme.gap(8) - bar._margins[1])
                 bar.show()
                 bar.raise_()
                 player = getattr(self.window, "player_bar", None)

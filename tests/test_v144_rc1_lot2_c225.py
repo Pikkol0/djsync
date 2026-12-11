@@ -22,9 +22,9 @@ def test_c225_nine_sections_one_page_each(demo):  # noqa: F811
 
     view = demo.views["settings"]
     demo.show_view("settings")
-    assert [k for k, _i in SECTIONS] == ["general", "libraries", "download", "analysis", "accessibility", "storage",
-                                         "privacy", "djsync", "advanced"]
-    assert view.sections.count() == 9
+    assert [k for k, _i in SECTIONS] == ["general", "appearance", "libraries", "download", "analysis",   # rc.5 (C316)
+                                         "accessibility", "storage", "privacy", "djsync", "advanced"]
+    assert view.sections.count() == 10
     for key, _icon in SECTIONS:
         view.show_section(key)
         pump(demo, 0.05)
@@ -33,7 +33,7 @@ def test_c225_nine_sections_one_page_each(demo):  # noqa: F811
         assert view._heads[key].isVisibleTo(view) and view._current_section == key
         assert not any(h.isVisibleTo(view) for k, h in view._heads.items() if k != key)
     # un clic dans le volet ouvre la page
-    view.sections.setCurrentRow(4)
+    view.sections.setCurrentRow(5)
     assert view._current_section == "accessibility" and view.ctrl.settings.settings_section == "accessibility"
     assert set(_c225_shown(view)) == set(view.section_cards("accessibility"))
 
@@ -41,9 +41,10 @@ def test_c225_nine_sections_one_page_each(demo):  # noqa: F811
 def test_c225_cards_follow_the_plan(demo):  # noqa: F811
     view = demo.views["settings"]
     names = {key: [b.objectName() for b in view.section_cards(key)] for key in
-             ("general", "accessibility", "storage", "advanced", "analysis")}
+             ("general", "appearance", "accessibility", "storage", "advanced", "analysis")}
     assert names["general"] == ["card_interface", "card_performance", "card_playback"]
-    assert names["accessibility"] == ["card_colors", "card_size", "card_help"]
+    assert names["appearance"] == ["card_colors"]                                 # 1.5.0-rc.5 (C316)
+    assert names["accessibility"] == ["card_size", "card_help", "card_motion"]
     assert names["storage"] == ["card_backups", "card_space"]
     assert names["analysis"] == ["card_after", "card_grid", "card_volume", "card_display"]
     assert {"card_ffmpeg", "card_pdb_options", "card_engine", "card_tech", "card_analysis_adv"} <= set(names["advanced"])
@@ -109,15 +110,22 @@ def test_c225_switches_for_yes_no_settings(demo):  # noqa: F811
     assert pump(demo, 2, lambda: s.write_tags != before)
     view.tags_var.click()
     assert pump(demo, 2, lambda: s.write_tags == before)
-    # libellé à gauche, ⓘ à côté, contrôle aligné à droite
+    # 1.5.0-rc.5 (C323) : titre à gauche, aide écrite sous le titre (ⓘ seulement pour une aide longue), réglage
+    # juste à côté
+    from djsync.ui.settings_kit import SettingRow
+
+    demo.show_view("settings")
     view.show_section("analysis")
     demo.resize(1280, 800)
     pump(demo, 0.3)
     card = view._card_of(view.tags_var)
-    dots = [d for d in card.findChildren(InfoDot) if d.isVisibleTo(view)]
-    assert dots and any(d.help_text == t("settings.write_tags_hint") for d in dots)
-    right = card.mapFromGlobal(view.tags_var.mapToGlobal(view.tags_var.rect().topRight())).x()
-    assert right > card.width() - 40
+    row = next(r for r in card.findChildren(SettingRow) if view.tags_var in r.right.findChildren(Switch))
+    assert row.help.text() == t("settings.write_tags_hint") and row.help.isVisibleTo(view)
+    long_row = next(r for r in view.findChildren(SettingRow) if view.tempo_grid in r.right.findChildren(type(view.tempo_grid)))
+    assert long_row.info is not None and long_row.info.help_text == t("settings.analysis_mode_hint")
+    pump(demo, 0.3)
+    x = view.tags_var.mapTo(row, view.tags_var.rect().topLeft()).x()
+    assert not row._narrow and row.left.width() < x < row.left.width() + 80
 
 
 @pytest.mark.parametrize("size", [(860, 560)])

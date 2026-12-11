@@ -372,6 +372,15 @@ def _gem(p: _Pen) -> None:
     p.line(15, 4, 13.5, 9, 12, 20)
 
 
+def _palette(p: _Pen) -> None:
+    """1.5.0-rc.5 (C316) : section Apparence (palette de peintre)."""
+    p.arc(12, 12, 8.5, 40, 330)
+    p.line(18.5, 17.5, 15.5, 15, 14, 18, 16.5, 20)
+    p.circle(8, 10, 1.3, fill=True)
+    p.circle(12, 7, 1.3, fill=True)
+    p.circle(16, 9.5, 1.3, fill=True)
+
+
 DRAW: Dict[str, Callable[[_Pen], None]] = {
     "chevron_down": _chevron_down, "chevron_right": _chevron_right,
     "home": _home, "search": _search, "library": _library, "downloads": _downloads, "import": _link,
@@ -383,6 +392,7 @@ DRAW: Dict[str, Callable[[_Pen], None]] = {
     "clipboard": _clipboard, "playlist": _playlist, "unlisted": _unlisted, "warn": _warn, "info": _info, "move": _move,
     "computer": _computer, "eject": _eject, "watch": _watch, "copy": _copy, "tag": _tag,
     "diagnostic": _diagnostic, "chat": _chat, "columns": _columns, "disc": _disc, "gem": _gem,
+    "palette": _palette,
 }
 
 

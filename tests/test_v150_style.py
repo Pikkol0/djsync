@@ -266,20 +266,22 @@ def test_c272_full_page_quick_and_custom_paths(demo, monkeypatch):  # noqa: F811
     w = WelcomeDialog(demo, demo.ctrl)
     assert w.parent() is demo and w.geometry() == demo.rect() and demo.startup_dialog_open()
     assert w.keys() == ["lang", "path", *QUICK, "ready"]
-    assert w.progress_text() == t("welcome.progress", i=1, n=4, left=3)       # rc.2 (C290, C294)
+    assert w.progress_text() == t("welcome.progress", i=1, n=5, left=4)       # rc.2 (C290, C294) ; rc.5 : + Couleurs
     assert not w.back_btn.isEnabled()
     w.next_btn.click()
     assert w.current_key() == "path"
     w.path_buttons["custom"].click()
     assert w.keys() == ["lang", "path", *CUSTOM, "ready"]
-    assert w.progress_text() == t("welcome.progress", i=2, n=6, left=4)      # rc.3 (C303) : plus de page Taille
+    assert w.progress_text() == t("welcome.progress", i=2, n=7, left=5)      # rc.3 (C303) ; rc.5 (C317) : + Couleurs
     w.next_btn.click()
     assert w.current_key() == "appearance" and set(w.style_tiles) == {"recoredbox", "vibe", "ios", "vintage"}
     w.back_btn.click()
     assert w.current_key() == "path"
     w.path_buttons["quick"].click()
     w.next_btn.click()
-    assert w.current_key() == "appearance" and w.color_buttons
+    assert w.current_key() == "appearance" and set(w.style_tiles) == {"recoredbox", "vibe", "ios", "vintage"}
+    w.next_btn.click()
+    assert w.current_key() == "colors" and w.color_buttons                    # 1.5.0-rc.5 (C317) : page à part
     w.next_btn.click()
     assert w.current_key() == "ready" and w.start_btn is not None and not w.skip_btn.isVisible()
     w.start_btn.click()
@@ -298,7 +300,7 @@ def test_c272_skip_page_keeps_the_default(demo, monkeypatch):  # noqa: F811
     w.style_tiles["vibe"].click()
     assert s.ui_style == "vibe" and pump(demo, 2, lambda: theme.CURRENT_STYLE == "vibe")
     w.skip_page_btn.click()                                     # la valeur par défaut revient, page suivante
-    assert s.ui_style == "ios" and w.current_key() == "ready"     # parcours Rapide (rc.2) ; rc.4 (C306) : Liquid
+    assert s.ui_style == "ios" and w.current_key() == "colors"    # parcours Rapide ; rc.4 (C306) : Liquid ; rc.5 : Couleurs
     assert pump(demo, 2, lambda: theme.CURRENT_STYLE == "ios")
     w.close()
     assert not demo.errors

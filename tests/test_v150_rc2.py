@@ -149,7 +149,7 @@ def test_c297_each_style_proposes_and_remembers_its_colours():
     s = Settings()
     assert looks.switch(s, "vibe") and (s.background, s.theme) == ("default", "violet")         # rc.3 (C301)
     s.theme = "aqua"                                             # retouche dans Vibe
-    assert looks.switch(s, "ios") and (s.background, s.theme) == ("ios", "apple_blue")          # rc.3 (C299)
+    assert looks.switch(s, "ios") and (s.background, s.theme) == ("ios", "violet")          # rc.3 (C299)
     assert looks.switch(s, "vibe") and s.theme == "aqua"         # retrouvée en revenant
     assert looks.switch(s, "vintage") and (s.background, s.theme) == ("vintage", "electric_blue")   # rc.3 (C300)
     assert looks.switch(s, "recoredbox") and s.theme == "rekordbox_blue"
@@ -164,19 +164,20 @@ def test_c290_appearance_page_without_scrolling(quiet):
     s = quiet.ctrl.settings
     quiet.resize(1280, 690)
     w = WelcomeDialog(quiet, quiet.ctrl)
-    assert QUICK == ("appearance",) and w.keys() == ["lang", "path", "appearance", "ready"]
+    # 1.5.0-rc.5 (C317) : le style a sa page, les couleurs la suivante
+    assert QUICK == ("appearance", "colors") and w.keys() == ["lang", "path", "appearance", "colors", "ready"]
     w.go("background")                                           # anciens noms : la page qui les contient
-    assert w.current_key() == "appearance"
-    assert set(w.style_tiles) == {"recoredbox", "vibe", "ios", "vintage"} and w.theme_tiles and w.color_buttons
-    assert w.color_buttons["violet"].text() and w.color_buttons["rekordbox_blue"].text()
-    assert w.bg_menu.itemIcon(0) is not None and not w.bg_menu.itemIcon(0).isNull()
+    assert w.current_key() == "colors"
+    assert w.theme_tiles and w.color_buttons
+    assert w.color_buttons["violet"].toolTip() and w.color_buttons["rekordbox_blue"].toolTip()
+    assert w.bg_picker.buttons and not next(iter(w.bg_picker.buttons.values())).icon().isNull()
     assert not w.more_colors.isChecked() and w.colors_box.isHidden()          # « Toutes les couleurs » replié
     pump(quiet, 0.3, lambda: False)
     assert w.scroll.verticalScrollBar().maximum() == 0                       # tient sans défiler
     w.more_colors.click()
     assert not w.colors_box.isHidden()
     before = _look(s)
-    w.style_tiles["vibe"].click()                                 # le style propose ses couleurs, rien d'autre
+    w._pick_style("vibe")             # le style propose ses couleurs, rien d'autre (rc.5 : choisi sur la page Style)
     after = _look(s)
     assert after[0] == "vibe" and after[1:3] == ("violet", "default") and after[3:] == before[3:]
     w._pick_color("aqua")
@@ -197,8 +198,8 @@ def test_c290_appearance_page_without_scrolling(quiet):
             assert w.scroll.verticalScrollBar().maximum() == 0, (style, key)
     w.go("appearance")
     w.skip_page_btn.click()                                       # « Passer » : apparence par défaut, page suivante
-    assert (s.ui_style, s.theme, s.background, s.brightness) == ("ios", "apple_blue", "ios", "dark")   # rc.4 (C306)
-    assert w.current_key() == "quality"                           # rc.3 (C303) : plus de page Taille
+    assert (s.ui_style, s.theme, s.background, s.brightness) == ("ios", "violet", "ios", "dark")   # rc.4 (C306)
+    assert w.current_key() == "colors"                            # rc.3 (C303) ; rc.5 (C317) : page Couleurs ensuite
     w.close()
     assert not quiet.errors
 
@@ -206,9 +207,11 @@ def test_c290_appearance_page_without_scrolling(quiet):
 def test_c290_settings_colors_card(quiet):
     v = quiet.views["settings"]
     quiet.show_view("settings")
-    assert v._featured["violet"].text() and "rekordbox_blue" in v._featured
-    assert v.bg_menu.count() == len(__import__("djsync.ui.theme", fromlist=["TINTS"]).TINTS)
-    assert not v.bg_menu.itemIcon(0).isNull() and not v.wave_style.itemIcon(0).isNull()
+    # 1.5.0-rc.5 (B151) : pastilles nommées (bulle), couleur du style en tête, toutes les teintes du fond
+    assert v._featured["violet"].toolTip() and "rekordbox_blue" in v._featured
+    assert {k for k, _b in v.bg_picker._extra} >= set(__import__("djsync.ui.theme", fromlist=["TINTS"]).TINTS)
+    assert not v.bg_picker.buttons[next(iter(v.bg_picker.buttons))].icon().isNull()
+    assert not v.wave_style.itemIcon(0).isNull()
     s = quiet.ctrl.settings
     before = _look(s)
     v._style_changed("ios")

@@ -21,7 +21,7 @@ def look_of(settings: Any, style: str) -> Tuple[str, str, str]:
     """Couleurs retenues pour `style` (sinon celles qu'il propose)."""
     looks = getattr(settings, "style_looks", None) or {}
     saved: List[str] = looks.get(style) or []
-    if len(saved) >= 3 and saved[0] in theme.TINTS and saved[1] in theme.BRIGHTNESSES:
+    if len(saved) >= 3 and (saved[0] in theme.TINTS or theme.is_hex(saved[0])) and saved[1] in theme.BRIGHTNESSES:
         return saved[0], saved[1], saved[2]
     return default_look(style)
 

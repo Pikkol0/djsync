@@ -9,6 +9,13 @@ Coupées en mode léger (C65) et quand le système demande de réduire les anima
 La réponse du système est lue une fois (puis gardée) ; en cas de doute, les animations restent permises.
 
 `flash_color(base, accent, k)` : couleur d'un flash à l'instant k (1 au début, 0 à la fin).
+
+1.5.0-rc.5 (C315) : réglage Accessibilité ▸ Animations : Toutes / Essentielles / Aucune (`set_level`).
+« Essentielles » = les retours de C269 (flash, jauge, coche) ; « Toutes » y ajoute les survols façon Spotify
+(carte qui s'éclaire, bouton lecture rond sur la carte ou la ligne), le son qui arrive (il glisse dans la liste
+puis flashe) et les panneaux qui glissent (actions de la sélection, volet des playlists, menus). Règle de C269
+assouplie pour ces trois-là : courtes, sans rebond ni boucle ; pas de transition de page. Le mode léger et le
+réglage du système coupent tout, comme avant.
 """
 from __future__ import annotations
 
@@ -26,11 +33,46 @@ CHECK_MS = 350          # coche qui se dessine
 _light = False                       # mode léger actif (réglé par le contrôleur)
 _system: Optional[bool] = None       # le système permet les animations (lu une fois)
 _forced: Optional[bool] = None       # tests : forcé
+LEVELS = ("all", "essential", "none")   # 1.5.0-rc.5 (C315)
+_level = "all"
+SLIDE_MS = 180                       # 1.5.0-rc.5 (C315) : panneau ou ligne qui glisse
+ARRIVE_MS = 260                      # 1.5.0-rc.5 (C315) : son qui arrive dans la liste (avant son flash)
 
 
 def set_light(active: bool) -> None:
     global _light
     _light = bool(active)
+
+
+def set_level(level: str) -> str:
+    """1.5.0-rc.5 (C315) : niveau d'animation choisi (inconnu -> « all »)."""
+    global _level
+    _level = level if level in LEVELS else "all"
+    _sync_qt_effects()
+    return _level
+
+
+def level() -> str:
+    return _level
+
+
+def _sync_qt_effects() -> None:
+    """Menus qui glissent (C315) : effets de Qt activés avec « Toutes » ; fondu à la place du glissement pour les
+    menus en verre (Liquid, fond translucide)."""
+    try:
+        from PySide6.QtCore import Qt
+        from PySide6.QtWidgets import QApplication
+
+        if QApplication.instance() is None:
+            return
+        from . import theme
+
+        on = rich()
+        QApplication.setEffectEnabled(Qt.UI_AnimateMenu, on)
+        QApplication.setEffectEnabled(Qt.UI_FadeMenu, on and theme.is_ios())
+        QApplication.setEffectEnabled(Qt.UI_AnimateCombo, on and not theme.is_ios())
+    except Exception:  # noqa: BLE001 - simple confort visuel
+        log.debug("Qt effects", exc_info=True)
 
 
 def light() -> bool:
@@ -71,11 +113,43 @@ def _system_allows() -> bool:
 
 
 def enabled() -> bool:
+    """Animations essentielles permises (C269) : niveau différent de « Aucune », pas de mode léger, système d'accord."""
     if _forced is not None:
         return _forced
-    if _light:
+    if _light or _level == "none":
         return False
     return _system_allows()
+
+
+def rich() -> bool:
+    """1.5.0-rc.5 (C315) : animations d'agrément permises (niveau « Toutes »)."""
+    return enabled() and _level == "all"
+
+
+def slide_in(widget: Any, dx: int = 0, dy: int = 0, ms: int = SLIDE_MS) -> bool:
+    """1.5.0-rc.5 (C315) : `widget` glisse jusqu'à sa place (depuis un décalage dx, dy), ralenti à la fin, sans
+    rebond ; rien sans « Toutes ». La place est relue à la fin (une mise en page entre-temps l'emporte)."""
+    if not rich() or widget is None:
+        return False
+    try:
+        if not widget.isVisible():
+            return False
+        from PySide6.QtCore import QEasingCurve, QPoint, QPropertyAnimation
+
+        old = widget.property("_slide_anim")
+        if old is not None:
+            old.stop()
+        end = widget.pos()
+        anim = QPropertyAnimation(widget, b"pos", widget)
+        anim.setDuration(ms)
+        anim.setStartValue(end + QPoint(dx, dy))
+        anim.setEndValue(end)
+        anim.setEasingCurve(QEasingCurve.OutCubic)
+        widget.setProperty("_slide_anim", anim)
+        anim.start()
+        return True
+    except RuntimeError:
+        return False
 
 
 def flash_color(base: str, accent: str, k: float, strength: float = 0.45) -> str:

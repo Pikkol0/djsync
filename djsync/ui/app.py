@@ -343,6 +343,7 @@ class DJSyncApp(QMainWindow):
             from . import motion as _motion
 
             _motion.set_light(light_active(self.ctrl.settings, info))   # 1.5.0 (C268, C269)
+            _motion.set_level(getattr(self.ctrl.settings, "animations", "all"))   # 1.5.0-rc.5 (C315)
             log.info("Machine: %s, light mode %s (%s)", info.describe(),
                      "on" if light_active(self.ctrl.settings, info) else "off", self.ctrl.settings.light_mode)
             try:                                       # 1.4.3-rc.3 (B126) : partie compilée de rapidfuzz présente ?
@@ -650,15 +651,18 @@ class DJSyncApp(QMainWindow):
 
         bar = self.player_bar
         bar.layout().setContentsMargins(0, 0, 0, 0)
-        bar.box.set_source(self.stack, radius=theme.px(33))
+        bar.box.set_source(self.stack, radius=theme.px(18))        # 1.5.0-rc.5 (C314) : capsule de la maquette
         dark = theme.luminance(theme.BG) < 0.5
         from PySide6.QtGui import QColor
 
-        bar.box.tint_top = QColor(theme.mix(theme.BG, theme.TEXT, 0.22 if dark else 0.02))
-        bar.box.tint_bottom = QColor(theme.mix(theme.BG, theme.TEXT, 0.12 if dark else 0.08))
-        bar.box.tint_top.setAlpha(150 if dark else 170)
-        bar.box.tint_bottom.setAlpha(185 if dark else 200)
-        bar.box.rim = QColor(255, 255, 255, 64) if dark else QColor(0, 0, 0, 30)
+        bar.box.tint_top = QColor(theme.mix(theme.BG, theme.TEXT, 0.10 if dark else 0.02))
+        bar.box.tint_bottom = QColor(theme.mix(theme.BG, theme.TEXT, 0.06 if dark else 0.08))
+        bar.box.tint_top.setAlpha(140 if dark else 170)
+        bar.box.tint_bottom.setAlpha(170 if dark else 200)
+        bar.box.rim = QColor(255, 255, 255, 36) if dark else QColor(0, 0, 0, 30)
+        bar.box.sheen = QColor(255, 255, 255, 56) if dark else QColor(255, 255, 255, 200)     # C314 : reflet du verre
+        bar.box.base_tints = (QColor(bar.box.tint_top), QColor(bar.box.tint_bottom))   # C320 : teinte de la pochette
+        bar.apply_cover_tint()
         self._float_space = bar.sizeHint().height() + theme.px(self.FLOAT_BOTTOM) + theme.px(6)
 
         class _Follow(QObject):
@@ -857,6 +861,9 @@ class DJSyncApp(QMainWindow):
         finally:
             if flt is not None:
                 self.qapp.installEventFilter(flt)
+        from . import motion
+
+        motion._sync_qt_effects()                       # 1.5.0-rc.5 (C315) : menus qui glissent (fondu en Liquid)
 
     def _veil(self, on: bool) -> None:
         """1.5.0-rc.2 (C289) : voile « Application… » (logo et texte) pendant que l'interface se refait."""

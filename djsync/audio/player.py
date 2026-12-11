@@ -47,6 +47,19 @@ UR_RESTART_S = 1.0          # 1.3.0-rc.9 (B33) : au-delà, un appel de la carte 
 _NATIVE = {".mp3", ".wav", ".flac", ".ogg"}  # décodés par miniaudio
 
 STOPPED, LOADING, PLAYING, PAUSED = "stopped", "loading", "playing", "paused"
+
+
+def peak_levels(data: bytes) -> tuple:
+    """1.5.0-rc.5 (C322) : crêtes (gauche, droite) de 0 à 1 d'un paquet PCM s16 stéréo."""
+    if not data:
+        return 0.0, 0.0
+    import numpy as np
+
+    a = np.frombuffer(data[: len(data) - len(data) % FRAME_BYTES], dtype="<i2").reshape(-1, CHANNELS)
+    if not len(a):
+        return 0.0, 0.0
+    peak = np.abs(a.astype(np.int32)).max(axis=0) / 32768.0
+    return float(min(1.0, peak[0])), float(min(1.0, peak[1]))
 # 1.3.0-rc.7 (C39, LEC-2) : un saut pendant la lecture rouvrait la carte son ET relançait le décodage
 # (FFmpeg pour les m4a : un nouveau processus) : on entendait un trou avant le nouvel endroit. Le son
 # en cours est maintenant gardé décodé en mémoire (jusqu'à 12 min, ~10 Mo par minute) : un saut y est
@@ -335,6 +348,7 @@ class AudioPlayer:
         self.duration = 0.0
         self._volume = 0.8
         self.auto_gain = True              # 1.4.3 (C109) : volume égalisé entre les sons (réglage)
+        self.meter = False                 # 1.5.0-rc.5 (C322) : niveaux calculés pour le vu-mètre (style Analog)
         self._gain = 1.0                   # facteur du son en cours (1 : gain inconnu ou réglage coupé)
         self._gen = 0                      # annule les chargements devenus obsolètes
         self._device = None
@@ -447,7 +461,17 @@ class AudioPlayer:
 
             pcm = np.frombuffer(data, dtype="<i2").astype(np.float32) * level
             data = np.clip(pcm, -32768, 32767).astype("<i2").tobytes()
+        if getattr(self, "meter", False):               # 1.5.0-rc.5 (C322) : niveau du paquet envoyé (vu-mètre)
+            self._levels = peak_levels(data) + (now,)
         return data + silence[len(data):]
+
+    def levels(self) -> tuple:
+        """1.5.0-rc.5 (C322) : niveaux crête (gauche, droite) de 0 à 1 du dernier paquet joué ; (0, 0) à l'arrêt, en
+        pause, ou si rien n'a été joué depuis 0,3 s."""
+        lv = getattr(self, "_levels", None)
+        if lv is None or self._stream is None or self._paused or time.monotonic() - lv[2] > 0.3:
+            return 0.0, 0.0
+        return lv[0], lv[1]
 
     def _ensure_device(self) -> bool:
         if self._device is not None:

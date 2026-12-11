@@ -26,6 +26,46 @@ log = logging.getLogger(__name__)
 TODO_TILES = (("missing", "warn"), ("dup", "duplicates"), ("quality", "wave"), ("uniformize", "tag"))
 
 
+def art_tile(icon: str, size: int, color: str, solid: bool = False) -> Any:
+    """1.5.0-rc.5 (C314) : vignette d'icône de Liquid (maquette) : carré arrondi en dégradé de `color` vers un ton
+    sombre (ou plein), ombre douce, icône blanche au centre. Dessinée par le code, nette en x2."""
+    from PySide6.QtCore import QRectF
+    from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPixmap
+    from PySide6.QtWidgets import QLabel
+
+    px = theme.px(size)
+    pad = theme.px(4)
+    pm = QPixmap((px + 2 * pad) * 2, (px + 2 * pad) * 2)
+    pm.setDevicePixelRatio(2.0)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    r = QRectF(pad, pad, px, px)
+    radius = max(theme.px(4), px * 0.08)
+    for i in range(4, 0, -1):                                       # ombre douce
+        shade = QColor(0, 0, 0, 22)
+        p.setPen(Qt.NoPen)
+        p.setBrush(shade)
+        p.drawRoundedRect(r.adjusted(-i * 0.6, i * 0.9, i * 0.6, i * 1.4), radius + i, radius + i)
+    if solid:
+        p.setBrush(QColor(color))
+    else:
+        g = QLinearGradient(r.topLeft(), r.bottomRight())
+        g.setColorAt(0, QColor(color))
+        g.setColorAt(1, QColor(theme.mix(color, "#0B0B12", 0.72)))
+        p.setBrush(g)
+    p.drawRoundedRect(r, radius, radius)
+    k = int(px * 0.46)
+    ic = qicon(icon, max(12, k), "#FFFFFF").pixmap(k, k)
+    p.drawPixmap(int(r.center().x() - k / 2), int(r.center().y() - k / 2), ic)
+    p.end()
+    lab = QLabel()
+    lab.setPixmap(pm)
+    lab.setFixedSize(px + 2 * pad, px + 2 * pad)
+    lab.setStyleSheet("background: transparent;")
+    return lab
+
+
 class _ActionTile(QPushButton):
     """1.4.2 (A2-17) : tuile d'action de l'Accueil : icône, titre en gras, sous-titre en gris normal."""
 
@@ -37,7 +77,14 @@ class _ActionTile(QPushButton):
         self.setCursor(Qt.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)      # même hauteur pour les 4
         lay = hbox(self, margins=theme.px(12), spacing=theme.px(10))
-        lay.addWidget(icon_label(icon, icon_size, theme.ACCENT), 0, Qt.AlignVCenter)
+        if theme.is_ios():                                  # 1.5.0-rc.5 (C314) : vignette d'icône (maquette)
+            art = art_tile(icon, 56, theme.ACCENT if icon == "play" else theme.mix(theme.SURFACE, theme.TEXT, 0.16),
+                           solid=True)
+            art.setAttribute(Qt.WA_TransparentForMouseEvents)
+            lay.addWidget(art, 0, Qt.AlignVCenter)
+            lay.setSpacing(theme.px(16))
+        else:
+            lay.addWidget(icon_label(icon, icon_size, theme.ACCENT), 0, Qt.AlignVCenter)
         text = vbox(spacing=theme.px(1))
         self.title_lbl = label(title)
         self.title_lbl.setStyleSheet("font-weight: 600; background: transparent;")
@@ -48,6 +95,51 @@ class _ActionTile(QPushButton):
             text.addWidget(w)
         lay.addLayout(text, 1)
         self._title = title
+        self.hover_play = None                                   # 1.5.0-rc.5 (C315) : bouton lecture rond au survol
+
+    def add_hover_play(self, tip: str) -> Any:
+        """1.5.0-rc.5 (C314, C315) : bouton lecture rond de la couleur choisie, en bas à droite de la tuile, montré au
+        survol (animations « Toutes ») ; un clic fait comme un clic sur la tuile."""
+        from PySide6.QtWidgets import QToolButton
+
+        from ..icons import qicon
+
+        b = QToolButton(self)
+        b.setObjectName("hover_play")
+        size = theme.px(44)
+        b.setFixedSize(size, size)
+        b.setIcon(qicon("play", 18, theme.ON_ACCENT))
+        b.setIconSize(QSize(theme.px(18), theme.px(18)))
+        b.setToolTip(tip)
+        b.setAccessibleName(tip)
+        b.setCursor(Qt.PointingHandCursor)
+        b.setStyleSheet(f"QToolButton#hover_play {{ background: {theme.ACCENT}; border: 0; border-radius: {size // 2}px; }}"
+                        f"QToolButton#hover_play:hover {{ background: {theme.mix(theme.ACCENT, '#FFFFFF', 0.12)}; }}")
+        b.clicked.connect(self.click)
+        b.hide()
+        self.hover_play = b
+        return b
+
+    def _place_play(self) -> None:
+        b = self.hover_play
+        if b is not None:
+            m = theme.px(14)
+            b.move(self.width() - b.width() - m, self.height() - b.height() - m)
+
+    def enterEvent(self, e: Any) -> None:  # noqa: N802
+        super().enterEvent(e)
+        from .. import motion
+
+        if self.hover_play is not None and motion.rich():
+            self._place_play()
+            self.hover_play.show()
+            self.hover_play.raise_()
+            motion.slide_in(self.hover_play, dy=theme.px(8))
+
+    def leaveEvent(self, e: Any) -> None:  # noqa: N802
+        super().leaveEvent(e)
+        if self.hover_play is not None:
+            self.hover_play.hide()
 
     def text(self) -> str:  # noqa: D401 - lisible par les tests et l'accessibilité
         return f"{self._title}\n{self.sub_lbl.text()}"
@@ -70,6 +162,7 @@ class _ActionTile(QPushButton):
 
     def resizeEvent(self, e: Any) -> None:  # noqa: N802
         super().resizeEvent(e)
+        self._place_play()
         if e.oldSize().width() != e.size().width():
             self.updateGeometry()
 
@@ -108,6 +201,11 @@ class HomeView(View):
         row.addWidget(self.omnibar, 1)
         self.go_btn = button("", self._go, kind="primary", icon="go", tooltip=t("action.search"))
         self.go_btn.setMinimumHeight(self.omnibar.sizeHint().height())
+        if theme.is_ios():                                  # 1.5.0-rc.5 (C314) : bouton rond, comme la maquette
+            h = self.omnibar.sizeHint().height()
+            self.go_btn.setFixedSize(h, h)
+            self.go_btn.setObjectName("home_go")
+            self.go_btn.setStyleSheet(f"QPushButton#home_go {{ border-radius: {h // 2}px; padding: 0; }}")
         row.addWidget(self.go_btn)
         top_lay.addLayout(row)
 
@@ -130,6 +228,7 @@ class HomeView(View):
         self.live_card.title_lbl.setProperty("role", "h2")
         self.live_card.setToolTip(t("home.act_live_tip"))
         self.live_card.clicked.connect(lambda _c=False: self.act_live())
+        self.live_card.add_hover_play(t("home.live_play"))                  # 1.5.0-rc.5 (C315)
         # 1.5.0-rc.2 (C296) : « Transférer et synchroniser » à côté du Mode live, même taille et même style ;
         # l'une sous l'autre quand la fenêtre est étroite
         self.transfer_card = _ActionTile("copy", t("home.act_transfer"), t("home.act_transfer_sub"), icon_size=32)
@@ -153,6 +252,7 @@ class HomeView(View):
         for key, icon in TODO_TILES:
             b = button("", lambda k=key: self._open_todo(k), icon=icon)
             b.setIcon(qicon(icon, 16, theme.ACCENT))
+            b.setProperty("kind", "chip")                       # 1.5.0-rc.5 (C314) : puce en Liquid (maquette)
             self.todo_row.add(b)
             self.todo[key] = b
         self.root.addWidget(self.todo_row)
@@ -389,9 +489,16 @@ class HomeView(View):
 
     def _card(self, s: DriveSummary) -> QWidget:
         box = panel()
+        box.setProperty("hoverlit", True)                       # 1.5.0-rc.5 (C314) : la carte s'éclaire au survol
+        box.setAttribute(Qt.WA_Hover, True)
         lay = hbox(box, margins=theme.px(14), spacing=theme.px(14))
         icon = "computer" if s.is_local else "usb"
-        lay.addWidget(icon_label(icon, 28, theme.ACCENT if s.connected else theme.FAINT), 0, Qt.AlignTop)
+        if theme.is_ios():                                  # 1.5.0-rc.5 (C314) : grande vignette (maquette)
+            lay.setContentsMargins(theme.px(20), theme.px(20), theme.px(20), theme.px(20))
+            lay.setSpacing(theme.px(20))
+            lay.addWidget(art_tile(icon, 92, theme.ACCENT if s.connected else theme.FAINT), 0, Qt.AlignVCenter)
+        else:
+            lay.addWidget(icon_label(icon, 28, theme.ACCENT if s.connected else theme.FAINT), 0, Qt.AlignTop)
 
         mid = vbox(spacing=theme.px(6))
         top = hbox(spacing=theme.px(8))

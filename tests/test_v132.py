@@ -41,7 +41,7 @@ def test_first_run_only_without_a_settings_file(tmp_path):
 
     fresh = Settings.load(tmp_path / "none.json")
     assert fresh.first_run is True and fresh.welcome_done is False
-    assert (fresh.ui_style, fresh.background, fresh.theme) == ("ios", "ios", "apple_blue")    # 1.5.0-rc.4 (C306)
+    assert (fresh.ui_style, fresh.background, fresh.theme) == ("ios", "ios", "violet")    # 1.5.0-rc.4 (C306) ; rc.5 : violet
     old = tmp_path / "old.json"
     old.write_text(json.dumps({"language": "fr"}), encoding="utf-8")   # mise à jour d'une version d'avant
     upd = Settings.load(old)

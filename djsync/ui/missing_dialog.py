@@ -222,9 +222,13 @@ class MissingFilesDialog(BaseDialog):
             self.list.blockSignals(False)
         self._clear_detail()
         it = self.current
-        if it is None:
-            self.detail_lay.addWidget(label(t("missing.none_title"), "h2"))
-            self.detail_lay.addWidget(label(t("missing.none_sub"), "dim", wrap=True))
+        if it is None:                       # 1.5.0-rc.5 (C321) : Diagnostic propre, coche dessinée selon le style
+            from .empty_state import EmptyState
+
+            self.clean_state = EmptyState()
+            self.clean_state.set("check", t("empty.diag_clean_title"), t("missing.none_sub"))
+            self.detail_lay.addSpacing(theme.px(24))
+            self.detail_lay.addWidget(self.clean_state)
             self.detail_lay.addStretch(1)
             self._refresh_actions()
             return
