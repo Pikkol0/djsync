@@ -204,7 +204,7 @@ def mark_painted(obj: Any, event: Any = None) -> None:
 
 
 def _make_glass_frame() -> Any:
-    from PySide6.QtCore import QPoint, QRectF, Qt
+    from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
     from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
     from PySide6.QtWidgets import QFrame, QWidget
 
@@ -272,7 +272,17 @@ def _make_glass_frame() -> Any:
             g.setColorAt(0, self.tint_top)
             g.setColorAt(1, self.tint_bottom)
             p.fillPath(path, g)
+            sheen = getattr(self, "sheen", None)
+            if sheen is not None:                  # 1.5.0-rc.5 (C314) : reflet clair en haut du verre
+                p.setPen(QPen(sheen, 1))
+                p.drawLine(QPointF(r.left() + self.radius * 0.6, r.top() + 1), QPointF(r.right() - self.radius * 0.6,
+                                                                                     r.top() + 1))
             p.setClipping(False)
+            if getattr(self, "hairline", False):    # 1.5.0-rc.5 (C314) : haut de page : un trait en bas seulement
+                p.setPen(QPen(self.rim, 1))
+                p.drawLine(QPointF(0, self.height() - 0.5), QPointF(self.width(), self.height() - 0.5))
+                p.end()
+                return
             p.setPen(QPen(self.rim, 1))
             p.setBrush(Qt.NoBrush)
             p.drawPath(path)

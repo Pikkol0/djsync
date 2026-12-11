@@ -359,7 +359,16 @@ class LibraryView(View):
         self.unfold_nav_btn.setObjectName("unfold_playlists")
         self.unfold_nav_btn.hide()
         head.addWidget(self.unfold_nav_btn, 0, Qt.AlignTop)                  # 1.5.0 (C278)
-        titles = vbox(spacing=0)
+        from ..playlist_art import PlaylistArt, shown_in_style
+
+        self.art = PlaylistArt(self._art_menu)                    # 1.5.0-rc.5 (C319) : Liquid et Classic
+        self.art.setVisible(shown_in_style())
+        if shown_in_style():
+            head.addWidget(self.art, 0, Qt.AlignTop)
+            head.addSpacing(theme.px(14))
+        titles = vbox(spacing=theme.px(2) if shown_in_style() else 0)
+        if shown_in_style():
+            titles.addStretch(1)                                    # titre en bas, à côté de l'image (maquette)
         self.title_lbl = label(t("lib.all_tracks"), "title")
         self.sub_lbl = label("", "dim", wrap=True)                    # 1.4.2 (A2-3) : plus coupé à 860 px
         titles.addWidget(self.title_lbl)
@@ -468,10 +477,11 @@ class LibraryView(View):
                              + ("energy",),                                           # 1.4.4 (C108)
                              new_keys=EXTRA_COLUMNS + ("cues",) + C113_COLUMNS + ("energy",))
         self.table.drag_out = True
-        self.table.set_empty("usb", t("lib.no_drive_title"))
+        self._empty_no_drive()
         self.table.on_select = lambda _i: (self._refresh_buttons(), self._suggest_from_selection(),
                                            self._info_follow())
         self.table.on_double = self._play
+        self.table.hover_play = True                                    # 1.5.0-rc.5 (C315) : lecture au survol
         self.table.on_cell_click = self._cell_click                 # 1.3.2 (C58) : bouton Grille et cues
         self.table.on_reordered = self._mark_dirty
         self.table.on_sort_changed = self._sort_changed
@@ -589,9 +599,45 @@ class LibraryView(View):
             total = sum(self.split.sizes()) or self.split.width()
             nav = self._nav_width()
             self.split.setSizes([nav, max(1, total - nav)])
+            self._glide_nav(nav, total)                  # 1.5.0-rc.5 (C315) : le volet glisse en s'ouvrant
         if remember and bool(getattr(self.ctrl.settings, "playlists_folded", False)) != folded:
             self.ctrl.settings.playlists_folded = folded
             self.ctrl.save_settings_quiet()
+
+    def _glide_nav(self, nav: int, total: int) -> bool:
+        """1.5.0-rc.5 (C315) : le volet des playlists s'ouvre en glissant (180 ms, ralenti à la fin) ; sa largeur
+        finale est posée tout de suite (état et réglages), seule l'image glisse."""
+        from .. import motion
+
+        if not motion.rich() or not self.isVisible():
+            return False
+        from PySide6.QtCore import QEasingCurve, QVariantAnimation
+
+        anim = QVariantAnimation(self)
+        anim.setDuration(motion.SLIDE_MS)
+        anim.setStartValue(0)
+        anim.setEndValue(nav)
+        anim.setEasingCurve(QEasingCurve.OutCubic)
+
+        def step(v: Any) -> None:
+            try:
+                self.split.setSizes([int(v), max(1, total - int(v))])
+            except RuntimeError:
+                anim.stop()
+
+        anim.valueChanged.connect(step)
+        self._nav_anim = anim
+        anim.start()
+        return True
+
+    def _slide_selection(self) -> None:
+        """1.5.0-rc.5 (C315) : à la première sélection, ses actions glissent depuis le haut (animations « Toutes »)."""
+        from .. import motion
+
+        for w in (self.sel_btn, self.add_btn, self.move_btn, self.remove_btn, self.up_btn, self.down_btn,
+                  self.delete_btn):
+            if w.isVisible():
+                motion.slide_in(w, dy=-theme.px(10))
 
     @property
     def playlists_folded(self) -> bool:
@@ -804,7 +850,7 @@ class LibraryView(View):
             self._cue_marks = None
             self._loaded_for = ""
             self._fill_nav()
-            self.table.set_empty("usb", t("lib.no_drive_title"))
+            self._empty_no_drive()
             self.table.set_rows([], reset_sort=True)
             self._show_header()
             self._refresh_buttons()
@@ -857,9 +903,10 @@ class LibraryView(View):
         if not self.winfo_exists():
             return
         now = track_marks(self.all_tracks)
-        changed = [str(cid) for cid, mark in now.items() if before.get(cid) != mark]
-        if changed and len(changed) <= 200:                     # un rechargement complet n'est pas « un changement »
-            self.table.flash(changed)
+        changed = [str(cid) for cid, mark in now.items() if cid in before and before.get(cid) != mark]
+        added = [str(cid) for cid in now if cid not in before]           # 1.5.0-rc.5 (C315) : sons qui arrivent
+        if (changed or added) and len(changed) + len(added) <= 200:   # un rechargement complet n'est pas « un changement »
+            self.table.flash(changed, arrived=added)
 
     def _drop_removed_rows(self) -> bool:
         """1.4.3-rc.2 (B121) : vrai si l'écriture en cours n'a fait que retirer des sons, déjà ôtés du tableau."""
@@ -1558,12 +1605,14 @@ class LibraryView(View):
                 self.table.set_empty("watch", t("watch.empty_title"),
                                      t("watch.empty_on", folder=folder) if folder else t("watch.empty_off"))
             else:
-                self.table.set_empty("playlist", t("lib.empty_playlist_title"))
+                self.table.set_empty("playlist", t("empty.playlist_title"), t("empty.playlist_sub"),   # C321
+                                     actions=[(t("empty.playlist_action"), self._go_search)])
             self._apply_rows(tracks, pos=True)
 
         self.ctrl.playlist_tracks(pid, ok)
 
     def _apply_rows(self, tracks: List[LibraryTrack], pos: bool) -> None:
+        self._rows_for = self.current                           # 1.5.0-rc.5 (C319) : lignes de cette liste
         playlist = self.in_playlist
         self.table.reorderable = playlist and bool(self.playlist and self.playlist.is_editable)
         self.table.set_display_columns([c.key for c in self.cols if c.key != "pos" or playlist])
@@ -1578,7 +1627,114 @@ class LibraryView(View):
         self._show_header()
         self._info_refresh()                                            # 1.4.4 (C138)
 
+    # ------------------------------------------------------------------ 1.5.0-rc.5 (C321) : états vides utiles
+    def _empty_no_drive(self) -> None:
+        self.table.set_empty("usb", t("empty.no_drive_title"), t("empty.no_drive_sub"),
+                             actions=[(t("empty.no_drive_action"), self._use_computer)])
+
+    def _use_computer(self) -> None:
+        connect = getattr(self.ctrl, "connect_local", None)
+        if connect is not None:
+            connect()
+
+    def _go_search(self) -> None:
+        win = self.window()
+        if hasattr(win, "_nav_go"):
+            win._nav_go("search")
+
+    # ------------------------------------------------------------------ 1.5.0-rc.5 (C319) : image de l'en-tête
+    def _art_key(self) -> str:
+        from ..playlist_art import image_key
+
+        p = self.playlist
+        return image_key(self._drive_key(), p.playlist_id) if p is not None else ""
+
+    def _refresh_art(self) -> None:
+        """Mosaïque des 4 premières pochettes (playlist d'au moins 4 sons), photo choisie, ou dégradé."""
+        from ..playlist_art import images_dir, shown_in_style
+
+        art = getattr(self, "art", None)
+        if art is None or not shown_in_style():
+            return
+        art.clickable = self.in_playlist
+        if self.in_playlist:
+            name = self.ctrl.settings.playlist_images.get(self._art_key())
+            if name and art.show_photo(images_dir() / name):
+                return
+            fresh = getattr(self, "_rows_for", None) == self.current    # pas les lignes de la liste d'avant
+            rows = [r for r in self.table.all_rows() if r.data is not None][:4] if fresh else []
+            if not fresh:
+                art.show_gradient("playlist")
+                return
+            lib = self.ctrl.library
+            if len(rows) >= 4 and lib is not None:
+                from ..covers import file_cover
+
+                refs = []
+                for r in rows:
+                    x = r.data
+                    try:
+                        refs.append(file_cover(lib.artwork_file(x), lib.absolute_path(x), f"lib:{x.content_id}"))
+                    except Exception:  # noqa: BLE001 - pochette introuvable : la case reste vide
+                        refs.append(None)
+                art.show_mosaic(refs, self.loader, (self._drive_key(), tuple(r.iid for r in rows)))
+                return
+            art.show_gradient("playlist")
+            return
+        art.show_gradient({ALL: "music", TODO: "wave", MISS: "warn", NOCUE: "grid", TEMPO: "wave"}.get(self.current,
+                                                                                                 "playlist"))
+
+    def _art_menu(self) -> None:
+        """« Changer l'image… » / « Revenir aux pochettes » (photo gardée dans DJSync seulement)."""
+        if not self.in_playlist:
+            return
+        entries = [(t("lib.cover_change"), self.change_art, "edit")]
+        if self.ctrl.settings.playlist_images.get(self._art_key()):
+            entries.append((t("lib.cover_reset"), self.reset_art, "refresh"))
+        popup_menu(self.art, entries, self.art.mapToGlobal(self.art.rect().bottomLeft()))
+
+    def change_art(self, path: Optional[str] = None) -> bool:
+        from ..playlist_art import save_image
+
+        if not self.in_playlist:
+            return False
+        if path is None:
+            from PySide6.QtWidgets import QFileDialog
+
+            path, _f = QFileDialog.getOpenFileName(self, t("lib.cover_pick"), "", t("lib.cover_filter"))
+            if not path:
+                return False
+        key = self._art_key()
+        out = save_image(Path(path), key)
+        if out is None:
+            self.ctrl.message("warn", t("lib.cover_bad"))
+            return False
+        images = dict(self.ctrl.settings.playlist_images)
+        images[key] = out.name
+        self.ctrl.settings.playlist_images = images
+        self.ctrl.save_settings_quiet()
+        self.art._key = None
+        self._refresh_art()
+        return True
+
+    def reset_art(self) -> None:
+        from ..playlist_art import images_dir
+
+        key = self._art_key()
+        images = dict(self.ctrl.settings.playlist_images)
+        name = images.pop(key, None)
+        self.ctrl.settings.playlist_images = images
+        self.ctrl.save_settings_quiet()
+        if name:
+            try:
+                (images_dir() / name).unlink()
+            except OSError:
+                pass
+        self.art._key = None
+        self._refresh_art()
+
     def _show_header(self) -> None:
+        self._refresh_art()                                      # 1.5.0-rc.5 (C319)
         self.miss_btn.setVisible(self.current == MISS and bool(self._missing_tracks()))
         if self.current == TODO:
             self.title_lbl.setText(t("lib.unanalysed"))
@@ -1753,6 +1909,8 @@ class LibraryView(View):
         editable = playlist and bool(self.playlist and self.playlist.is_editable)
         todo = self.current == TODO
         has = bool(sel) and self.ctrl.has_library
+        appeared = has and not getattr(self, "_had_selection", False)
+        self._had_selection = has
         # 1.5.0 (C279) : sans sélection, ni Ajouter à…, Déplacer vers…, Retirer, ↑ ↓, ni Supprimer
         self.bar.setVisibleItem(self.sel_btn, has)
         if has:
@@ -1800,6 +1958,11 @@ class LibraryView(View):
         for b, base in ((self.up_btn, t("lib.up")), (self.down_btn, t("lib.down")),
                         (self.save_btn, "" if self.save_btn.text() else t("lib.save_order"))):   # B85 : icône seule
             b.setToolTip(tip or base)
+        if appeared:                                    # 1.5.0-rc.5 (C315) : les actions de la sélection glissent
+            from PySide6.QtCore import QTimer
+
+            QTimer.singleShot(0, self._slide_selection)
+
 
     def _clear_selection(self) -> None:
         self.table.clearSelection()

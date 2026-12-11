@@ -130,7 +130,7 @@ def test_four_styles_and_migration():
 
     assert theme.STYLES == STYLES and theme.DEFAULT_STYLE == "recoredbox"
     assert theme.STYLE_LOOKS["vibe"] == ("default", "dark", "violet")                    # C301 : couleurs de la 1.4.5
-    assert theme.STYLE_LOOKS["ios"] == ("ios", "dark", "apple_blue")
+    assert theme.STYLE_LOOKS["ios"] == ("ios", "dark", "violet")      # rc.5 : violet
     s = Settings()
     s.ui_style, s.background = "macos", "macos"
     s.style_looks = {"core": ["core", "dark", "aqua"], "macos": ["macos", "oled", "apple_blue"], "x": ["a", "b", "c"]}
@@ -220,8 +220,8 @@ def test_c299_liquidj_floating_glass_player_and_lists(quiet):
     bottom = lib.table.viewport().mapTo(central, rect.bottomLeft()).y()
     assert last is not None and bottom <= g.top()
     hover, sel, alt, grid = _cell_colors()
-    assert grid is None and alt.name().upper() == theme.SURFACE.upper()             # pas de traits ni d'alternance
-    assert _cell_extras()[1] is not None                                             # séparateurs en retrait
+    assert grid is None and alt.name().upper() == theme.BG.upper()                  # pas de traits ni d'alternance
+    assert _cell_extras()[1] is None                    # 1.5.0-rc.5 (C314) : lignes éclairées au survol, sans séparateurs
     _use(quiet, "recoredbox")
     assert quiet._outer.indexOf(quiet.player_bar) >= 0 and quiet.player_bar.box.source is None
     assert not quiet.errors
@@ -292,7 +292,7 @@ def test_c303_no_size_page_in_welcome(quiet):
     assert "size" not in CUSTOM
     w = WelcomeDialog(quiet, quiet.ctrl)
     w._path = "custom"
-    assert w.keys() == ["lang", "path", "appearance", "quality", "waveform", "ready"]
+    assert w.keys() == ["lang", "path", "appearance", "colors", "quality", "waveform", "ready"]   # rc.5 (C317)
     w.close()
     assert not quiet.errors
 

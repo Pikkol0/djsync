@@ -168,8 +168,9 @@ def _cell_colors() -> Tuple[QColor, Any, QColor, Any]:
             rc = theme.rec_colors()
             c = (QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.06)), QColor(theme.SELECT), QColor(rc["alt"]),
                  QColor(rc["grid"]))
-        elif style == "ios":
-            c = (QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.06)), QColor(theme.SELECT), QColor(theme.SURFACE), None)
+        elif style == "ios":                                     # 1.5.0-rc.5 (C314) : lignes sur le fond, éclairées
+            lc = theme.liquid_colors()
+            c = (QColor(lc["row_hover"]), QColor(theme.SELECT), QColor(theme.BG), None)
         elif style == "vintage":
             from PySide6.QtGui import QBrush, QGradient, QLinearGradient
 
@@ -203,7 +204,7 @@ def _cell_extras() -> Tuple[Any, Any]:
             sel_text = QColor(theme.SELECT_TEXT)                       # reCOREdbox : blanc sur la sélection pleine
         else:
             sel_text = None
-        sep = QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.14)) if theme.CURRENT_STYLE == "ios" else None
+        sep = None                     # 1.5.0-rc.5 (C314) : Liquid sans séparateurs (lignes éclairées au survol)
         e = _EXTRAS[key] = (sel_text, sep)
     return e
 
@@ -692,6 +693,7 @@ class TrackTable(QTableView):
         self._click_cols = set(click_columns)
         self.on_select: Optional[Callable[[List[str]], None]] = None
         self.on_double: Optional[Callable[[str], None]] = None
+        self.hover_play = False         # 1.5.0-rc.5 (C315) : bouton lecture rond sur la ligne survolée (on_double)
         self.on_cell_click: Optional[Callable[[str, str], None]] = None
         self.on_reordered: Optional[Callable[[], None]] = None
         self.on_sort_changed: Optional[Callable[[Optional[str], bool], None]] = None
@@ -770,21 +772,12 @@ class TrackTable(QTableView):
         self._user_order: List[str] = []
         self.doubleClicked.connect(self._double)
         self.selectionModel().selectionChanged.connect(lambda *_: self._selected())
-        self._empty = QWidget(self.viewport())
-        self._empty.setObjectName("emptyState")
-        self._empty.setStyleSheet("#emptyState, #emptyState QLabel { background: transparent; }")
-        from .widgets import vbox
+        from .empty_state import EmptyState
 
-        lay = vbox(self._empty, spacing=theme.px(8))
-        self._empty_icon = QLabel()
-        self._empty_icon.setAlignment(Qt.AlignCenter)
-        self._empty_text = QLabel()
-        self._empty_text.setAlignment(Qt.AlignCenter)
-        self._empty_text.setWordWrap(True)
-        self._empty_text.setProperty("role", "dim")
-        lay.addWidget(self._empty_icon)
-        lay.addWidget(self._empty_text)
+        self._empty = EmptyState(self.viewport())       # 1.5.0-rc.5 (C321) : dessin selon le style + bouton utile
+        self._empty_text = self._empty.title
         self._empty_icon_name = ""
+        self._empty_actions: List[Any] = []
         self._empty.hide()
         from .shine import Clock
 
@@ -1395,9 +1388,13 @@ class TrackTable(QTableView):
     def clear(self) -> None:
         self.set_rows([])
 
-    def set_empty(self, icon: str, title: str, sub: str = "", action: Any = None) -> None:
+    def set_empty(self, icon: str, title: str, sub: str = "", action: Any = None,
+                  actions: Optional[Sequence[Tuple[str, Callable[[], None]]]] = None) -> None:
+        """État vide : dessin (icône), titre, phrase ; 1.5.0-rc.5 (C321) : `actions` = [(texte, fonction)], le premier
+        bouton en principal (`action` seul reste accepté)."""
         self._empty_icon_name = icon
         self._empty_title, self._empty_sub = title, sub
+        self._empty_actions = list(actions or ([action] if action else []))
         self._update_empty()
 
     def set_empty_text(self, text: str) -> None:
@@ -1498,16 +1495,12 @@ class TrackTable(QTableView):
         self.select([i for i in self._shown if i in selected]) if selected else None
         self.verticalScrollBar().setValue(top)
         self._update_empty()
+        if self.__dict__.get("_flash_wait"):                  # 1.5.0-rc.5 (B150)
+            self._flash_waiting()
 
     # ----------------------------------------------------------------- état vide
-    def _show_empty(self, title: str, sub: str, icon: str = "") -> None:
-        if icon:
-            from .icons import qicon
-
-            size = theme.px(40)
-            self._empty_icon.setPixmap(qicon(icon, 40, theme.FAINT).pixmap(QSize(size, size)))
-        self._empty_icon.setVisible(bool(icon))
-        self._empty_text.setText(f"<b>{title}</b>" + (f"<br>{sub}" if sub else ""))
+    def _show_empty(self, title: str, sub: str, icon: str = "", actions: Any = None) -> None:
+        self._empty.set(icon, title, sub, actions)
         self._empty.show()
         self._place_empty()
 
@@ -1516,10 +1509,11 @@ class TrackTable(QTableView):
             self._empty.hide()
             return
         title, sub, icon = self._empty_title, self._empty_sub, self._empty_icon_name
+        actions = self.__dict__.get("_empty_actions") or []
         if self.filter_active and self._rows:
-            title, sub, icon = t("empty.filter_title"), "", "filter"
+            title, sub, icon, actions = t("empty.filter_title"), "", "filter", []
         if title:
-            self._show_empty(title, sub, icon)
+            self._show_empty(title, sub, icon, actions)
         else:
             self._empty.hide()
 
@@ -1527,7 +1521,8 @@ class TrackTable(QTableView):
         vp = self.viewport()
         w = min(vp.width() - 20, theme.px(460))
         self._empty.setFixedWidth(max(50, w))
-        self._empty.adjustSize()
+        self._empty.setFixedHeight(self._empty.layout().heightForWidth(max(50, w))
+                                   if self._empty.layout().hasHeightForWidth() else self._empty.sizeHint().height())
         self._empty.move((vp.width() - self._empty.width()) // 2,
                          max(0, int(vp.height() * 0.42) - self._empty.height() // 2))
 
@@ -1551,8 +1546,58 @@ class TrackTable(QTableView):
             return
         super().keyPressEvent(e)
 
+    # ------------------------------------------------------------- 1.5.0-rc.5 (C315) : lecture au survol
+    def play_rect(self, row: int) -> Any:
+        """Place du bouton lecture rond de la ligne `row` (au bout de la case du titre), ou None."""
+        from . import motion
+
+        col = self.column_index("title")
+        if not self.hover_play or not motion.rich() or col < 0 or self.isColumnHidden(col) or not 0 <= row < len(self._shown):
+            return None
+        cell = self.visualRect(self._model.index(row, col))
+        d = max(theme.px(16), min(theme.px(26), cell.height() - theme.px(4)))
+        from PySide6.QtCore import QRect
+
+        return QRect(cell.right() - d - theme.px(6), cell.center().y() - d // 2, d, d)
+
+    def hovered_row(self) -> int:
+        from PySide6.QtGui import QCursor
+
+        vp = self.viewport()
+        if not vp.underMouse():
+            return -1
+        index = self.indexAt(vp.mapFromGlobal(QCursor.pos()))
+        return index.row() if index.isValid() else -1
+
+    def _paint_hover_play(self) -> None:
+        if not self.hover_play:
+            return
+        row = self.hovered_row()
+        rect = self.play_rect(row)
+        if rect is None:
+            return
+        from .icons import qicon
+
+        p = QPainter(self.viewport())
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(theme.ACCENT))
+        if theme.is_recoredbox():
+            p.drawRoundedRect(rect, theme.px(2), theme.px(2))
+        else:
+            p.drawEllipse(rect)
+        k = rect.width() * 0.5
+        icon = qicon("play", max(8, int(k)), theme.ON_ACCENT).pixmap(int(k), int(k))
+        p.drawPixmap(int(rect.center().x() - k / 2 + 1), int(rect.center().y() - k / 2), icon)
+        p.end()
+
     def mousePressEvent(self, e: Any) -> None:   # noqa: N802
         index = self.indexAt(e.position().toPoint())
+        if self.hover_play and index.isValid() and e.button() == Qt.LeftButton and self.on_double:
+            rect = self.play_rect(index.row())                     # 1.5.0-rc.5 (C315) : lecture au survol
+            if rect is not None and rect.contains(e.position().toPoint()):
+                self.on_double(self._shown[index.row()])
+                return
         if index.isValid() and e.button() == Qt.LeftButton:
             key = self.columns[index.column()].key
             if key in self._click_cols and self.on_cell_click:
@@ -1682,35 +1727,109 @@ class TrackTable(QTableView):
         """1.5.0-rc.4 (B148) : colonnes (indices) qui ont des cases or ou argent."""
         return list(getattr(self, "_shine_cols", [])) if self.has_shine() else []
 
-    def flash(self, iids: Sequence[str]) -> bool:
-        """1.5.0 (C269) : bref flash (400 ms) des lignes qui viennent de changer ; rien sans animation permise."""
+    def flash(self, iids: Sequence[str], arrived: Sequence[str] = ()) -> bool:
+        """1.5.0 (C269) : bref flash (400 ms) des lignes qui viennent de changer ; rien sans animation permise.
+        1.5.0-rc.5 (B150) : une ligne pas encore dans le tableau (liste rechargée en arrière-plan, playlist ouverte
+        juste après) flashe dès son arrivée, dans les 3 s. 1.5.0-rc.5 (C315) : `arrived` = sons ajoutés : avec
+        « Toutes », la ligne glisse dans la liste (bande de la couleur d'accent qui la parcourt) puis flashe."""
+        import time
+
         from . import motion
 
+        if not motion.enabled():
+            return False
         fl = self.__dict__.get("_flashes")
         if fl is None:
             fl = self._flashes = motion.Flashes(self.viewport().update)
-        return fl.start([i for i in iids if i in self._rows])
+        new = set(arrived)
+        ids = list(dict.fromkeys(list(iids) + list(arrived)))
+        present = [i for i in ids if i in self._rows]
+        missing = {i for i in ids if i not in self._rows}
+        if missing:
+            self._flash_wait = (time.monotonic(), missing, new & missing)
+        glide = [i for i in present if i in new] if motion.rich() else []
+        if glide:
+            self._arrive(glide)
+        started = fl.start([i for i in present if i not in glide]) if len(glide) < len(present) else False
+        return started or bool(glide) or bool(missing)
+
+    def _arrive(self, ids: Sequence[str]) -> None:
+        """C315 : les lignes ajoutées glissent (bande qui les parcourt de gauche à droite), puis flashent."""
+        from PySide6.QtCore import QTimer
+
+        from . import motion
+
+        ar = self.__dict__.get("_arrivals")
+        if ar is None:
+            ar = self._arrivals = motion.Flashes(self.viewport().update, motion.ARRIVE_MS)
+        ar.start(ids)
+        later = list(ids)
+
+        def then() -> None:
+            try:
+                fl = self.__dict__.get("_flashes")
+                if fl is not None:
+                    fl.start([i for i in later if i in self._rows])
+            except RuntimeError:
+                pass
+
+        QTimer.singleShot(motion.ARRIVE_MS, then)
+
+    def _flash_waiting(self) -> None:
+        """B150 : lignes attendues arrivées dans le tableau : leur flash part maintenant."""
+        import time
+
+        wait = self.__dict__.get("_flash_wait")
+        if not wait:
+            return
+        t0, ids, new = wait
+        if time.monotonic() - t0 > 3.0:
+            self._flash_wait = None
+            return
+        here = [i for i in ids if i in self._rows]
+        if not here:
+            return
+        self._flash_wait = None
+        rest = ids - set(here)
+        if rest:
+            self._flash_wait = (t0, rest, new & rest)
+        self.flash([i for i in here if i not in new], [i for i in here if i in new])
 
     def flash_level(self, iid: str) -> float:
         fl = self.__dict__.get("_flashes")
         return fl.level(iid) if fl is not None else 0.0
 
+    def arrive_level(self, iid: str) -> float:
+        ar = self.__dict__.get("_arrivals")
+        return ar.level(iid) if ar is not None else 0.0
+
     def _paint_flashes(self) -> None:
         fl = self.__dict__.get("_flashes")
-        if fl is None or not fl.active():
+        ar = self.__dict__.get("_arrivals")
+        on_f = fl is not None and fl.active()
+        on_a = ar is not None and ar.active()
+        if not on_f and not on_a:
             return
+        from .motion import ease_out
+
         p = None
         width = self.viewport().width()
         for r in range(self.rowAt(0) if self.rowAt(0) >= 0 else 0, len(self._shown)):
             rect = self.visualRect(self._model.index(r, 0))
             if rect.top() > self.viewport().height():
                 break
-            k = fl.level(self._shown[r])
-            if k <= 0:
+            iid = self._shown[r]
+            k = fl.level(iid) if on_f else 0.0
+            a = ar.level(iid) if on_a else 0.0
+            if k <= 0 and a <= 0:
                 continue
             if p is None:
                 p = QPainter(self.viewport())
             c = QColor(theme.ACCENT)
+            if a > 0:                                         # C315 : la ligne arrive (bande qui la parcourt)
+                c.setAlphaF(0.32)
+                p.fillRect(0, rect.top(), int(width * ease_out(1.0 - a)), rect.height(), c)
+                continue
             c.setAlphaF(0.32 * k)
             p.fillRect(0, rect.top(), width, rect.height(), c)
         if p is not None:
@@ -1719,6 +1838,8 @@ class TrackTable(QTableView):
     def paintEvent(self, e: Any) -> None:        # noqa: N802
         super().paintEvent(e)
         self._paint_flashes()                                  # 1.5.0 (C269)
+        if self.hover_play:
+            self._paint_hover_play()                           # 1.5.0-rc.5 (C315)
         if self._drop_at is None or self._drop_at[0] is None:
             return
         target, after = self._drop_at

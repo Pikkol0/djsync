@@ -4,7 +4,7 @@ from .test_v122 import demo, usb  # noqa: F401
 
 # ------------------------------------------------------------------ C50 : choix de couleur discret
 def test_color_choice_is_one_button_with_a_menu(demo):  # noqa: F811
-    from PySide6.QtWidgets import QToolButton
+    from PySide6.QtWidgets import QPushButton
 
     from djsync.ui import theme
     from djsync.ui.palettes import PALETTES, RETIRED
@@ -14,16 +14,14 @@ def test_color_choice_is_one_button_with_a_menu(demo):  # noqa: F811
     assert all(v in PALETTES for v in RETIRED.values())
     demo.show_view("settings")
     view = demo.views["settings"]
-    view.show_section("accessibility")                         # 1.4.4 (C225) : couleurs dans Accessibilité
+    view.show_section("appearance")                            # 1.5.0-rc.5 (C316) : section Apparence
     pump(demo, 0.3)
-    btn = view.theme_btn
-    assert isinstance(btn, QToolButton) and len(view._swatches) == len(PALETTES)   # 1.4.2 (C205) : en colonnes
-    assert btn.height() <= theme.px(48)                       # une ligne, plus une grille de 2 × 10
-    red_text = view._swatches["red"].text()
-    view._swatches["red"].trigger()
+    picker = view.accent_picker                                # 1.5.0-rc.5 (B151) : pastilles + tiroir + Autre…
+    assert isinstance(picker.all_btn, QPushButton) and {k for k, _b in picker._extra} >= set(PALETTES)
+    picker.pick("red")
     pump(demo, 0.3)
     assert demo.ctrl.settings.theme == "red" and theme.ACCENT.upper() == PALETTES["red"].upper()
-    assert demo.views["settings"].theme_btn.text() == red_text              # vue reconstruite (B23)
+    assert demo.views["settings"].accent_picker.current == "red"              # vue reconstruite (B23)
 
 
 # ------------------------------------------------------------------ C10.2 : Soulseek (client simulé)

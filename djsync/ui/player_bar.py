@@ -25,6 +25,28 @@ from .widgets import CamelotPill, hbox, icon_button, label, popup_menu, vbox
 log = logging.getLogger(__name__)
 
 COVER_PX = 64                  # 1.4.4 (C215) : 52 → 64 (pochette plus grande)
+COVER_TINT = 0.30              # 1.5.0-rc.5 (C320) : part de la couleur de la pochette dans le verre du lecteur
+
+
+def dominant_color(img: Any) -> Optional[str]:
+    """1.5.0-rc.5 (C320) : couleur dominante d'une pochette (image PIL) : moyenne des pixels assez colorés d'une
+    réduction à 24 × 24 (les gris et les noirs ne comptent que s'il n'y a rien d'autre) ; None sans image."""
+    try:
+        small = img.convert("RGB").resize((24, 24))
+        px = list(small.getdata())
+    except Exception:  # noqa: BLE001 - pas d'image lisible : pas de teinte
+        return None
+    if not px:
+        return None
+
+    def sat(c: Tuple[int, int, int]) -> int:
+        return max(c) - min(c)
+
+    vivid = [c for c in px if sat(c) > 40 and max(c) > 50]
+    use = vivid if len(vivid) >= len(px) // 10 else px
+    n = len(use)
+    r, g, b = (sum(c[i] for c in use) // n for i in range(3))
+    return f"#{r:02X}{g:02X}{b:02X}"
 WAVE_H = 28
 
 
@@ -237,6 +259,97 @@ class JumpSlider(QSlider):
         super().mousePressEvent(e)
 
 
+class VuMeter(QWidget):
+    """1.5.0-rc.5 (C322) : vu-mètre gauche / droite du style Analog : segments vert → jaune → rouge, crête maintenue
+    (1 s, puis elle redescend). Niveau lu sur l'audio déjà décodé (`AudioPlayer.levels`), ≈ 30 fois par seconde
+    pendant la lecture ; figé (à zéro) en mode léger et avec Animations = Aucune."""
+
+    SEGMENTS = 14
+    HOLD_S = 1.0
+
+    def __init__(self, player: Any) -> None:
+        super().__init__()
+        self.player = player
+        self.level = [0.0, 0.0]
+        self.peak = [0.0, 0.0]
+        self._peak_t = [0.0, 0.0]
+        self.setFixedSize(theme.px(96), theme.px(22))
+        self.setToolTip(t("player.vu"))
+        self.setAccessibleName(t("player.vu"))
+        self._timer = QTimer(self)
+        self._timer.setInterval(33)
+        self._timer.timeout.connect(self.tick)
+        try:
+            player.meter = True
+        except AttributeError:
+            pass
+
+    def live(self) -> bool:
+        from . import motion
+
+        return motion.enabled()
+
+    def set_running(self, running: bool) -> None:
+        if running and self.live():
+            if not self._timer.isActive():
+                self._timer.start()
+        else:
+            self._timer.stop()
+            self.level, self.peak = [0.0, 0.0], [0.0, 0.0]
+            self.update()
+
+    def tick(self, levels: Any = None) -> None:
+        import time
+
+        if not self.live():
+            self.set_running(False)
+            return
+        try:
+            lv = levels if levels is not None else self.player.levels()
+        except Exception:  # noqa: BLE001 - lecteur sans niveau : vu-mètre au repos
+            lv = (0.0, 0.0)
+        now = time.monotonic()
+        for i in (0, 1):
+            v = max(0.0, min(1.0, float(lv[i])))
+            self.level[i] = v if v >= self.level[i] else self.level[i] * 0.82 + v * 0.18   # monte vite, retombe doucement
+            if self.level[i] >= self.peak[i] or now - self._peak_t[i] > self.HOLD_S:
+                if self.level[i] >= self.peak[i]:
+                    self._peak_t[i] = now
+                    self.peak[i] = self.level[i]
+                else:
+                    self.peak[i] = max(self.level[i], self.peak[i] - 0.04)
+        self.update()
+
+    @staticmethod
+    def segment_color(i: int, n: int) -> str:
+        k = i / max(1, n - 1)
+        return "#E5484D" if k > 0.85 else "#F2C94C" if k > 0.62 else "#4CC38A"
+
+    def paintEvent(self, _e: Any) -> None:  # noqa: N802
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        w, h = self.width(), self.height()
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("#0D1110"))
+        p.drawRoundedRect(0, 0, w, h, theme.px(3), theme.px(3))
+        n = self.SEGMENTS
+        gap = max(1, theme.px(1))
+        pad = theme.px(3)
+        seg_w = (w - 2 * pad - (n - 1) * gap) / n
+        bar_h = (h - 2 * pad - gap) / 2
+        for ch in (0, 1):
+            y = pad + ch * (bar_h + gap)
+            lit = int(round(self.level[ch] * n))
+            pk = min(n - 1, int(round(self.peak[ch] * n)) - 1)
+            for i in range(n):
+                c = QColor(self.segment_color(i, n))
+                if i >= lit and i != pk:
+                    c.setAlpha(46)
+                p.setBrush(c)
+                p.drawRect(int(pad + i * (seg_w + gap)), int(y), max(1, int(seg_w)), max(1, int(bar_h)))
+        p.end()
+
+
 class PlayerBar(QWidget):
     def __init__(self, parent: Any, controller: Any, loader: CoverLoader) -> None:
         super().__init__(parent)
@@ -318,7 +431,7 @@ class PlayerBar(QWidget):
         buttons.addStretch(1)
         self.prev_btn = icon_button("prev", self.ctrl.play_previous, t("player.previous"))
         self.play_btn = icon_button("play", self.ctrl.toggle_play, t("player.play_pause"), size=18,
-                                    color=theme.ON_ACCENT)
+                                    color=theme.play_icon())
         self.play_btn.setProperty("kind", "primary")
         self.play_btn.setFixedSize(theme.px(theme.play_size()), theme.px(theme.play_size()))
         self.next_btn = icon_button("next", self.ctrl.play_next, t("player.next"))
@@ -357,6 +470,14 @@ class PlayerBar(QWidget):
         self.grid_btn = icon_button("grid", self._edit_grid, t("player.edit_grid"))
         self.more_btn = icon_button("menu", self._track_menu, t("player.track_options"))
         right_row.addStretch(1)
+        self.vu: Optional[VuMeter] = None
+        try:
+            self.player.meter = False
+        except AttributeError:
+            pass
+        if theme.is_vintage():                          # 1.5.0-rc.5 (C322) : vu-mètre d'Analog
+            self.vu = VuMeter(self.player)
+            right_row.addWidget(self.vu)
         right_row.addWidget(self.grid_btn)
         right_row.addWidget(self.more_btn)
         vol = QLabel()
@@ -491,7 +612,7 @@ class PlayerBar(QWidget):
         pix.fill(Qt.transparent)
         p = QPainter(pix)
         p.setRenderHint(QPainter.Antialiasing)
-        pen = QPen(QColor(theme.ON_ACCENT))
+        pen = QPen(QColor(theme.play_icon()))
         pen.setWidthF(max(1.5, size / 9))
         pen.setCapStyle(Qt.RoundCap)
         p.setPen(pen)
@@ -503,7 +624,7 @@ class PlayerBar(QWidget):
     def _spin_tick(self) -> None:
         if self.player.state != LOADING:
             self._spin_timer.stop()
-            self.play_btn.setIcon(qicon("pause" if self.player.state == PLAYING else "play", 18, theme.ON_ACCENT))
+            self.play_btn.setIcon(qicon("pause" if self.player.state == PLAYING else "play", 18, theme.play_icon()))
             return
         self._spin = (self._spin + 30) % 360
         self.play_btn.setIcon(self._spinner_icon())
@@ -511,9 +632,11 @@ class PlayerBar(QWidget):
     def _refresh_state(self, state: str) -> None:
         playing = state == PLAYING
         self.scroll_wave.set_running(playing)
+        if self.vu is not None:                              # 1.5.0-rc.5 (C322)
+            self.vu.set_running(playing)
         if state == STOPPED:
             self.scroll_wave.hide()
-        self.play_btn.setIcon(qicon("pause" if playing else "play", 18, theme.ON_ACCENT))
+        self.play_btn.setIcon(qicon("pause" if playing else "play", 18, theme.play_icon()))
         if not hasattr(self, "_spin_timer"):
             self._spin = 0
             self._spin_timer = QTimer(self)
@@ -610,6 +733,35 @@ class PlayerBar(QWidget):
 
     def _set_placeholder(self) -> None:
         self.cover.setPixmap(to_qpixmap(placeholder(theme.px(COVER_PX) * 2)))
+        if getattr(self, "cover_color", None):
+            self.cover_color = None
+            self.apply_cover_tint()
+
+    def apply_cover_tint(self) -> bool:
+        """1.5.0-rc.5 (C320) : en Liquid, la capsule du lecteur est légèrement teintée par la couleur dominante de la
+        pochette en cours ; coupé en mode léger (et sans pochette : le verre d'origine). Renvoie True si teintée."""
+        from PySide6.QtGui import QColor
+
+        from . import motion
+
+        box = self.box
+        base = getattr(box, "base_tints", None)
+        if base is None:
+            return False
+        color = getattr(self, "cover_color", None)
+        on = bool(color) and theme.is_ios() and not motion.light()
+        tops = []
+        for b in base:
+            c = QColor(b)
+            if on:
+                mixed = QColor(theme.mix(c.name(), color, COVER_TINT))
+                mixed.setAlpha(c.alpha())
+                c = mixed
+            tops.append(c)
+        box.tint_top, box.tint_bottom = tops
+        box.tinted = on                                                     # type: ignore[attr-defined]
+        box.update()
+        return on
 
     def _set_cover(self, ref: Optional[CoverRef]) -> None:
         """Pochette chargée/décodée en arrière-plan ; un jeton ignore les réponses périmées."""
@@ -621,6 +773,8 @@ class PlayerBar(QWidget):
             if token != self._cover_token or not self.winfo_exists():
                 return
             self.cover.setPixmap(to_qpixmap(img))
+            self.cover_color = dominant_color(img)                   # 1.5.0-rc.5 (C320) : une fois par son
+            self.apply_cover_tint()
 
         self.loader.load_pil(ref, theme.px(COVER_PX) * 2, show)
 
@@ -630,7 +784,7 @@ class PlayerBar(QWidget):
         self.scroll_wave.setFixedHeight(theme.px(SCROLL_H))
         self.play_btn.setFixedSize(theme.px(theme.play_size()), theme.px(theme.play_size()))     # 1.3.2-rc.2 (B46) : reste rond après un zoom
         self.play_btn.setIconSize(QSize(theme.px(18), theme.px(18)))
-        self.play_btn.setIcon(qicon("pause" if self.player.state == PLAYING else "play", 18, theme.ON_ACCENT))
+        self.play_btn.setIcon(qicon("pause" if self.player.state == PLAYING else "play", 18, theme.play_icon()))
         self.wave.update()
 
     # ---------------------------------------------------------------- timer

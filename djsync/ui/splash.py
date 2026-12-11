@@ -60,6 +60,8 @@ def _saved_accent() -> str:
         theme = DEFAULT_THEME
     from .palettes import RETIRED
 
+    if isinstance(theme, str) and len(theme) == 7 and theme.startswith("#"):      # 1.5.0-rc.5 (B151) : « Autre… »
+        return theme
     return PALETTES.get(RETIRED.get(theme, theme), PALETTES[DEFAULT_THEME])
 
 

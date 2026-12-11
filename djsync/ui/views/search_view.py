@@ -106,6 +106,21 @@ class SearchView(View):
         self.entry.setText(query)
         self.run_search(force=True)
 
+    def _try_hq(self, soulseek: bool) -> None:
+        """1.5.0-rc.5 (C321) : recherche sans résultat : la même recherche en Haute qualité (Soulseek compris) ;
+        Soulseek pas encore activé : ses réglages."""
+        if soulseek and not getattr(self.ctrl, "slsk_ready", False) and not self.ctrl.settings.soulseek_enabled:
+            self.ctrl._emit("open_settings_section", "soulseek")
+            return
+        win = self.window()
+        hq = getattr(win, "views", {}).get("hq")
+        if hq is None:
+            return
+        win.show_view("hq")
+        query = self.entry.text().strip()
+        if query:
+            hq.search_for(query)
+
     # --------------------------------------------------------------- filtres
     def _active_filters(self) -> list:
         """C33 : filtres actifs, écrits en petit sur le bouton (« Artiste · ≤ 10 min »)."""
@@ -220,7 +235,9 @@ class SearchView(View):
             kept = [x for x in results if not x.is_duplicate]
             hidden, results = len(results) - len(kept), kept
         self._tracks = {x.video_id: x for x in results}
-        self.table.set_empty("search", t("search.no_result_title"))
+        self.table.set_empty("search", t("empty.search_title"), t("empty.search_sub"),        # 1.5.0-rc.5 (C321)
+                             actions=[(t("empty.search_hq"), lambda: self._try_hq(False)),
+                                      (t("empty.search_slsk"), lambda: self._try_hq(True))])
         self.table.set_rows([result_row(x) for x in results], reset_sort=True, keep_selection=False)
         dups = sum(1 for x in results if x.is_duplicate)
         tail = "  ·  " + t("search.in_library", n=dups) if dups else ""

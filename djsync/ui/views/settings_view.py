@@ -25,6 +25,7 @@ from .. import theme
 from ..logo import swatch_pixmap
 from ..palettes import PALETTES
 from ..icons import qicon
+from ..settings_kit import Segmented
 from ..widgets import (
     InfoDot, ShrinkCombo, ShrinkLabel, Switch, button, flow_row, hbox, icon_button, icon_label, label, line_edit, panel,
     set_tooltips_enabled, vbox,
@@ -36,7 +37,8 @@ log = logging.getLogger(__name__)
 KEY_NOTATIONS = ("auto", "camelot", "musical")
 SIDEBAR_MODES = ("auto", "on", "off")
 # 1.3.1 (C28) : volet des sections (clé, icône) ; 1.4.4 (C225) : 9 sections, une page chacune
-SECTIONS = (("general", "settings"), ("libraries", "library"), ("download", "download"), ("analysis", "key"),
+SECTIONS = (("general", "settings"), ("appearance", "palette"),        # 1.5.0-rc.5 (C316) : Apparence à part
+            ("libraries", "library"), ("download", "download"), ("analysis", "key"),
             ("accessibility", "help"), ("storage", "folder"), ("privacy", "info"), ("djsync", "refresh"),
             ("advanced", "menu"))     # 1.3.1 (C89) : Avancé
 # 1.4.0-rc.5 (C165) : ordre des cartes dans leur section ; 1.4.4 (C225) : celui de l'écran « Plan » de la maquette
@@ -44,13 +46,14 @@ CARD_ORDER = ("card_interface", "card_performance", "card_playback",
               "card_drive", "card_local", "card_watch", "card_pdb",
               "card_format", "card_search", "card_youtube", "card_soundcloud", "card_soulseek",
               "card_after", "card_grid", "card_volume", "card_display",
-              "card_colors", "card_size", "card_help",
+              "card_colors", "card_size", "card_help", "card_motion",
               "card_backups", "card_space", "card_reports",
               "card_updates", "card_install", "card_about",
               "card_ffmpeg", "card_pdb_options", "card_engine", "card_tech", "card_analysis_adv")
 # 1.4.4 (C225) : liens vers un réglage précis (Accueil, Diagnostic…) : section ouverte et élément mis en valeur
 LINKS = {"space": ("storage", "space_box"), "backups": ("storage", "points_btn"),
          "diag_auto": ("advanced", "diag_auto_var"), "light": ("general", "light_menu"),
+         "style": ("appearance", "style_grid"), "motion": ("accessibility", "motion_menu"),
          "pdb": ("libraries", "pdb_card"), "watch": ("libraries", "watch_folder"),
          "soulseek": ("download", "slsk_var"), "youtube": ("download", "yt_browser"),
          "tooltips": ("accessibility", "tooltips_var")}
@@ -302,6 +305,7 @@ class SettingsView(View):
 
         # 1.4.3 (A3-8) : cartes construites section par section ; 1.4.4 (C225) : rangées ensuite (CARD_ORDER)
         self._build_general(s)
+        self._build_appearance(s)                                             # 1.5.0-rc.5 (C316)
         self._build_accessibility(s)
         self._build_usb(s)
         self._build_local(s)
@@ -341,26 +345,15 @@ class SettingsView(View):
 
     # ------------------------------------------------ 1.4.4 (C225) : lignes des Paramètres
     def _row(self, card: Any, text: str, *controls: Any, info: str = "", grow: bool = False, wide: bool = False) -> Any:
-        """1.4.4 (C225) : une ligne = libellé (+ ⓘ) à gauche, contrôle(s) alignés à droite. `grow` : le premier
-        contrôle prend la largeur libre (champ de chemin, tuiles) ; `wide` : il s'élargit jusqu'à sa largeur
-        maximale, toujours aligné à droite (champ court). Un contrôle peut être une mise en page."""
-        from PySide6.QtWidgets import QLayout
+        """1.5.0-rc.5 (C323) : une ligne = titre à gauche, aide sous le titre, réglage(s) juste à côté (maquette
+        validée) ; titre au-dessus du réglage quand la page est étroite. `grow` / `wide` : le premier réglage prend la
+        largeur libre (champ de chemin, champ court). Un réglage peut être une mise en page."""
+        from ..settings_kit import SettingRow
 
-        row = hbox(spacing=theme.px(10))
-        row.addWidget(_RowLabel(text))
-        if info:
-            row.addWidget(InfoDot(info), 0, Qt.AlignVCenter)
-        if not grow:
-            row.addStretch(1)
-        for i, c in enumerate(controls):
-            stretch = 1 if (grow or wide) and i == 0 else 0
-            if isinstance(c, QLayout):
-                row.addLayout(c, stretch)
-            elif stretch:
-                row.addWidget(c, stretch)
-            else:
-                row.addWidget(c, 0, Qt.AlignVCenter)
-        card.addLayout(row)
+        first = not getattr(card, "_rows", 0)
+        row = SettingRow(text, controls, info, grow=grow or wide, separator=not first)
+        card._rows = getattr(card, "_rows", 0) + 1
+        card.addWidget(row)
         return row
 
     def _switch(self, card: Any, text: str, checked: Any, info: str = "") -> Switch:
@@ -370,20 +363,27 @@ class SettingsView(View):
         self._row(card, text, sw, info=info)
         return sw
 
+    @staticmethod
+    def _segments(labels: Dict[str, str], current: str, default: str) -> Any:
+        """1.5.0-rc.5 (C323) : liste de 2 à 5 choix -> segments (même lecture qu'une liste déroulante)."""
+        from ..settings_kit import Segmented
+
+        seg = Segmented()
+        for key, text in labels.items():
+            seg.addItem(text, key)
+        seg.setCurrentText(labels.get(current, labels.get(default, "")))
+        return seg
+
     # ------------------------------------------------ 1.4.3 (A3-8) : cartes des Paramètres
     def _build_general(self, s: Any) -> None:
-        """1.4.4 (C225) : Général : langue et barre latérale, mode léger, retard audio."""
+        """1.4.4 (C225) : Général : langue et barre latérale, mode léger, retard audio. 1.5.0-rc.5 (C323) : segments."""
         self._section = "general"
         card = self._card(t("settings.card_interface"), "settings", key="interface")
-        self.lang_menu = ShrinkCombo()
-        self.lang_menu.addItems(list(LANGUAGES.values()))
-        self.lang_menu.setCurrentText(LANGUAGES.get(s.language, "English"))
+        self.lang_menu = self._segments(dict(LANGUAGES), s.language, "en")
         self.lang_menu.currentTextChanged.connect(self._language_changed)
         self._row(card, t("settings.language"), self.lang_menu)
         self._sidebar_labels = {m: t(f"settings.sidebar_{m}") for m in SIDEBAR_MODES}
-        self.sidebar_menu = ShrinkCombo()
-        self.sidebar_menu.addItems(list(self._sidebar_labels.values()))
-        self.sidebar_menu.setCurrentText(self._sidebar_labels.get(s.sidebar_compact, self._sidebar_labels["auto"]))
+        self.sidebar_menu = self._segments(self._sidebar_labels, s.sidebar_compact, "auto")
         self.sidebar_menu.currentTextChanged.connect(self._sidebar_changed)
         self._row(card, t("settings.sidebar"), self.sidebar_menu)
         # 1.4.0 (C65) : mode léger pour les PC modestes ; 1.4.0-rc.5 (C165) : sa propre carte
@@ -391,9 +391,7 @@ class SettingsView(View):
 
         card = self._card(t("settings.performance"), "wave", key="performance")
         self._light_labels = {m: t(f"settings.light_{m}") for m in MODES}
-        self.light_menu = ShrinkCombo()
-        self.light_menu.addItems(list(self._light_labels.values()))
-        self.light_menu.setCurrentText(self._light_labels.get(s.light_mode, self._light_labels["auto"]))
+        self.light_menu = self._segments(self._light_labels, s.light_mode, "auto")
         self._row(card, t("settings.light"), self.light_menu, info=t("settings.light_tip"))
         info = machine_info()
         self.light_state = label(t("settings.light_state_on" if light_active(s, info) else "settings.light_state_off",
@@ -409,82 +407,49 @@ class SettingsView(View):
         self._row(card, t("settings.audio_latency"), self.latency_box,
                   button(t("latency.test"), self._latency_test, icon="wave"), info=t("settings.audio_latency_tip"))
 
-    def _build_accessibility(self, s: Any) -> None:
-        """1.4.4 (C225) : Accessibilité : Couleurs (thèmes, couleur, fond), Taille (zoom), Aide à l'écran."""
-        from ..palettes import FEATURED
+    def _build_appearance(self, s: Any) -> None:
+        """1.5.0-rc.5 (C316) : Apparence (maquette validée) : Style (4 miniatures de même taille en 2 × 2, une ligne de
+        description, sélection par contour), Thèmes prêts (grille régulière), Couleur d'accent et Fond (même
+        sélecteur : pastilles, tiroir de toute la liste d'avant, « Autre… », B151), Luminosité (segments)."""
+        from ..looks import look_of
+        from ..settings_kit import StyleGrid, accent_picker, background_picker
+
+        self._section = "appearance"
+        card = self._card(t("settings.card_colors"), "palette", key="colors")
+        self.style_grid = StyleGrid(getattr(s, "ui_style", theme.DEFAULT_STYLE), self._style_changed,
+                                    {k: look_of(s, k) for k in theme.STYLES}, width=theme.px(230))
+        self.style_tiles = self.style_grid.tiles
+        self._row(card, t("settings.style"), self.style_grid, info=t("settings.style_help"), grow=True)
+        # 1.4.4 (C226) : thèmes prêts à choisir (fond + couleur), en grille régulière
         from ..widgets import FlowLayout
 
-        self._section = "accessibility"
-        card = self._card(t("settings.card_colors"), "settings", key="colors")
-        # 1.5.0 (C267) : deux styles au choix, en tête
-        styles = FlowLayout(spacing=theme.px(6))
-        from ..looks import look_of
-
-        self.style_tiles = style_tiles(styles, self._style_changed, getattr(s, "ui_style", theme.DEFAULT_STYLE),
-                                       {k: look_of(s, k) for k in theme.STYLES})
-        self._row(card, t("settings.style"), styles, grow=True, info=t("settings.style_tip"))
-        # 1.4.4 (C226) : thèmes prêts à choisir (fond + couleur), en tuiles
-        tiles = FlowLayout(spacing=theme.px(6))
+        tiles = FlowLayout(spacing=theme.px(8))
         self.theme_tiles = theme_tiles(tiles, self._apply_theme_preset)
-        self._row(card, t("settings.themes"), tiles, grow=True)
-        card.addWidget(label(t("settings.part_custom").upper(), "section"))      # 1.5.0-rc.2 (C290)
-        # 1.4.4 (C226) : 7 couleurs à portée de clic ; la pastille de la couleur actuelle ouvre « Toutes… »
-        self._featured = {}
-        colors = FlowLayout(spacing=theme.px(2))           # à la ligne si la fenêtre est étroite (A2-1)
-        style_color = theme.STYLE_LOOKS.get(theme.CURRENT_STYLE, ("", "", ""))[2]
-        for name in ((style_color,) if style_color not in FEATURED else ()) + tuple(FEATURED):   # rc.2 (C297)
-            b = QToolButton()
-            b.setIcon(swatch_pixmap(theme.px(20), PALETTES[name]))
-            b.setIconSize(QSize(theme.px(20), theme.px(20)))
-            b.setText(t(f"theme.{name}"))                    # 1.5.0-rc.2 (C290) : le nom à côté de la couleur
-            b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-            b.setAutoRaise(True)
-            b.setCheckable(True)
-            b.setChecked(name == theme.CURRENT_THEME)
-            b.setToolTip(t(f"theme.{name}"))
-            b.setAccessibleName(t(f"theme.{name}"))
-            b.setCursor(Qt.PointingHandCursor)
-            b.clicked.connect(lambda _c=False, n=name: self._theme_changed(n))
-            colors.addWidget(b)
-            self._featured[name] = b
-        # 1.4.0 (C50) : une pastille (la couleur actuelle) ; un clic ouvre un petit menu avec les couleurs
-        from PySide6.QtWidgets import QMenu
-
-        self.theme_btn = QToolButton()
-        self.theme_btn.setIcon(swatch_pixmap(theme.px(22), PALETTES[theme.CURRENT_THEME]))
-        self.theme_btn.setIconSize(QSize(theme.px(22), theme.px(22)))
-        self.theme_btn.setText(t(f"theme.{theme.CURRENT_THEME}"))
-        self.theme_btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        self.theme_btn.setPopupMode(QToolButton.InstantPopup)
-        self.theme_btn.setToolTip(t("settings.colors_all"))
-        menu = QMenu(self.theme_btn)
-        self.theme_btn.setMenu(menu)
-        self._theme_families(menu)
-        colors.addWidget(self.theme_btn)
-        self._row(card, t("settings.theme"), colors, grow=True)
-        self.theme_name = label(t(f"theme.{theme.CURRENT_THEME}"), "dim")
-        self.theme_name.hide()
-        from ..previews import tint_icon
-
+        width = max(b.sizeHint().width() for b in self.theme_tiles.values())
+        for b in self.theme_tiles.values():
+            b.setFixedWidth(width)
+        self._row(card, t("settings.themes"), tiles, info=t("settings.themes_help"), grow=True)
+        # B151 : couleur d'accent : pastilles principales, « Toutes les couleurs » (toute la liste), « Autre… »
+        self.accent_picker = accent_picker(theme.CURRENT_THEME, self._theme_changed, self)
+        self._featured = self.accent_picker.buttons
+        self._swatches = self.accent_picker.buttons
+        self._row(card, t("settings.theme"), self.accent_picker, info=t("settings.theme_help"), grow=True)
+        self.theme_name = self.accent_picker.name_lbl
+        # B151 : fond : le même sélecteur
         self._bg_labels = {k: t(f"settings.background_{k}") for k in theme.TINTS}     # 1.4.3 (C53) : fond
-        self.bg_menu = ShrinkCombo()
-        for k, text in self._bg_labels.items():          # 1.5.0-rc.2 (C290) : pastille du fond à côté du nom
-            self.bg_menu.addItem(tint_icon(k, getattr(s, "brightness", "dark")), text)
-        self.bg_menu.setIconSize(QSize(theme.px(14), theme.px(14)))
-        self.bg_menu.setCurrentText(self._bg_labels.get(getattr(s, "background", "neutral"), self._bg_labels["neutral"]))
-        self.bg_menu.currentTextChanged.connect(self._background_changed)
-        self._row(card, t("settings.background"), self.bg_menu)
+        self.bg_picker = background_picker(getattr(s, "background", "neutral"), getattr(s, "brightness", "dark"),
+                                           self._background_picked, self)
+        self._row(card, t("settings.background"), self.bg_picker, info=t("settings.background_help"), grow=True)
         # 1.4.4 (C238) : luminosité à part (Sombre, OLED noir pur, Clair), pour toutes les teintes
-        self._light_labels = {k: t(f"settings.brightness_{k}") for k in theme.BRIGHTNESSES}
-        self.light_menu = ShrinkCombo()
-        for k, text in self._light_labels.items():
-            self.light_menu.addItem(tint_icon(getattr(s, "background", "neutral"), k), text)
-        self.light_menu.setIconSize(QSize(theme.px(14), theme.px(14)))
-        self.light_menu.setCurrentText(self._light_labels.get(getattr(s, "brightness", "dark"),
-                                                              self._light_labels["dark"]))
-        self.light_menu.currentTextChanged.connect(self._brightness_changed)
-        self._row(card, t("settings.brightness"), self.light_menu)
+        self._brightness_labels = {k: t(f"settings.brightness_{k}") for k in theme.BRIGHTNESSES}
+        self.brightness_menu = self._segments(self._brightness_labels, getattr(s, "brightness", "dark"), "dark")
+        self.brightness_menu.currentTextChanged.connect(self._brightness_changed)
+        self._row(card, t("settings.brightness"), self.brightness_menu)
 
+    def _build_accessibility(self, s: Any) -> None:
+        """1.4.4 (C225) ; 1.5.0-rc.5 (C316) : Accessibilité = taille de l'interface, aide à l'écran, animations (C315)
+        (les couleurs sont passées dans Apparence)."""
+        self._section = "accessibility"
         # 1.4.0 (C102) : plus de curseur : − / + / 100 % et les raccourcis (Ctrl/Cmd +, −, 0, molette)
         card = self._card(t("settings.card_size"), "plus", key="size")
         self.zoom_val = label(f"{s.zoom} %", "accent")
@@ -503,6 +468,26 @@ class SettingsView(View):
         self.tooltips_var.toggled.connect(self._tooltips_toggled)
         self._row(card, t("settings.welcome_label"), button(t("settings.welcome_again"), self._welcome_again,
                                                              icon="info"))
+        # 1.5.0-rc.5 (C315) : Animations : Toutes / Essentielles / Aucune, appliqué tout de suite
+        card = self._card(t("settings.card_motion"), "wave", key="motion")
+        self._motion_labels = {k: t(f"settings.motion_{k}") for k in ("all", "essential", "none")}
+        self.motion_menu = self._segments(self._motion_labels, getattr(s, "animations", "all"), "all")
+        self.motion_menu.currentTextChanged.connect(self._motion_changed)
+        self._row(card, t("settings.motion"), self.motion_menu, info=t("settings.motion_help"))
+
+    def _motion_changed(self, text: str) -> None:
+        """1.5.0-rc.5 (C315) : niveau d'animation appliqué tout de suite, dans toute l'app."""
+        from .. import motion
+
+        level = next((k for k, v in self._motion_labels.items() if v == text), "all")
+        s = self.ctrl.settings
+        if level != getattr(s, "animations", "all"):
+            s.animations = level
+            try:
+                s.save()
+            except OSError:
+                log.debug("Ignored error in _motion_changed", exc_info=True)
+        motion.set_level(level)
 
     def _tooltips_toggled(self, on: bool) -> None:
         """1.4.4 (C219) : appliqué tout de suite, dans toute l'app, sans redémarrer."""
@@ -590,7 +575,7 @@ class SettingsView(View):
         card.addLayout(row)
 
         card = self._card(t("settings.card_grid"), "grid", key="grid")
-        self.tempo_grid = ShrinkCombo()                                             # 1.4.3 (C16)
+        self.tempo_grid = Segmented()      # 1.5.0-rc.5 (C323) : segments                                             # 1.4.3 (C16)
         for key in ("dynamic", "classic"):                                          # 1.4.4 (C221)
             self.tempo_grid.addItem(t(f"settings.analysis_mode_{key}"), key)
         self.tempo_grid.setCurrentIndex(max(0, self.tempo_grid.findData(getattr(s, "tempo_grid", "dynamic"))))
@@ -606,7 +591,7 @@ class SettingsView(View):
                                                info=t("settings.energy_comment_hint"))
 
         card = self._card(t("settings.card_display"), "wave", key="display")
-        self.wave_style = ShrinkCombo()                                             # 1.4.1 (C77)
+        self.wave_style = Segmented()      # 1.5.0-rc.5 (C323) : segments                                             # 1.4.1 (C77)
         from PySide6.QtGui import QIcon
 
         from ..previews import wave_preview
@@ -617,7 +602,7 @@ class SettingsView(View):
         self.wave_style.setCurrentIndex(max(0, self.wave_style.findData(s.waveform_style)))
         self._row(card, t("settings.waveform_style"), self.wave_style, info=t("settings.waveform_style_hint"))
         self._notation_labels = {k: t(f"settings.notation_{k}") for k in KEY_NOTATIONS}
-        self.notation = ShrinkCombo()
+        self.notation = Segmented()      # 1.5.0-rc.5 (C323) : segments
         self.notation.addItems(list(self._notation_labels.values()))
         self.notation.setCurrentText(self._notation_labels.get(s.key_notation, self._notation_labels["auto"]))
         self._row(card, t("settings.key_notation"), self.notation)
@@ -625,16 +610,23 @@ class SettingsView(View):
         # ---- Avancé : réglages d'analyse rarement changés
         self._section = "advanced"
         card = self._card(t("settings.card_analysis_adv"), "key", key="analysis_adv")
-        self._row(card, t("settings.reanalyse_rekordbox"), info=t("settings.reanalyse_rekordbox_hint"))   # C131, D20
-        row = flow_row(spacing=12)                                                  # 1.4.2 (A2-1)
+        row = flow_row(spacing=18)                                                  # 1.4.2 (A2-1)
         self.reanalyse_vars = {}
-        for part in ("grid", "key", "waves"):
-            box = QCheckBox(t(f"reanalyse.part_{part}"))
+        for part in ("grid", "key", "waves"):                     # 1.5.0-rc.5 (C323) : cases -> interrupteurs
+            box = Switch(t(f"reanalyse.part_{part}"))
             box.setChecked(part in s.reanalyze_rekordbox)
             box.setToolTip(t(f"reanalyse.hint_{part}"))
-            row.addWidget(box)
+            cell = QWidget()
+            cell.setProperty("role", "row")
+            cl = hbox(cell, spacing=theme.px(8))
+            cl.addWidget(box)
+            name = label(t(f"reanalyse.part_{part}"))
+            name.setBuddy(box)
+            cl.addWidget(name)
+            row.addWidget(cell)
             self.reanalyse_vars[part] = box
-        card.addLayout(row)
+        self._row(card, t("settings.reanalyse_rekordbox"), row, info=t("settings.reanalyse_rekordbox_hint"),
+                  grow=True)                                                        # C131, D20
         self.diag_auto_var = self._switch(card, t("settings.diag_auto"), getattr(s, "diag_auto", False),  # B103
                                           info=t("settings.diag_auto_tip"))
 
@@ -651,7 +643,7 @@ class SettingsView(View):
         self.pdb_state = label("", "dim", wrap=True)
         card.addWidget(self.pdb_state)
         self._player_formats = {"": t("players.keep"), "wav": t("players.wav"), "aiff": t("players.aiff")}
-        self.player_format = ShrinkCombo()                    # 1.4.0 (C26 sens C)
+        self.player_format = ShrinkCombo()       # 1.5.0-rc.5 (C323) : libellés longs, la liste reste                    # 1.4.0 (C26 sens C)
         self.player_format.addItems(list(self._player_formats.values()))
         self.player_format.setCurrentText(self._player_formats.get(s.player_format, self._player_formats[""]))
         self._row(card, t("players.settings_flac"), self.player_format, info=t("players.settings_tip"))
@@ -780,7 +772,7 @@ class SettingsView(View):
         row.addWidget(button(t("watch.settings_clear"), lambda: self.watch_folder.setText(""), icon="close"))
         card.addLayout(row)
         # 1.4.2 (B102) : où ranger ce qui arrive (bibliothèque de l'ordinateur par défaut, ou clé ouverte)
-        self.watch_target = ShrinkCombo()
+        self.watch_target = Segmented()      # 1.5.0-rc.5 (C323) : segments
         self.watch_target.addItem(t("watch.target_local"), "local")
         self.watch_target.addItem(t("watch.target_usb"), "usb")
         self.watch_target.setCurrentIndex(1 if s.watch_target == "usb" else 0)
@@ -814,12 +806,12 @@ class SettingsView(View):
         self._section = "storage"
         card = self._card(t("settings.backups"), "folder", t("settings.backups_hint"), key="backups")
         # 1.4.4 (C235) : un seul réglage, Légères / Normales / Complètes (+ « Supprimer les anciennes »)
-        self.keep = ShrinkCombo()
+        self.keep = Segmented()      # 1.5.0-rc.5 (C323) : segments
         for lvl in ("light", "normal", "full"):
             self.keep.addItem(t(f"settings.backup_level_{lvl}"), lvl)
         self.keep.setCurrentIndex(max(0, self.keep.findData(s.backup_level or "normal")))
         self._row(card, t("settings.backup_level"), self.keep, info=t("settings.backup_level_tip"))
-        self.merge_undo = ShrinkCombo()                    # 1.3.2 (C82) : délai pour annuler une fusion
+        self.merge_undo = Segmented()      # 1.5.0-rc.5 (C323) : segments                    # 1.3.2 (C82) : délai pour annuler une fusion
         for v in (5, 10, 30):
             self.merge_undo.addItem(t("settings.seconds", n=v), v)
         self.merge_undo.setCurrentIndex(max(0, self.merge_undo.findData(s.merge_undo_s)))
@@ -957,7 +949,7 @@ class SettingsView(View):
         card = self._card(t("settings.reports_card"), "info", key="reports")   # C165 : pas le titre de la section
         self._report_labels = {"ask": t("err_report.mode_ask"), "always": t("err_report.mode_always"),
                                "never": t("err_report.mode_never")}
-        self.report_menu = ShrinkCombo()                # 1.2.3 : rapports d'erreur
+        self.report_menu = Segmented()      # 1.5.0-rc.5 (C323) : segments                # 1.2.3 : rapports d'erreur
         self.report_menu.addItems(list(self._report_labels.values()))
         self.report_menu.setCurrentText(self._report_labels.get(s.error_reports, self._report_labels["ask"]))
         self._row(card, t("err_report.setting"), self.report_menu, info=t("err_report.what"))
@@ -1102,8 +1094,10 @@ class SettingsView(View):
         ne se devine pas) ; `key` = place de la carte dans sa section (CARD_ORDER)."""
         box = panel()
         box.setObjectName(f"card_{key}" if key else "")
-        # 1.4.4 (C225) : lignes espacées
-        lay = vbox(box, margins=theme.px(16), spacing=theme.px(12))
+        box.setProperty("card", "settings")
+        # 1.4.4 (C225) : lignes espacées ; 1.5.0-rc.5 (C323) : marges de la maquette, lignes séparées par un trait
+        lay = vbox(box, margins=theme.px(16), spacing=theme.px(4))
+        lay.setContentsMargins(theme.px(24), theme.px(18), theme.px(24), theme.px(8))
         head = hbox(spacing=theme.px(8))
         arrow = None
         if fold:
@@ -1113,9 +1107,9 @@ class SettingsView(View):
             arrow.setToolTip(t("settings.fold_tip"))
             arrow.clicked.connect(lambda: self.set_folded(box, not self._folds[box][3]))
             head.addWidget(arrow)
-        if icon:
+        if icon and not theme.is_ios():                  # 1.5.0-rc.5 (C314) : Liquid, titres seuls comme la maquette
             head.addWidget(icon_label(icon, 18, theme.ACCENT))
-        head.addWidget(ShrinkLabel(title, "h2"))             # 1.4.2 (A2-1) : titre à la ligne si étroit
+        head.addWidget(ShrinkLabel(title, "card_title"))     # 1.4.2 (A2-1) : titre à la ligne si étroit
         if hint and not show_hint:
             head.addWidget(InfoDot(hint), 0, Qt.AlignVCenter)
         summary = None
@@ -1131,7 +1125,7 @@ class SettingsView(View):
         if not fold:
             return lay
         inner = QWidget()
-        inner_lay = vbox(inner, spacing=theme.px(12))
+        inner_lay = vbox(inner, spacing=theme.px(4))
         lay.addWidget(inner)
         self._folds[box] = [inner, arrow, summary, False]
         inner.hide()
@@ -1280,7 +1274,7 @@ class SettingsView(View):
         for w in box.findChildren(QWidget):
             if isinstance(w, (QLabel, QAbstractButton)):
                 parts += [w.text(), w.toolTip(), w.accessibleName() if isinstance(w, Switch) else ""]
-            elif isinstance(w, QComboBox):
+            elif isinstance(w, QComboBox) or w.__class__.__name__ == "Segmented":     # 1.5.0-rc.5 (C323)
                 parts += [w.itemText(i) for i in range(w.count())] + [w.toolTip()]
             elif isinstance(w, QLineEdit):
                 parts.append(w.placeholderText())
@@ -1396,48 +1390,6 @@ class SettingsView(View):
             self.ctrl.settings.save()
             QTimer.singleShot(0, lambda: self.ctrl._emit("rebuild_ui"))
 
-    def _theme_families(self, menu: Any) -> None:
-        """1.4.2 (C144, C205) : les trois familles (Vives, Profondes, Douces) côte à côte, une colonne chacune ;
-        empilées seulement si l'écran est trop étroit."""
-        from PySide6.QtGui import QAction
-        from PySide6.QtWidgets import QBoxLayout, QWidgetAction
-
-        from ..palettes import FAMILIES, STYLE_COLORS
-
-        box = QWidget()
-        cols = QBoxLayout(QBoxLayout.LeftToRight, box)
-        cols.setContentsMargins(theme.px(8), theme.px(6), theme.px(8), theme.px(6))
-        cols.setSpacing(theme.px(14))
-        self._family_cols = []
-        for family, names in list(FAMILIES.items()) + [("styles", STYLE_COLORS)]:     # rc.2 : + couleurs des styles
-            col = vbox(spacing=theme.px(1))
-            col.addWidget(label(t(f"theme.family_{family}").upper(), "section"))
-            for name in names:
-                act = QAction(swatch_pixmap(theme.px(18), PALETTES[name]), t(f"theme.{name}"), menu)
-                act.setCheckable(True)
-                act.setChecked(name == theme.CURRENT_THEME)
-                act.triggered.connect(lambda _=False, n=name: (menu.close(), self._theme_changed(n)))
-                b = QToolButton()
-                b.setDefaultAction(act)
-                b.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-                b.setIconSize(QSize(theme.px(18), theme.px(18)))
-                b.setAutoRaise(True)
-                b.setCursor(Qt.PointingHandCursor)
-                b.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-                col.addWidget(b)
-                self._swatches[name] = act
-            col.addStretch(1)
-            cols.addLayout(col)
-            self._family_cols.append(col)
-        screen = self.screen() if hasattr(self, "screen") else None
-        avail = screen.availableGeometry().width() if screen is not None else 1280
-        if box.sizeHint().width() > avail * 0.9:                    # écran étroit : familles l'une sous l'autre
-            cols.setDirection(QBoxLayout.TopToBottom)
-        self._family_box = box
-        wa = QWidgetAction(menu)
-        wa.setDefaultWidget(box)
-        menu.addAction(wa)
-
     def _apply_theme_preset(self, key: str) -> None:
         """1.4.4 (C226) : thème prêt = fond + couleur, appliqués ensemble (un seul restyle)."""
         from ..palettes import THEMES
@@ -1461,26 +1413,30 @@ class SettingsView(View):
             self.ctrl._emit("restyle")
 
     def _theme_changed(self, name: str) -> None:
-        for n, b in self._swatches.items():
-            b.setChecked(n == name)
-        for n, b in getattr(self, "_featured", {}).items():
-            b.setChecked(n == name)
-        self.theme_name.setText(t(f"theme.{name}"))
+        """Couleur d'accent choisie (pastille, tiroir ou « Autre… », B151)."""
+        picker = getattr(self, "accent_picker", None)
+        if picker is not None and picker.current != name:
+            picker.set_current(name)
         if name != self.ctrl.settings.theme:
             self.ctrl.settings.theme = name
             self.ctrl.settings.save()
             self.ctrl._emit("restyle")
 
-    def _background_changed(self, text: str) -> None:
-        name = next((k for k, v in self._bg_labels.items() if v == text), "default")
+    def _background_picked(self, name: str) -> None:
+        """1.5.0-rc.5 (B151) : fond choisi (pastille, « Tous les fonds » ou « Autre… »)."""
         if name != getattr(self.ctrl.settings, "background", "default"):
             self.ctrl.settings.background = name
             self.ctrl.settings.save()
             self.ctrl._emit("restyle")
 
+    def _background_changed(self, text: str) -> None:
+        """Fond choisi par son nom (compatibilité : liens et tests d'avant la rc.5)."""
+        name = next((k for k, v in self._bg_labels.items() if v == text), "default")
+        self._background_picked(name)
+
     def _brightness_changed(self, text: str) -> None:
         """1.4.4 (C238) : luminosité (Sombre, OLED, Clair), séparée de la teinte du fond."""
-        name = next((k for k, v in self._light_labels.items() if v == text), "dark")
+        name = next((k for k, v in self._brightness_labels.items() if v == text), "dark")
         if name != getattr(self.ctrl.settings, "brightness", "dark"):
             self.ctrl.settings.brightness = name
             self.ctrl.settings.save()
@@ -2060,7 +2016,7 @@ class SettingsView(View):
         for w in self._autosave_widgets():
             if isinstance(w, QCheckBox):
                 w.toggled.connect(lambda _v: self._autosave())
-            elif isinstance(w, QComboBox):
+            elif isinstance(w, QComboBox) or w.__class__.__name__ == "Segmented":     # 1.5.0-rc.5 (C323)
                 w.currentIndexChanged.connect(lambda _i: self._autosave())
             elif isinstance(w, QSpinBox):
                 w.valueChanged.connect(lambda _v: self._autosave())
