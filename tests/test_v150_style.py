@@ -298,8 +298,8 @@ def test_c272_skip_page_keeps_the_default(demo, monkeypatch):  # noqa: F811
     w.style_tiles["vibe"].click()
     assert s.ui_style == "vibe" and pump(demo, 2, lambda: theme.CURRENT_STYLE == "vibe")
     w.skip_page_btn.click()                                     # la valeur par défaut revient, page suivante
-    assert s.ui_style == "recoredbox" and w.current_key() == "ready"           # parcours Rapide (rc.2)
-    assert pump(demo, 2, lambda: theme.CURRENT_STYLE == "recoredbox")
+    assert s.ui_style == "ios" and w.current_key() == "ready"     # parcours Rapide (rc.2) ; rc.4 (C306) : Liquid
+    assert pump(demo, 2, lambda: theme.CURRENT_STYLE == "ios")
     w.close()
     assert not demo.errors
 

@@ -171,7 +171,7 @@ class WelcomeDialog(QFrame):
         """Valeur par défaut d'une page (comme dans un réglage tout neuf)."""
         from ..settings import Settings
 
-        fresh, s = Settings(), self.ctrl.settings
+        fresh, s = Settings.fresh(), self.ctrl.settings          # 1.5.0-rc.4 (C306) : Liquid
         changed_look = False
         if key == "lang":
             code = system_language()

@@ -199,6 +199,18 @@ class Settings:
     style_looks: dict = field(default_factory=dict)   # 1.5.0-rc.2 (C297) : style -> [fond, luminosité, couleur] choisis
     icons_version: str = ""            # 1.5.0-rc.2 (B141) : version pour laquelle les icônes du système ont été rafraîchies
 
+    # 1.5.0-rc.4 (C306) : apparence d'une installation neuve (Liquid et ses couleurs). Un fichier de réglages déjà là
+    # garde son style ; sans style enregistré (avant la 1.5.0), celui des rc précédentes (Pro, clé « recoredbox »).
+    NEW_INSTALL_LOOK = {"ui_style": "ios", "background": "ios", "brightness": "dark", "theme": "apple_blue"}
+
+    @classmethod
+    def fresh(cls) -> "Settings":
+        """Réglages d'une installation neuve (premier lancement, « Réglages par défaut », « Passer » de l'accueil)."""
+        settings = cls()
+        for k, v in cls.NEW_INSTALL_LOOK.items():
+            setattr(settings, k, v)
+        return settings
+
     @classmethod
     def path(cls) -> Path:
         return settings_dir() / "settings.json"
@@ -210,6 +222,7 @@ class Settings:
         try:
             raw = json.loads(path.read_text(encoding="utf-8"))
         except FileNotFoundError:
+            settings = cls.fresh()                 # 1.5.0-rc.4 (C306) : Liquid sur une installation neuve
             settings.first_run = True              # 1.3.2 (C54) : vrai premier lancement (pas une mise à jour)
             return settings
         except (OSError, json.JSONDecodeError) as exc:
@@ -344,7 +357,7 @@ class Settings:
     def reset_to_defaults(self, keep_choices: bool = True) -> dict:
         """Remet les réglages aux valeurs d'origine ; renvoie l'ancien contenu (pour « Annuler »)."""
         old = asdict(self)
-        fresh = type(self)()
+        fresh = type(self).fresh()                       # 1.5.0-rc.4 (C306) : comme une installation neuve
         keep = set(self.KEEP_ALWAYS) | (set(self.KEEP_CHOICES) if keep_choices else set())
         for f in fields(self):
             if f.name not in keep:

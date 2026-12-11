@@ -197,7 +197,7 @@ def test_c290_appearance_page_without_scrolling(quiet):
             assert w.scroll.verticalScrollBar().maximum() == 0, (style, key)
     w.go("appearance")
     w.skip_page_btn.click()                                       # « Passer » : apparence par défaut, page suivante
-    assert (s.ui_style, s.theme, s.background, s.brightness) == ("recoredbox", "rekordbox_blue", "rekordbox", "dark")
+    assert (s.ui_style, s.theme, s.background, s.brightness) == ("ios", "apple_blue", "ios", "dark")   # rc.4 (C306)
     assert w.current_key() == "quality"                           # rc.3 (C303) : plus de page Taille
     w.close()
     assert not quiet.errors
