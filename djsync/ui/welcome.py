@@ -305,7 +305,8 @@ class WelcomeDialog(QFrame):
         col = QWidget()
         col.setMaximumWidth(theme.px(680))
         col.setMinimumWidth(min(theme.px(420), max(theme.px(280), self.width() - theme.px(80))))
-        self.body = vbox(col, spacing=theme.px(8))           # 1.5.0-rc.2 : pages sans défilement
+        # 1.5.0-rc.2 : pages sans défilement ; 1.5.0-rc.4 (B146) : un peu plus serré en Liquid (police de Windows 11)
+        self.body = vbox(col, spacing=theme.px(6 if theme.is_ios() else 8))
         hl.addWidget(col, 3)
         hl.addStretch(1)
         scroll.setWidget(holder)
@@ -345,7 +346,10 @@ class WelcomeDialog(QFrame):
             QTimer.singleShot(0, lambda v=back_to, sc=scroll: _set_scroll(sc, v))
 
     def _title(self, key: str, sub: str = "") -> None:
-        self.body.addWidget(label(t(key), "title", wrap=True))
+        title = label(t(key), "title", wrap=True)
+        if theme.is_ios():          # 1.5.0-rc.4 (B146) : pas de très grand titre d'iPad ici (pages sans défilement)
+            title.setStyleSheet(f"font-size: {theme.font_pt(9):.1f}pt; font-weight: 700;")
+        self.body.addWidget(title)
         if sub:
             self.body.addWidget(label(t(sub), "dim", wrap=True))
 

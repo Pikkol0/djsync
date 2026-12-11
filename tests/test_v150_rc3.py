@@ -65,6 +65,8 @@ def test_same_functions_in_every_style(quiet, style):
     _use(quiet, "recoredbox")
     lib = _library(quiet)
     lib.table.select([lib.table.displayed_rows()[0].iid])
+    # 1.5.0-rc.4 : la référence attend que la sélection soit montrée (CI macOS lente : référence prise sans elle)
+    assert pump(quiet, 3, lambda: lib.sel_btn.isVisible() and lib.add_btn.isVisible())
     pump(quiet, 0.2, lambda: False)
     reference = _signature(quiet)
     _use(quiet, style)
