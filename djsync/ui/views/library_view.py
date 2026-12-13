@@ -362,10 +362,11 @@ class LibraryView(View):
         from ..playlist_art import PlaylistArt, shown_in_style
 
         self.art = PlaylistArt(self._art_menu)                    # 1.5.0-rc.5 (C319) : Liquid et Classic
-        self.art.setVisible(shown_in_style())
         if shown_in_style():
             head.addWidget(self.art, 0, Qt.AlignTop)
             head.addSpacing(theme.px(14))
+        else:
+            self.art.hide()                                 # B152 : jamais montrée sans parent (fenêtre éclair)
         titles = vbox(spacing=theme.px(2) if shown_in_style() else 0)
         if shown_in_style():
             titles.addStretch(1)                                    # titre en bas, à côté de l'image (maquette)
@@ -481,7 +482,7 @@ class LibraryView(View):
         self.table.on_select = lambda _i: (self._refresh_buttons(), self._suggest_from_selection(),
                                            self._info_follow())
         self.table.on_double = self._play
-        self.table.hover_play = True                                    # 1.5.0-rc.5 (C315) : lecture au survol
+        self.table.hover_play = False         # 1.5.0-rc.6 (C324) : plus de bouton lecture au survol des lignes
         self.table.on_cell_click = self._cell_click                 # 1.3.2 (C58) : bouton Grille et cues
         self.table.on_reordered = self._mark_dirty
         self.table.on_sort_changed = self._sort_changed
@@ -1662,12 +1663,13 @@ class LibraryView(View):
             if name and art.show_photo(images_dir() / name):
                 return
             fresh = getattr(self, "_rows_for", None) == self.current    # pas les lignes de la liste d'avant
-            rows = [r for r in self.table.all_rows() if r.data is not None][:4] if fresh else []
+            # 1.5.0-rc.6 (C326) : jusqu'à 24 candidates ; la mosaïque garde les 4 premières vraies pochettes
+            rows = [r for r in self.table.all_rows() if r.data is not None][:24] if fresh else []
             if not fresh:
                 art.show_gradient("playlist")
                 return
             lib = self.ctrl.library
-            if len(rows) >= 4 and lib is not None:
+            if rows and lib is not None:
                 from ..covers import file_cover
 
                 refs = []

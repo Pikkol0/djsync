@@ -237,12 +237,13 @@ def test_c144_more_colours_grouped_by_family(demo):
     from djsync.ui.palettes import FAMILIES, PALETTES
 
     # 1.4.4 (C226) : 16 couleurs par famille
-    assert len(PALETTES) == 50 and "green" in FAMILIES["deep"] and all(len(v) == 16 for v in FAMILIES.values())
+    assert len(PALETTES) == 62 and "green" in FAMILIES["deep"]     # 1.5.0-rc.6 (C330) : + Néon (12)
+    assert all(len(v) == (12 if k == "neon" else 16) for k, v in FAMILIES.items())
     settings = demo.views["settings"]
     assert set(settings._swatches) == set(PALETTES)
     # 1.4.2 (C205) : une colonne par famille, son titre en tête
     sections = [col.itemAt(0).widget().text() for col in settings._family_cols]
-    assert sections == [t(f"theme.family_{f}").upper() for f in ("vivid", "deep", "soft", "styles")]   # rc.2 : + couleurs des styles
+    assert sections == [t(f"theme.family_{f}").upper() for f in ("neon", "vivid", "deep", "soft", "styles")]   # rc.2 : + couleurs des styles ; rc.6 : + Néon
 
 
 # ------------------------------------------------------------------ C149 : choix des playlists

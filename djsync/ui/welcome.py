@@ -330,12 +330,12 @@ class WelcomeDialog(QFrame):
         last = self._key == "ready"
         self.skip_page_btn = button(t("welcome.skip_page"), self.skip_page, kind="flat")
         self.skip_page_btn.setToolTip(t("welcome.skip_page_tip"))
-        self.skip_page_btn.setVisible(not last)
         foot.addWidget(self.skip_page_btn)
+        self.skip_page_btn.setVisible(not last)          # B152 : après addWidget (sinon fenêtre éclair)
         self.skip_btn = button(t("welcome.skip_all"), self._skip, icon="next")
         self.skip_btn.setToolTip(t("welcome.skip_all_tip"))
-        self.skip_btn.setVisible(not last)
         foot.addWidget(self.skip_btn)
+        self.skip_btn.setVisible(not last)          # B152 : après addWidget (sinon fenêtre éclair)
         if last:
             self.next_btn = button(t("welcome.start"), self._finish, kind="primary", icon="go")
             self.start_btn = self.validate_btn = self.next_btn
@@ -401,6 +401,8 @@ class WelcomeDialog(QFrame):
         star = button("⭐  " + t("welcome.star"), lambda: self.ctrl._emit("open_url", REPO), kind="flat",
                       tooltip=t("welcome.star_why"))
         self.star_btn = star
+        # 1.5.0-rc.6 (B155) : l'étoile (emoji) était mal mesurée par Qt : texte coupé (« GitHut ») ; marge ajoutée
+        star.setMinimumWidth(star.fontMetrics().horizontalAdvance(star.text()) + theme.px(40))
         self.body.addWidget(star, 0, Qt.AlignLeft)
 
     def _page_path(self) -> None:
@@ -451,7 +453,7 @@ class WelcomeDialog(QFrame):
         self.theme_tiles = theme_tiles(tiles, self._pick_theme, list(THEMES)[:6])
         self.body.addLayout(tiles)
         self._section("settings.theme")
-        self.accent_picker = accent_picker(s.theme, self._pick_color, self)
+        self.accent_picker = accent_picker(s.theme, self._pick_color, self, unfolded=False)   # accueil : replié (tient sans défiler)
         self.color_buttons = self.accent_picker.buttons
         self.more_colors = self.accent_picker.all_btn
         self.colors_box = self.accent_picker.drawer
@@ -461,7 +463,7 @@ class WelcomeDialog(QFrame):
         self.body.addWidget(self.accent_picker)
         self._section("settings.background")
         self._bg_labels = {k: t(f"settings.background_{k}") for k in theme.TINTS}
-        self.bg_picker = background_picker(s.background, s.brightness, self._pick_tint_key, self)
+        self.bg_picker = background_picker(s.background, s.brightness, self._pick_tint_key, self, unfolded=False)
         self.body.addWidget(self.bg_picker)
         self._section("settings.brightness")
         self._bright_labels = {k: t(f"settings.brightness_{k}") for k in theme.BRIGHTNESSES}

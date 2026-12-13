@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from PySide6.QtCore import QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (
     QAbstractButton, QBoxLayout, QFrame, QGridLayout, QLabel, QPushButton, QSizePolicy, QToolButton, QWidget,
 )
@@ -176,8 +176,9 @@ class SettingRow(QFrame):
     `grow` : le premier réglage prend la largeur libre (champ de chemin, grille)."""
 
     def __init__(self, title: str, controls: Sequence[Any], help_text: str = "", grow: bool = False,
-                 separator: bool = True) -> None:
+                 separator: bool = True, stacked: bool = False) -> None:
         super().__init__()
+        self.stacked = stacked                 # 1.5.0-rc.6 (C330) : titre toujours au-dessus (grands sélecteurs)
         self.setProperty("role", "setting_row")
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.setProperty("separator", "true" if separator else "false")
@@ -192,15 +193,17 @@ class SettingRow(QFrame):
         self.title.setProperty("role", "row_title")
         self.title.setWordWrap(True)
         head.addWidget(self.title, 1)
-        shown, full = split_help(help_text)
-        self.info = InfoDot(full) if full else None
-        if self.info is not None:
-            head.addWidget(self.info, 0, Qt.AlignTop)
+        # 1.5.0-rc.6 (C328) : plus d'aide sous le titre ni de ⓘ : l'aide entière est l'infobulle de la ligne (Qt la
+        # montre au survol de tout ce qui n'a pas sa propre bulle). Le texte reste lu par la recherche des Paramètres.
+        self.info = None
+        help_text = (help_text or "").strip()
+        if help_text:
+            self.setToolTip(help_text)
         lv.addLayout(head)
-        self.help = QLabel(shown)
+        self.help = QLabel(help_text, left)                      # B152 : parent donné tout de suite (pas de fenêtre)
         self.help.setProperty("role", "row_help")
         self.help.setWordWrap(True)
-        self.help.setVisible(bool(shown))
+        self.help.hide()
         lv.addWidget(self.help)
         lv.addStretch(1)
         self.left = left
@@ -220,7 +223,7 @@ class SettingRow(QFrame):
             rl.addStretch(1)
         self._box.addWidget(right, 1)
         self._narrow: Optional[bool] = None
-        self._apply(False)
+        self._apply(stacked)
 
     def _apply(self, narrow: bool) -> None:
         if narrow == self._narrow:
@@ -244,7 +247,7 @@ class SettingRow(QFrame):
 
     def resizeEvent(self, e: Any) -> None:  # noqa: N802
         super().resizeEvent(e)
-        self._apply(self.width() < max(theme.px(NARROW), self._wide_need()))
+        self._apply(self.stacked or self.width() < max(theme.px(NARROW), self._wide_need()))
 
 
 # ------------------------------------------------------------------ B151 : pastilles, tiroir et « Autre… »
@@ -281,8 +284,13 @@ class SwatchPicker(QWidget):
     def __init__(self, featured: Sequence[Tuple[str, str, str]], families: Sequence[Tuple[str, Sequence[Tuple[str, str, str]]]],
                  current: str, on_pick: Callable[[str], None], all_text: str, other: Callable[[], str],
                  name_of: Callable[[str], str], color_of: Callable[[str], str], size: int = 30,
-                 inner_of: Optional[Callable[[str], str]] = None) -> None:
+                 inner_of: Optional[Callable[[str], str]] = None, unfolded: bool = True,
+                 chip: Optional[Callable[[str, int, bool], QPixmap]] = None) -> None:
         super().__init__()
+        # 1.5.0-rc.6 (C330) : `unfolded` : toutes les couleurs (ou tous les fonds) affichées d'office, par famille, sans
+        # pastilles « principales » ni tiroir ; B154 : `chip(clé, taille, choisie)` dessine la pastille (fonds : mini-fenêtre)
+        self.unfolded = unfolded
+        self._chip = chip
         self.setProperty("role", "row")
         self.on_pick, self._other, self._name_of, self._color_of = on_pick, other, name_of, color_of
         self._inner_of = inner_of
@@ -293,7 +301,7 @@ class SwatchPicker(QWidget):
         lay = vbox(self, spacing=theme.px(10))
         top = FlowLayout(spacing=theme.px(10))
         seen = set()
-        for key, color, name in featured:
+        for key, color, name in ([] if unfolded else featured):
             if key in seen:
                 continue
             seen.add(key)
@@ -328,17 +336,28 @@ class SwatchPicker(QWidget):
             cell = vbox(spacing=theme.px(8))
             cap = label(title, "section")
             cell.addWidget(cap)
+            if unfolded and len(families) == 1:
+                cap.hide()                     # C330 : une seule famille (fonds) : pas de titre en double
             flow = FlowLayout(spacing=theme.px(6))
             for key, color, name in items:
-                b = self._swatch(key, color, name, theme.px(24), in_drawer=True)
+                b = self._swatch(key, color, name, theme.px(26 if unfolded else 24), in_drawer=True)
                 flow.addWidget(b)
             cell.addLayout(flow)
-            cell.addStretch(1)
-            grid.addLayout(cell, 0, col)
-            grid.setColumnStretch(col, 1)
+            if unfolded:                       # C330 : une famille par rangée (titre puis pastilles, toute la largeur)
+                grid.addLayout(cell, col, 0)
+            else:
+                cell.addStretch(1)
+                grid.addLayout(cell, 0, col)
+                grid.setColumnStretch(col, 1)
             self.family_boxes.append(cell)
-        self.drawer.hide()
-        lay.addWidget(self.drawer)
+        if unfolded:
+            self.all_btn.hide()
+            for key, b in self.drawer_buttons.items():         # toute la liste = les pastilles du sélecteur
+                self.buttons.setdefault(key, b)
+            lay.addWidget(self.drawer)
+        else:
+            self.drawer.hide()
+            lay.addWidget(self.drawer)
         self._refresh()
 
     def _swatch(self, key: str, color: str, name: str, size: int, in_drawer: bool = False) -> QToolButton:
@@ -349,8 +368,9 @@ class SwatchPicker(QWidget):
         b.setCursor(Qt.PointingHandCursor)
         b.setToolTip(name)
         b.setAccessibleName(name)
-        b.setIconSize(QSize(size, size))
-        b.setFixedSize(size + theme.px(6), size + theme.px(6))
+        w = int(size * 1.5) if self._chip else size                 # B154 : mini-fenêtre plus large que haute
+        b.setIconSize(QSize(w, size))
+        b.setFixedSize(w + theme.px(6), size + theme.px(6))
         b._swatch = (color, size)                                         # type: ignore[attr-defined]
         b.clicked.connect(lambda _c=False, k=key: self.pick(k))
         if not in_drawer:
@@ -366,7 +386,10 @@ class SwatchPicker(QWidget):
             color, size = b._swatch                                       # type: ignore[attr-defined]
             on = key == self.current
             inner = self._inner_of(key) if self._inner_of else ""
-            b.setIcon(QIcon(round_swatch(size, color, theme.TEXT if on else "", inner)))
+            if self._chip is not None:
+                b.setIcon(QIcon(self._chip(key, size, on)))
+            else:
+                b.setIcon(QIcon(round_swatch(size, color, theme.TEXT if on else "", inner)))
             b.setChecked(on)
         self.name_lbl.setText(self._name_of(self.current))
         self.other_btn.setChecked(theme.is_hex(self.current))
@@ -408,7 +431,7 @@ def pick_free_color(parent: Any, start: str) -> str:
     return c.name().upper() if c.isValid() else ""
 
 
-def accent_picker(current: str, on_pick: Callable[[str], None], parent: Any = None) -> SwatchPicker:
+def accent_picker(current: str, on_pick: Callable[[str], None], parent: Any = None, unfolded: bool = True) -> SwatchPicker:
     """B151 : sélecteur de la couleur d'accent : couleur proposée par le style + principales, toutes les couleurs de la
     1.4.5 par famille (Vives, Profondes, Douces, couleurs des styles), « Autre… »."""
     from .palettes import FAMILIES, FEATURED, PALETTES, STYLE_COLORS
@@ -420,13 +443,14 @@ def accent_picker(current: str, on_pick: Callable[[str], None], parent: Any = No
                 for fam, names in list(FAMILIES.items()) + [("styles", STYLE_COLORS)]]
     return SwatchPicker(featured, families, current, on_pick, t("settings.colors_all"),
                         lambda: pick_free_color(parent, theme.accent_color(current)), theme.accent_name,
-                        theme.accent_color)
+                        theme.accent_color, unfolded=unfolded)
 
 
 FEATURED_BACKGROUNDS = ("default", "neutral", "navy", "graphite", "prune")
 
 
-def background_picker(current: str, brightness: str, on_pick: Callable[[str], None], parent: Any = None) -> SwatchPicker:
+def background_picker(current: str, brightness: str, on_pick: Callable[[str], None], parent: Any = None,
+                      unfolded: bool = True) -> SwatchPicker:
     """B151 : sélecteur du fond, le même que celui de la couleur : fonds principaux (dont celui du style), « Tous les
     fonds » (toute la liste d'avant), « Autre… » (couleur libre, assombrie pour rester un fond)."""
     style_tint = theme.STYLE_LOOKS.get(theme.CURRENT_STYLE, ("", "", ""))[0]
@@ -443,15 +467,62 @@ def background_picker(current: str, brightness: str, on_pick: Callable[[str], No
     families = [(t("settings.backgrounds_family").upper(), all_items)]
     start = current if theme.is_hex(current) else color_of(current)
     return SwatchPicker(featured, families, current, on_pick, t("settings.backgrounds_all"),
-                        lambda: pick_free_color(parent, start), theme.background_name, color_of, inner_of=inner_of)
+                        lambda: pick_free_color(parent, start), theme.background_name, color_of, inner_of=inner_of,
+                        unfolded=unfolded,
+                        chip=lambda k, size, on: window_chip(size, theme.background_colors(k, brightness), on))
+
+
+def window_chip(size: int, colors: Sequence[str], selected: bool) -> QPixmap:
+    """1.5.0-rc.6 (B154) : pastille d'un fond = mini-fenêtre (volet, page, carte, trait de la couleur d'accent) au
+    contour bien visible sur un fond sombre comme sur un fond clair ; contour de la couleur d'accent si choisie.
+    `colors` : (BG, SURFACE, ELEV, BORDER, TEXT, …) du fond, comme `theme.background_colors`."""
+    w, h = int(size * 1.5), size
+    pm = QPixmap(w * 2, h * 2)
+    pm.setDevicePixelRatio(2.0)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    bg, surface = colors[0], colors[1]
+    text = colors[4] if len(colors) > 4 else theme.TEXT
+    dark = theme.luminance(bg) < 0.5
+    # volet : la teinte du fond, rendue plus franche, pour distinguer d'un coup d'œil des fonds presque noirs ou blancs
+    base = QColor(bg)
+    hue, sat = base.hsvHueF(), base.hsvSaturationF()
+    if hue < 0 or sat < 0.015:
+        side = theme.mix(bg, "#000000", 0.45) if dark else theme.mix(bg, "#000000", 0.12)
+    else:
+        side = QColor.fromHsvF(hue, min(1.0, 0.35 + sat), 0.42 if dark else 0.78).name()
+    r = QRectF(1.5, 1.5, w - 3, h - 3)
+    rad = max(3.0, h * 0.18)
+    clip = QPainterPath()
+    clip.addRoundedRect(r, rad, rad)
+    p.setClipPath(clip)
+    p.fillRect(r, QColor(bg))
+    p.fillRect(QRectF(r.left(), r.top(), r.width() * 0.28, r.height()), QColor(side))
+    card = QRectF(r.left() + r.width() * 0.36, r.top() + r.height() * 0.24, r.width() * 0.56, r.height() * 0.52)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(surface))
+    p.drawRoundedRect(card, 2, 2)
+    p.setBrush(QColor(theme.ACCENT))
+    p.drawRoundedRect(QRectF(card.left() + 2, card.top() + 3, card.width() * 0.5, 2.5), 1, 1)
+    p.setBrush(QColor(text))
+    p.drawRoundedRect(QRectF(card.left() + 2, card.top() + 8, card.width() * 0.7, 1.5), 1, 1)
+    p.setClipping(False)
+    ring = QColor(theme.ACCENT) if selected else QColor(theme.mix(theme.BG, theme.TEXT, 0.45))
+    p.setPen(QPen(ring, 2.2 if selected else 1.2))
+    p.setBrush(Qt.NoBrush)
+    p.drawRoundedRect(r, rad, rad)
+    p.end()
+    return pm
 
 
 # ------------------------------------------------------------------ C316, C317 : styles en 2 × 2
 class StyleTile(QToolButton):
     """Miniature d'un style (vrai écran dessiné), nom et une ligne de description ; sélection par contour."""
 
-    def __init__(self, key: str, width: int, look: Any = None, big: bool = False) -> None:
+    def __init__(self, key: str, width: int, look: Any = None, big: bool = False, compact: bool = False) -> None:
         super().__init__()
+        self.compact = compact                 # 1.5.0-rc.6 (C329) : nom seul (la description est dans la bulle)
         from .previews import screen_preview
 
         self.key = key
@@ -473,7 +544,7 @@ class StyleTile(QToolButton):
         self.setSizePolicy(pol)
 
     def _chrome(self) -> Tuple[int, int]:
-        return theme.px(10 if self.big else 8), theme.px(48 if self.big else 40)
+        return theme.px(10 if self.big else 8), theme.px(48 if self.big else 26 if self.compact else 40)
 
     def hasHeightForWidth(self) -> bool:  # noqa: N802
         return not self.big
@@ -487,8 +558,8 @@ class StyleTile(QToolButton):
 
     def sizeHint(self) -> QSize:  # noqa: N802
         s = self.iconSize()
-        pad = theme.px(10 if self.big else 8)
-        return QSize(s.width() + 2 * pad, s.height() + 2 * pad + theme.px(48 if self.big else 40))
+        pad, text_h = self._chrome()
+        return QSize(s.width() + 2 * pad, s.height() + 2 * pad + text_h)
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
         return QSize(theme.px(120), theme.px(110))
@@ -504,8 +575,7 @@ class StyleTile(QToolButton):
         p.setPen(Qt.NoPen)
         p.setBrush(card)
         p.drawRoundedRect(r, radius, radius)
-        pad = theme.px(10 if self.big else 8)
-        text_h = theme.px(48 if self.big else 40)
+        pad, text_h = self._chrome()
         img = QRectF(r.left() + pad, r.top() + pad, r.width() - 2 * pad, r.height() - 2 * pad - text_h)
         pm = self._pm
         if not pm.isNull() and img.width() > 4 and img.height() > 4:
@@ -530,13 +600,14 @@ class StyleTile(QToolButton):
         y = img.bottom() + theme.px(6)
         p.drawText(QRectF(r.left() + pad, y, r.width() - 2 * pad, theme.px(22 if self.big else 18)),
                    Qt.AlignLeft | Qt.AlignVCenter, self.name)
-        f.setBold(False)
-        f.setPointSizeF(theme.font_pt(-1 if self.big else -1.5))
-        p.setFont(f)
-        p.setPen(QColor(theme.DIM))
-        p.drawText(QRectF(r.left() + pad, y + theme.px(22 if self.big else 18), r.width() - 2 * pad,
-                          theme.px(22 if self.big else 18)), Qt.AlignLeft | Qt.AlignVCenter | Qt.TextSingleLine,
-                   p.fontMetrics().elidedText(self.line, Qt.ElideRight, int(r.width() - 2 * pad)))
+        if not self.compact:
+            f.setBold(False)
+            f.setPointSizeF(theme.font_pt(-1 if self.big else -1.5))
+            p.setFont(f)
+            p.setPen(QColor(theme.DIM))
+            p.drawText(QRectF(r.left() + pad, y + theme.px(22 if self.big else 18), r.width() - 2 * pad,
+                              theme.px(22 if self.big else 18)), Qt.AlignLeft | Qt.AlignVCenter | Qt.TextSingleLine,
+                       p.fontMetrics().elidedText(self.line, Qt.ElideRight, int(r.width() - 2 * pad)))
         if self.isChecked() or self.hasFocus():
             p.setPen(QPen(QColor(theme.ACCENT if self.isChecked() else theme.DIM), theme.px(2) if self.isChecked() else 1))
             p.setBrush(Qt.NoBrush)
@@ -556,9 +627,23 @@ class StyleGrid(QWidget):
     """Les quatre styles en 2 × 2 (C316 : Paramètres ; C317 : premier accueil, en grand)."""
 
     def __init__(self, current: str, on_pick: Callable[[str], None], looks: Optional[Dict[str, Any]] = None,
-                 width: int = 240, big: bool = False) -> None:
+                 width: int = 240, big: bool = False, cols: int = 2) -> None:
         super().__init__()
         self.setProperty("role", "row")
+        self.cols = cols
+        if cols > 2:                           # 1.5.0-rc.6 (C329) : petites miniatures en ligne, à la ligne si étroit
+            flow = FlowLayout(self, spacing=theme.px(12))
+            flow.setContentsMargins(0, 0, 0, 0)
+            self.tiles = {}
+            for key in theme.STYLES:
+                tile = StyleTile(key, width, look=(looks or {}).get(key), compact=True)
+                tile.setChecked(key == current)
+                tile.clicked.connect(lambda _c=False, k=key: on_pick(k))
+                tile.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+                tile.setFixedSize(tile.sizeHint())
+                flow.addWidget(tile)
+                self.tiles[key] = tile
+            return
         grid = QGridLayout(self)
         grid.setContentsMargins(0, 0, 0, 0)
         gap = theme.px(24 if big else 14)
@@ -586,5 +671,5 @@ def is_choice_widget(w: Any) -> bool:
     return isinstance(w, (QComboBox, Segmented))
 
 
-__all__ = ["Segmented", "SettingRow", "SwatchPicker", "StyleGrid", "StyleTile", "accent_picker",
+__all__ = ["Segmented", "SettingRow", "SwatchPicker", "StyleGrid", "StyleTile", "accent_picker", "window_chip",
            "background_picker", "round_swatch", "split_help", "is_choice_widget", "QAbstractButton"]

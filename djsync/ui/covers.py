@@ -65,3 +65,11 @@ class CoverLoader:
             return square_thumb(data, size) if data else placeholder(size)
 
         self._dispatcher.submit(produce, on_ok=on_ok, on_err=lambda _e: on_ok(placeholder(size)), pool="cover")
+
+    def load_pil_or_none(self, ref: Optional[CoverRef], size: int, on_done: Callable[[Optional[Image.Image]], None]) -> None:
+        """1.5.0-rc.6 (C326) : image PIL carrée, ou None si le son n'a pas de pochette (toujours rappelé)."""
+        def produce() -> Optional[Image.Image]:
+            data = ref.loader() if ref else None
+            return square_thumb(data, size) if data else None
+
+        self._dispatcher.submit(produce, on_ok=on_done, on_err=lambda _e: on_done(None), pool="cover")

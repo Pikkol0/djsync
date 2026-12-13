@@ -120,9 +120,11 @@ def test_c225_switches_for_yes_no_settings(demo):  # noqa: F811
     pump(demo, 0.3)
     card = view._card_of(view.tags_var)
     row = next(r for r in card.findChildren(SettingRow) if view.tags_var in r.right.findChildren(Switch))
-    assert row.help.text() == t("settings.write_tags_hint") and row.help.isVisibleTo(view)
+    # 1.5.0-rc.6 (C328) : aide en infobulle de la ligne, plus sous le titre ni derrière ⓘ
+    assert row.help.text() == t("settings.write_tags_hint") and not row.help.isVisibleTo(view)
+    assert row.toolTip() == t("settings.write_tags_hint")
     long_row = next(r for r in view.findChildren(SettingRow) if view.tempo_grid in r.right.findChildren(type(view.tempo_grid)))
-    assert long_row.info is not None and long_row.info.help_text == t("settings.analysis_mode_hint")
+    assert long_row.info is None and long_row.toolTip() == t("settings.analysis_mode_hint")
     pump(demo, 0.3)
     x = view.tags_var.mapTo(row, view.tags_var.rect().topLeft()).x()
     assert not row._narrow and row.left.width() < x < row.left.width() + 80

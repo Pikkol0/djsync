@@ -344,14 +344,15 @@ class SettingsView(View):
         self._wire_autosave()
 
     # ------------------------------------------------ 1.4.4 (C225) : lignes des Paramètres
-    def _row(self, card: Any, text: str, *controls: Any, info: str = "", grow: bool = False, wide: bool = False) -> Any:
+    def _row(self, card: Any, text: str, *controls: Any, info: str = "", grow: bool = False, wide: bool = False,
+             stacked: bool = False) -> Any:
         """1.5.0-rc.5 (C323) : une ligne = titre à gauche, aide sous le titre, réglage(s) juste à côté (maquette
         validée) ; titre au-dessus du réglage quand la page est étroite. `grow` / `wide` : le premier réglage prend la
         largeur libre (champ de chemin, champ court). Un réglage peut être une mise en page."""
         from ..settings_kit import SettingRow
 
         first = not getattr(card, "_rows", 0)
-        row = SettingRow(text, controls, info, grow=grow or wide, separator=not first)
+        row = SettingRow(text, controls, info, grow=grow or wide, separator=not first, stacked=stacked)
         card._rows = getattr(card, "_rows", 0) + 1
         card.addWidget(row)
         return row
@@ -417,9 +418,9 @@ class SettingsView(View):
         self._section = "appearance"
         card = self._card(t("settings.card_colors"), "palette", key="colors")
         self.style_grid = StyleGrid(getattr(s, "ui_style", theme.DEFAULT_STYLE), self._style_changed,
-                                    {k: look_of(s, k) for k in theme.STYLES}, width=theme.px(230))
-        self.style_tiles = self.style_grid.tiles
-        self._row(card, t("settings.style"), self.style_grid, info=t("settings.style_help"), grow=True)
+                                    {k: look_of(s, k) for k in theme.STYLES}, width=theme.px(132), cols=4)
+        self.style_tiles = self.style_grid.tiles          # 1.5.0-rc.6 (C329) : 4 petites miniatures sur une ligne
+        self._row(card, t("settings.style"), self.style_grid, info=t("settings.style_help"), grow=True, stacked=True)
         # 1.4.4 (C226) : thèmes prêts à choisir (fond + couleur), en grille régulière
         from ..widgets import FlowLayout
 
@@ -434,13 +435,14 @@ class SettingsView(View):
         self._featured = self.accent_picker.buttons
         self._swatches = {**self.accent_picker.drawer_buttons, **self.accent_picker.buttons}     # toute la liste
         self._family_cols = self.accent_picker.family_boxes
-        self._row(card, t("settings.theme"), self.accent_picker, info=t("settings.theme_help"), grow=True)
+        self._row(card, t("settings.theme"), self.accent_picker, info=t("settings.theme_help"), grow=True, stacked=True)
         self.theme_name = self.accent_picker.name_lbl
         # B151 : fond : le même sélecteur
         self._bg_labels = {k: t(f"settings.background_{k}") for k in theme.TINTS}     # 1.4.3 (C53) : fond
         self.bg_picker = background_picker(getattr(s, "background", "neutral"), getattr(s, "brightness", "dark"),
                                            self._background_picked, self)
-        self._row(card, t("settings.background"), self.bg_picker, info=t("settings.background_help"), grow=True)
+        self._row(card, t("settings.background"), self.bg_picker, info=t("settings.background_help"), grow=True,
+                  stacked=True)
         # 1.4.4 (C238) : luminosité à part (Sombre, OLED noir pur, Clair), pour toutes les teintes
         self._brightness_labels = {k: t(f"settings.brightness_{k}") for k in theme.BRIGHTNESSES}
         self.brightness_menu = self._segments(self._brightness_labels, getattr(s, "brightness", "dark"), "dark")

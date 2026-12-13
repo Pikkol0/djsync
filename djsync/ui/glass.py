@@ -63,16 +63,24 @@ REFRESH_MS = 120                            # copie floutée du contenu de desso
 
 
 def blurred(pixmap: Any, step: int = BLUR_STEP) -> Any:
-    """Copie floutée d'une image : réduite puis agrandie deux fois avec lissage (rapide, sans dépendance)."""
+    """Copie floutée d'une image. 1.5.0-rc.6 (C327) : réduite de moitié en moitié (lissage à chaque étape) puis
+    agrandie de même : flou doux, sans le grain des deux grandes réductions d'avant (petits textes en damier)."""
     from PySide6.QtCore import Qt
 
     if pixmap is None or pixmap.isNull():
         return pixmap
     w, h = pixmap.width(), pixmap.height()
-    small = pixmap.scaled(max(1, w // step), max(1, h // step), Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
-    small = small.scaled(max(1, w // (step * 2)), max(1, h // (step * 2)), Qt.IgnoreAspectRatio,
-                         Qt.SmoothTransformation)
-    return small.scaled(w, h, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+    target = max(2, step * 2)
+    sizes = []
+    cw, ch = w, h
+    img = pixmap
+    while cw > max(1, w // target) and ch > 1 and len(sizes) < 8:
+        sizes.append((cw, ch))
+        cw, ch = max(1, cw // 2), max(1, ch // 2)
+        img = img.scaled(cw, ch, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+    for sw, sh in reversed(sizes):
+        img = img.scaled(sw, sh, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
+    return img
 
 
 BACKDROP_SCALE = 0.5                        # 1.5.0-rc.4 (C305) : image de la page rendue à mi-taille, puis floutée

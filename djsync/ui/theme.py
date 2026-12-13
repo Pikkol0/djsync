@@ -134,7 +134,7 @@ def is_vintage() -> bool:
 def row_factor() -> float:
     """Hauteur d'une ligne de table, en hauteurs de texte (Vibe : 2,0 comme en 1.4.5). reCOREdbox : voir
     `row_height` (17 px comme Rekordbox) ; iOS : lignes de liste d'iPad (≈ 44 px) ; Vintage : un peu serré."""
-    return {"recoredbox": 1.3, "ios": 2.5, "vintage": 1.6}.get(CURRENT_STYLE, 2.0)
+    return {"recoredbox": 1.3, "ios": 2.2, "vintage": 1.6}.get(CURRENT_STYLE, 2.0)
 
 
 def row_height(text_height: int) -> int:
@@ -148,12 +148,12 @@ def row_height(text_height: int) -> int:
 def gap(n: float) -> int:
     """1.5.0-rc.2 (C295) : marge ou espacement d'une page au zoom courant ; reCOREdbox serre tout (×0,6), iOS
     aère (×1,1, ergonomie iPad), Vintage serre un peu (×0,85)."""
-    return px(n * {"recoredbox": 0.6, "ios": 1.1, "vintage": 0.85}.get(CURRENT_STYLE, 1.0))
+    return px(n * {"recoredbox": 0.6, "ios": 1.0, "vintage": 0.85}.get(CURRENT_STYLE, 1.0))
 
 
 def nav_icon() -> int:
     """1.5.0-rc.2 (C295) : taille des icônes du volet (plus petites en reCOREdbox, plus grandes en iOS)."""
-    return {"recoredbox": 15, "ios": 20, "vintage": 16}.get(CURRENT_STYLE, 18)
+    return {"recoredbox": 15, "ios": 18, "vintage": 16}.get(CURRENT_STYLE, 18)
 
 
 def is_hex(value: Any) -> bool:
@@ -350,7 +350,7 @@ def font_pt(rel: float = 0.0) -> float:
 
 def base_pt() -> float:
     """1.5.0-rc.3 : taille du texte de base du style à 100 % (points)."""
-    return {"recoredbox": 8.25, "ios": 10.5, "vintage": 9.0}.get(CURRENT_STYLE, BASE_PT)
+    return {"recoredbox": 8.25, "ios": 9.5, "vintage": 9.0}.get(CURRENT_STYLE, BASE_PT)
 
 
 # ---- roue Camelot (1 -> 12) : teinte par position, comme Mixed In Key / Rekordbox
@@ -754,7 +754,8 @@ def fade_height() -> int:
 
 
 def _ios_rules() -> str:
-    """1.5.0-rc.5 (C314) : Liquid façon moodboard rc.5 (validé le 11/12) : fond #121212, volet noir, cartes #181818
+    """1.5.0-rc.6 (C325) : plus petit et plus fin (texte 9,5 pt, titres moins grands, graisses 700 / 600 au lieu de
+    800 / 700, marges ×1,0, lignes ×2,2). 1.5.0-rc.5 (C314) : Liquid façon moodboard rc.5 (validé le 11/12) : fond #121212, volet noir, cartes #181818
     qui s'éclairent au survol, gros titres gras, boutons en pilule (pleins de la couleur choisie ou contour gris),
     fondu de la couleur choisie en haut des pages (ui/liquid.py), puces et segments en pilule, verre sur le lecteur,
     le haut des pages et les en-têtes de colonnes. La disposition ne change pas (règle des styles)."""
@@ -763,11 +764,11 @@ def _ios_rules() -> str:
     g = c["glass"]
     pill = p(14)            # Qt ignore un arrondi plus grand que la demi-hauteur : pilule sûre jusqu'à ≈ 28 px
     return f"""
-QLabel[role="title"] {{ font-size: {font_pt(16):.1f}pt; font-weight: 800; }}
-QLabel[role="h2"] {{ font-size: {font_pt(4):.1f}pt; font-weight: 800; }}
-QLabel[role="card_title"] {{ font-size: {font_pt(5):.1f}pt; font-weight: 800; }}
-QLabel[role="row_title"] {{ font-weight: 700; }}
-QLabel[role="empty_title"] {{ font-size: {font_pt(6):.1f}pt; font-weight: 800; }}
+QLabel[role="title"] {{ font-size: {font_pt(11):.1f}pt; font-weight: 700; }}
+QLabel[role="h2"] {{ font-size: {font_pt(3):.1f}pt; font-weight: 700; }}
+QLabel[role="card_title"] {{ font-size: {font_pt(3.5):.1f}pt; font-weight: 700; }}
+QLabel[role="row_title"] {{ font-weight: 600; }}
+QLabel[role="empty_title"] {{ font-size: {font_pt(5):.1f}pt; font-weight: 700; }}
 QLabel[role="section"] {{ font-size: {font_pt(-1.5):.1f}pt; font-weight: 700; color: {DIM}; }}
 QWidget[liquidClear="true"], QStackedWidget[liquidClear="true"], QScrollArea[liquidClear="true"],
 QFrame[liquidClear="true"], QSplitter[liquidClear="true"] {{ background: transparent; }}
@@ -779,15 +780,15 @@ QFrame[role="sidebar"] {{ background: {c["side"]}; border: 0; }}
 QFrame[role="sidebar"] QWidget {{ background: transparent; }}
 QFrame[role="sidebar"] QFrame[role="panel"] {{ background: {c["side_card"]}; border: 0; border-radius: {p(8)}px; }}
 QPushButton[kind="nav"], QFrame[role="sidebar"] QPushButton[kind="nav"] {{ border-radius: {p(6)}px; padding: {p(10)}px {p(12)}px;
-              color: {DIM}; font-weight: 700; }}
+              color: {DIM}; font-weight: 600; }}
 QPushButton[kind="nav"]:hover, QFrame[role="sidebar"] QPushButton[kind="nav"]:hover {{ background: transparent; color: {TEXT}; }}
 QPushButton[kind="nav"]:checked, QFrame[role="sidebar"] QPushButton[kind="nav"]:checked {{ background: {c["nav_on"]}; color: {TEXT};
-              font-weight: 700; }}
+              font-weight: 600; }}
 QFrame[role="bar"] {{ background: transparent; border: 0; }}
 QFrame[role="bar"] QWidget {{ background: transparent; }}
 
 QPushButton {{ background: transparent; border: 1px solid {c["outline"]}; border-radius: {pill}px;
-              padding: {p(5)}px {p(16)}px; min-height: {p(18)}px; font-weight: 700; color: {TEXT}; }}
+              padding: {p(5)}px {p(16)}px; min-height: {p(18)}px; font-weight: 600; color: {TEXT}; }}
 QPushButton:hover {{ border-color: {TEXT}; background: transparent; }}
 QPushButton:pressed {{ background: {c["chip"]}; }}
 QPushButton:disabled {{ background: transparent; color: {FAINT}; border-color: {c["chip_hover"]}; }}
@@ -795,14 +796,14 @@ QPushButton[kind="primary"] {{ background: {ACCENT}; border: 1px solid {ACCENT};
 QPushButton[kind="primary"]:hover {{ background: {mix(ACCENT, "#FFFFFF", 0.12)}; border-color: {mix(ACCENT, "#FFFFFF", 0.12)}; }}
 QPushButton[kind="primary"]:disabled {{ background: {c["chip"]}; border-color: {c["chip"]}; color: {FAINT}; }}
 QPushButton[kind="danger"] {{ color: {ERR}; }}
-QPushButton[kind="flat"] {{ background: transparent; border: 0; color: {DIM}; font-weight: 700; }}
+QPushButton[kind="flat"] {{ background: transparent; border: 0; color: {DIM}; font-weight: 600; }}
 QPushButton[kind="flat"]:hover {{ background: transparent; color: {TEXT}; }}
 QPushButton[kind="tab"] {{ background: {c["chip"]}; border: 0; border-radius: {pill}px; padding: {p(5)}px {p(14)}px;
               color: {TEXT}; font-weight: 600; }}
 QPushButton[kind="tab"]:hover {{ background: {c["chip_hover"]}; }}
-QPushButton[kind="tab"]:checked {{ background: {TEXT}; color: {BG}; font-weight: 700; border: 0; }}
+QPushButton[kind="tab"]:checked {{ background: {TEXT}; color: {BG}; font-weight: 600; border: 0; }}
 QPushButton[kind="tile"] {{ background: {c["card"]}; border: 0; border-radius: {p(10)}px; padding: {p(9)}px {p(14)}px;
-              font-weight: 700; }}
+              font-weight: 600; }}
 QPushButton[kind="tile"]:hover {{ background: {c["card_hover"]}; }}
 QPushButton[kind="tile"]:checked {{ background: {c["card_hover"]}; border: 2px solid {ACCENT}; }}
 QToolButton[kind="tile"] {{ background: {c["chip"]}; border: 2px solid transparent; border-radius: {pill}px;
@@ -817,7 +818,7 @@ QPushButton[kind="chip"] {{ background: {c["chip"]}; border: 0; border-radius: {
 QPushButton[kind="chip"]:hover {{ background: {c["chip_hover"]}; }}
 QPushButton[kind="segment"] {{ border: 0; border-radius: {p(12)}px; color: {mix(TEXT, BG, 0.12)}; }}
 QPushButton[kind="segment"]:hover {{ background: {c["chip_hover"]}; color: {TEXT}; }}
-QPushButton[kind="segment"]:checked {{ background: {TEXT}; color: {BG}; font-weight: 700; }}
+QPushButton[kind="segment"]:checked {{ background: {TEXT}; color: {BG}; font-weight: 600; }}
 QWidget[role="segments"] {{ background: {c["chip"]}; border-radius: {p(15)}px; }}
 QPushButton[kind="pill"] {{ background: {TEXT}; color: {BG}; border: 0; }}
 QPushButton[kind="pill"]:hover {{ background: {mix(TEXT, BG, 0.1)}; }}
@@ -849,7 +850,7 @@ QTreeWidget::item:hover, QListWidget::item:hover {{ background: {c["row_hover"]}
 QTreeWidget::item:selected, QListWidget::item:selected {{ background: {c["row_sel"]}; color: {TEXT}; }}
 QTreeWidget::item, QTreeWidget::item:selected {{ border-radius: 0; }}
 QTreeWidget::branch:selected {{ background: {c["row_sel"]}; }}
-QListWidget#settingsSections::item {{ border-radius: {p(6)}px; font-weight: 700; color: {DIM}; }}
+QListWidget#settingsSections::item {{ border-radius: {p(6)}px; font-weight: 600; color: {DIM}; }}
 QListWidget#settingsSections::item:selected {{ background: {c["nav_on"]}; color: {TEXT}; }}
 QHeaderView {{ background: transparent; }}
 QHeaderView::section {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba({g}, 0.07), stop:1 rgba({g}, 0.03));
@@ -879,7 +880,7 @@ QTabWidget::pane {{ border: 0; border-radius: {p(10)}px; background: transparent
 QTabBar::tab {{ background: {c["chip"]}; color: {TEXT}; border-radius: {pill}px; padding: {p(5)}px {p(14)}px; border: 0;
               margin-right: {p(6)}px; font-weight: 600; }}
 QTabBar::tab:hover {{ background: {c["chip_hover"]}; }}
-QTabBar::tab:selected {{ background: {TEXT}; color: {BG}; border: 0; font-weight: 700; }}
+QTabBar::tab:selected {{ background: {TEXT}; color: {BG}; border: 0; font-weight: 600; }}
 """
 
 

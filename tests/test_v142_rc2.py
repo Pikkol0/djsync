@@ -540,10 +540,10 @@ def test_c205_colour_families_side_by_side(demo):  # noqa: F811
     view = demo.views["settings"]
     view.show_section("appearance")
     picker = view.accent_picker
-    picker.all_btn.click()
     pump(demo, 0.3)
-    lefts = [col.itemAt(0).widget().geometry().left() for col in view._family_cols]
-    assert lefts == sorted(lefts) and len(set(lefts)) == 4      # trois familles + couleurs des styles (rc.2)
+    # 1.5.0-rc.6 (C330) : familles dépliées d'office, une par rangée (Néon, Vives, Profondes, Pastel, Styles)
+    tops = [col.itemAt(0).widget().geometry().top() for col in view._family_cols]
+    assert tops == sorted(tops) and len(set(tops)) == 5
     assert [col.itemAt(1).layout().count() for col in view._family_cols] == \
         [len(v) for v in FAMILIES.values()] + [len(STYLE_COLORS)]
     view._swatches["teal"].click()
