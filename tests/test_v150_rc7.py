@@ -348,3 +348,24 @@ def test_c270_support_link_in_settings_help_and_repository(quiet, monkeypatch): 
     b = next(b for b in view.findChildren(QPushButton) if b.text() == t("about.support"))
     b.click()
     assert opened == [SPONSOR_URL]
+
+
+def test_c339_page_top_has_no_band_until_the_page_scrolls(quiet):  # noqa: F811
+    """Retour de l'auteur : le bandeau du haut s'arrêtait avant le volet. Rien au repos ; puis jusqu'au bord du volet."""
+    from djsync.ui import theme
+    from djsync.ui.liquid import SIDE_INSET
+
+    quiet.resize(1280, 520)
+    _use(quiet, "ios")
+    quiet.show_view("home")
+    home = quiet.views["home"]
+    assert pump(quiet, 3, lambda: any(b.isVisible() for b in quiet._sticky.bars.values()))
+    bar = next(b for b in quiet._sticky.bars.values() if b._page is home)
+    assert bar.edge == 0
+    assert bar.x() == quiet.sidebar.width() - theme.px(SIDE_INSET)
+    sb = home.scroll.verticalScrollBar()
+    assert pump(quiet, 2, lambda: sb.maximum() > 40)
+    sb.setValue(sb.maximum())
+    assert bar.edge == 1
+    sb.setValue(0)
+    assert bar.edge == 0 and not quiet.errors

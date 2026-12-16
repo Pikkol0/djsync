@@ -144,6 +144,7 @@ def reserve(page: QWidget, space: int) -> None:
 
 
 # ------------------------------------------------------------------ C314 : fondu et conteneurs transparents
+SIDE_INSET = 4                           # 1.5.0-rc.7 (C339) : écart du panneau de verre aux bords du volet
 CLEAR_CLASSES = ("QWidget", "QStackedWidget", "QScrollArea", "QSplitter", "QFrame")
 
 
@@ -267,7 +268,7 @@ def paint_side(side: QWidget) -> None:
 
     from .glass import draw_rim
 
-    m = theme.px(4) if side.parentWidget() is getattr(side.window(), "centralWidget", lambda: None)() else 0
+    m = theme.px(SIDE_INSET) if side.parentWidget() is getattr(side.window(), "centralWidget", lambda: None)() else 0
     r = QRectF(side.rect()).adjusted(m + 0.5, m + 0.5, -m - 0.5, -m - 0.5)
     if r.width() < 10 or r.height() < 10:
         return
@@ -343,7 +344,8 @@ class StickyTops(QObject):
         inner = vbox(bar, margins=0)
         # 1.5.0-rc.5 (C314) : barre sur toute la largeur de la page, contenu aligné sur celui de la page (maquette)
         left, top_m, right = tuple(margins)
-        inner.setContentsMargins(left, top_m + theme.px(10), right, theme.px(16))
+        gap = theme.px(SIDE_INSET)               # 1.5.0-rc.7 (C339) : jusqu'au bord du volet de verre, sans coupure
+        inner.setContentsMargins(left + gap, top_m + theme.px(10), right, theme.px(16))
         inner.addWidget(top)                    # retiré de la page (Qt le sort de son ancienne mise en page)
         top.show()
         clear_backgrounds(top)                  # 1.5.0-rc.5 (B149) : plus de fond noir sous le verre
@@ -351,17 +353,30 @@ class StickyTops(QObject):
         bar.hairline = True
         dark = theme.luminance(theme.BG) < 0.5
         # 1.5.0-rc.5 (C314) : verre léger (maquette : voile de 18 %), la couleur du haut de page passe à travers
-        bar.tint_top = QColor(theme.mix(theme.BG, theme.TEXT, 0.05 if dark else 0.02))
-        bar.tint_bottom = QColor(theme.BG)
-        bar.tint_top.setAlpha(16 if dark else 60)                # 1.5.0-rc.7 (C339) : presque sans teinte
-        bar.tint_bottom.setAlpha(30 if dark else 80)
+        # 1.5.0-rc.7 (C339) : visible seulement quand la page défile dessous ; couleur du fond, plus dense en haut
+        edge = theme.mix(theme.BG, theme.ACCENT, 0.34 if dark else 0.20)
+        bar.tint_top, bar.tint_bottom = QColor(edge), QColor(edge)
+        bar.tint_top.setAlpha(150 if dark else 140)
+        bar.tint_bottom.setAlpha(70 if dark else 80)
         bar.rim = QColor(255, 255, 255, 30) if dark else QColor(0, 0, 0, 20)
         bar._page = page                                           # type: ignore[attr-defined]
         bar._area = area                                           # type: ignore[attr-defined]
         bar._pushed = list(pushed or [])                           # type: ignore[attr-defined]
+        bar._gap = gap                                             # type: ignore[attr-defined]
         bar._inset = 0                                             # type: ignore[attr-defined]
         bar._margins = tuple(margins)                              # type: ignore[attr-defined]
         bar.installEventFilter(self)
+        sb = area.verticalScrollBar()
+
+        def follow(value: int) -> None:          # comme iOS : le bandeau n'apparaît que si la page passe dessous
+            try:
+                bar.edge = max(0.0, min(1.0, value / max(1, theme.px(28))))
+                bar.update()
+            except RuntimeError:
+                pass
+
+        sb.valueChanged.connect(follow)
+        follow(sb.value())
         self.bars[id(page)] = bar
         self.pages[id(page)] = page
         page.destroyed.connect(lambda *_a, k=id(page): self._forget(k))
@@ -383,6 +398,8 @@ class StickyTops(QObject):
         if inset == bar._inset:
             return
         delta = inset - bar._inset
+        # 1.5.0-rc.7 (C339) : la barre de défilement commence sous le haut de page, plus derrière lui
+        bar._area.verticalScrollBar().setStyleSheet(f"QScrollBar:vertical {{ margin-top: {bar.height()}px; }}")
         bar._inset = inset
         area = bar._area
         targets = []
@@ -405,10 +422,10 @@ class StickyTops(QObject):
                     bar.hide()
                     continue
                 at = page.mapTo(self.central, page.rect().topLeft())
-                width = page.width()                      # 1.5.0-rc.5 (C314) : toute la largeur de la page
+                width = page.width() + bar._gap           # 1.5.0-rc.5 (C314) : toute la largeur de la page
                 lay = bar.layout()
                 height = lay.heightForWidth(width) if lay.hasHeightForWidth() else bar.sizeHint().height()
-                bar.setGeometry(at.x(), at.y(), width, height)
+                bar.setGeometry(at.x() - bar._gap, at.y(), width, height)
                 self._set_inset(bar, height + theme.gap(8) - bar._margins[1])
                 bar.show()
                 bar.raise_()

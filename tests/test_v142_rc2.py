@@ -300,9 +300,13 @@ def test_b108_library_change_brings_back_analyse_now(demo, monkeypatch, tab):  #
     assert not getattr(page, "_is_idle", False)
     monkeypatch.setattr(type(ctrl), "_diag_key", lambda self, lib=None: "usb:OTHER|/other")
     ctrl._emit("drive")                                                     # autre bibliothèque ouverte
-    pump(demo, 0.3)
-    btn = page.analyse_now_btn
-    assert btn is not before and not btn.isHidden()                         # nouveau panneau « Analyser maintenant »
+    from shiboken6 import isValid
+
+    def ready():                              # relu à chaque fois : le panneau peut être refait deux fois (CI macOS)
+        b = page.analyse_now_btn
+        return b is not before and isValid(b) and not b.isHidden()
+
+    assert pump(demo, 2, ready)                                             # nouveau panneau « Analyser maintenant »
     if tab != "dup":
         assert page._is_idle
     assert not demo.errors
