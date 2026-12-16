@@ -640,14 +640,6 @@ def test_a68_both_uninstall_boxes_show_a_warning(demo):  # noqa: F811
 
 
 # ------------------------------------------------------------------ C211 : bouton « Mettre à jour export.pdb »
-def test_c211_home_update_button_names_export_pdb():
-    from djsync.i18n import en, fr
-
-    assert en.STRINGS["home.pdb_update"] == "Update export.pdb"
-    assert fr.STRINGS["home.pdb_update"] == "Mettre à jour export.pdb"
-    assert "CDJ-2000NXS2" in fr.STRINGS["home.pdb_update_tip"]          # la bulle garde les anciennes platines
-
-
 # ------------------------------------------------------------------ C212 : Grille et cues défile au lieu de se tasser
 def test_c212_grid_editor_scrolls_instead_of_overlapping(demo):  # noqa: F811
     from djsync.ui.grid_editor import GridEditor

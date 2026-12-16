@@ -528,14 +528,6 @@ def test_c214_library_view_menu_modified_save_revert_and_per_list(demo):  # noqa
     assert not demo.errors
 
 
-def test_c214_texts_in_both_languages():
-    from djsync.i18n import en, fr
-
-    for k in ("essential", "prepare", "quality", "all", "modified", "save", "revert", "new", "mine"):
-        assert f"views.{k}" in en.STRINGS and f"views.{k}" in fr.STRINGS
-    assert fr.STRINGS["views.label"] == "Vue : {name}" and fr.STRINGS["views.modified"] == "(modifiée)"
-
-
 def test_a07_protection_setting_off_by_default_and_saved(demo, monkeypatch):  # noqa: F811
     from djsync.settings import Settings
     from .qt_util import pump

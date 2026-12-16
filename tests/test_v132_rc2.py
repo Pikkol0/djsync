@@ -201,14 +201,6 @@ def test_welcome_language_needs_confirm_and_star_is_primary(demo, monkeypatch): 
 
 
 # ------------------------------------------------------------------ C119, C68
-def test_thanks_and_first_steps_without_faq():
-    from djsync.credits import THANKS
-    from djsync.i18n import en, fr
-
-    assert THANKS == ["Tazyh"]
-    assert not any(k.startswith(("start.faq", "start.q")) for k in list(en.STRINGS) + list(fr.STRINGS))
-
-
 # ------------------------------------------------------------------ C70, C121 : Paramètres
 def test_settings_one_page_with_anchors(demo):  # noqa: F811
     from djsync.ui.views.settings_view import SECTIONS

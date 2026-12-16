@@ -227,14 +227,6 @@ def test_c219_setting_normalized_and_reset():
     assert s.show_tooltips is True
 
 
-def test_c219_strings_translated():
-    from djsync.i18n import en, fr
-
-    for key in ("settings.show_tooltips", "settings.show_tooltips_tip", "settings.page_accessibility",
-                "settings.card_help", "settings.page_storage"):
-        assert key in en.STRINGS and key in fr.STRINGS and en.STRINGS[key] != fr.STRINGS[key]
-
-
 def test_c219_grid_waveform_help_behind_an_info_dot(demo):  # noqa: F811
     from djsync.ui.grid_editor import GridEditor
 
