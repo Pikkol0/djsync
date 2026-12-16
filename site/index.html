@@ -6,8 +6,7 @@
 <title>DJSync — free Rekordbox USB export for Pioneer CDJs, without Rekordbox</title>
 <meta name="description" content="DJSync is a free, open-source app that downloads music (YouTube, SoundCloud, Spotify, Deezer…), analyses BPM, key, beat grid and cues, and writes a Rekordbox USB drive ready for Pioneer CDJ / XDJ — without Rekordbox. Windows, macOS, Linux.">
 <meta name="keywords" content="rekordbox, rekordbox alternative, export to usb without rekordbox, pioneer cdj, xdj, dj usb, beatgrid, bpm detection, key detection, camelot, hot cues, youtube to rekordbox, soundcloud to rekordbox, clé usb rekordbox, sans rekordbox">
-<meta name="theme-color" content="#0d0a14" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f5f3fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0b14">
 <meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://pikkol0.github.io/djsync/">
 <link rel="alternate" hreflang="en" href="https://pikkol0.github.io/djsync/">
@@ -37,7 +36,7 @@
   - Langue : #fr / #en dans l'adresse, sinon celle du navigateur ; chaque texte existe en .en et .fr.
   - Platine : piste originale de 88 mesures (clips/deck.m4a, tools/site/deck_track.py), 8 parties = 8 hot cues = 8 fonctions,
     chacune avec sa boucle vidéo (clips/, tirées de la visite par ffmpeg, durée = celle de la partie). Son coupé par défaut.
-  - Défilement : la fenêtre de la visite se redresse un peu, les blocs .rise apparaissent ; onglets animés (site.js).
+  - Défilement : les deux fenêtres vidéo se redressent un peu, les blocs .rise apparaissent ; onglets animés (site.js).
   - og.png : tools/site/make_og.py.
   - Vidéos longues et captures : copiées depuis docs/videos et docs/captures par .github/workflows/pages.yml.
   - « Nouveautés » : à mettre à jour à chaque version (rc et stable).
@@ -48,15 +47,12 @@
     var fr = ["#fr", "#fonctions", "#installation", "#questions", "#limites", "#videos-fr", "#compatibilite", "#nouveautes", "#testeurs"].indexOf(h) >= 0
       || (h !== "#en" && /^fr\b/i.test(navigator.language || ""));
     if (fr) { d.classList.add("is-fr"); d.lang = "fr"; }
-    if (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) d.dataset.theme = "light";
   })();
 </script>
 </head>
 <body>
-<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
-
 <header class="bar" id="top">
-  <div class="bar-in">
+  <div class="bar-in"><i class="glass bar-glass" aria-hidden="true"></i>
     <a class="brand" href="index.html"><img src="logo.png" alt="" width="30" height="30">DJSync</a>
     <nav class="links">
       <a href="#features"><span class="en">Features</span><span class="fr" lang="fr">Fonctions</span></a>
@@ -74,7 +70,7 @@
     <a class="btn primary small get" href="#install"><span class="en">Download</span><span class="fr" lang="fr">Télécharger</span></a>
     <details class="menu">
       <summary class="icon-btn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
-      <nav>
+      <nav class="glass">
         <a href="#features"><span class="en">Features</span><span class="fr" lang="fr">Fonctions</span></a>
         <a href="#screens"><span class="en">Screens</span><span class="fr" lang="fr">Captures</span></a>
         <a href="#compat"><span class="en">Compatibility</span><span class="fr" lang="fr">Compatibilité</span></a>
@@ -109,7 +105,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
             <span class="label"><span class="en">Download the latest version</span><span class="fr" lang="fr">Télécharger la dernière version</span></span>
           </a>
-          <a class="btn ghost" href="guide.html#start"><span class="en">First steps</span><span class="fr" lang="fr">Premiers pas</span></a>
+          <a class="btn ghost glass" href="guide.html#start"><span class="en">First steps</span><span class="fr" lang="fr">Premiers pas</span></a>
         </div>
         <p class="cta-note" id="dl-note">
           <span class="en">No account, nothing to install. Other systems: <a href="#install">installation</a>.</span>
@@ -117,42 +113,48 @@
         </p>
       </div>
       <div class="hero-shot">
-        <div class="window" id="hero-window">
-          <div class="chrome"><i></i><i></i><i></i><span class="ct-tour"><span class="en">DJSync, the full tour</span><span class="fr" lang="fr">DJSync, la visite complète</span></span><span class="ct-short"><span class="en">DJSync, short</span><span class="fr" lang="fr">DJSync, version courte</span></span></div>
-          <div class="player" id="hero-player" data-v="tour">
-            <video playsinline preload="none" poster="clips/tour-poster.jpg" width="1280" height="720" src="videos/djsync-tour.mp4"></video>
-            <button class="cover" type="button" aria-label="Play / Lire">
-              <span class="round"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>
-              <span class="label v-short"><span class="en">DJSync in under two minutes</span><span class="fr" lang="fr">DJSync en moins de deux minutes</span>
-                <small><span class="en">1 min 44, English voice with subtitles</span><span class="fr" lang="fr">1 min 44, voix anglaise sous-titrée</span></small></span>
-              <span class="label v-tour"><span class="en">Watch the full tour</span><span class="fr" lang="fr">Regarder la visite complète</span>
-                <small><span class="en">7 min 41, every page, English voice with subtitles</span><span class="fr" lang="fr">7 min 41, toutes les pages, voix anglaise sous-titrée</span></small></span>
-            </button>
+        <div class="stack" id="hero-stack">
+          <div class="window" data-v="short">
+            <div class="chrome"><span><span class="en">Short version, 1 min 44</span><span class="fr" lang="fr">Version courte, 1 min 44</span></span></div>
+            <div class="player tall">
+              <video playsinline preload="none" poster="videos/djsync-short.jpg" width="1080" height="1920" src="videos/djsync-short.mp4"></video>
+              <button class="cover" type="button" aria-label="Play / Lire">
+                <span class="round glass"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>
+                <span class="label"><span class="en">DJSync in under two minutes</span><span class="fr" lang="fr">DJSync en moins de deux minutes</span>
+                  <small><span class="en">1 min 44, English voice with subtitles</span><span class="fr" lang="fr">1 min 44, voix anglaise sous-titrée</span></small></span>
+              </button>
+            </div>
+            <button class="swap" type="button"><span class="sr"><span class="en">Bring to front: Short version, 1 min 44</span><span class="fr" lang="fr">Mettre devant&nbsp;: Version courte, 1 min 44</span></span></button>
+          </div>
+          <div class="window front" data-v="tour">
+            <div class="chrome"><span><span class="en">Full tour, 7 min 41</span><span class="fr" lang="fr">Visite complète, 7 min 41</span></span></div>
+            <div class="player">
+              <video playsinline preload="none" poster="clips/tour-poster.jpg" width="1280" height="720" src="videos/djsync-tour.mp4"></video>
+              <button class="cover" type="button" aria-label="Play / Lire">
+                <span class="round glass"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>
+                <span class="label"><span class="en">Watch the full tour</span><span class="fr" lang="fr">Regarder la visite complète</span>
+                  <small><span class="en">7 min 41, every page, English voice with subtitles</span><span class="fr" lang="fr">7 min 41, toutes les pages, voix anglaise sous-titrée</span></small></span>
+              </button>
+            </div>
+            <button class="swap" type="button"><span class="sr"><span class="en">Bring to front: Full tour, 7 min 41</span><span class="fr" lang="fr">Mettre devant&nbsp;: Visite complète, 7 min 41</span></span></button>
           </div>
         </div>
-        <button class="alt" id="hero-alt" type="button" data-v="short">
-          <span class="thumb t-short"><img src="videos/djsync-short.jpg" alt="" width="360" height="640"></span>
-          <span class="thumb t-tour"><img src="clips/tour-poster.jpg" alt="" width="1280" height="720"></span>
-          <span class="txt"><b class="t-short"><span class="en">In a hurry?</span><span class="fr" lang="fr">Pressé&nbsp;?</span></b><b class="t-tour"><span class="en">Want it all?</span><span class="fr" lang="fr">Tout voir&nbsp;?</span></b>
-            <span class="t-short"><span class="en">Short version, 1 min 44</span><span class="fr" lang="fr">Version courte, 1 min 44</span></span>
-            <span class="t-tour"><span class="en">Full tour, 7 min 41</span><span class="fr" lang="fr">Visite complète, 7 min 41</span></span></span>
-        </button>
       </div>
     </div>
   </div>
   <div class="wrap">
     <div class="facts">
-      <div class="fact rise" style="--c: var(--brand)">
+      <div class="fact rise">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="7" rx="1"/><path d="M5 9h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/></svg></span>
         <div><b><span class="en">250 MB on the drive</span><span class="fr" lang="fr">250 Mo sur la clé</span></b>
           <span><span class="en">The space of about 25 tracks in MP3 320. Rekordbox needs 2 GB on the computer.</span><span class="fr" lang="fr">La place d'environ 25 sons en MP3 320. Rekordbox demande 2 Go sur l'ordinateur.</span></span></div>
       </div>
-      <div class="fact rise" style="--c: var(--A)">
+      <div class="fact rise">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
         <div><b><span class="en">Your library is safe</span><span class="fr" lang="fr">Votre bibliothèque est à l'abri</span></b>
           <span><span class="en">The drive's original library is kept forever, with regular backups and one-click restore.</span><span class="fr" lang="fr">La bibliothèque d'origine de la clé est gardée pour toujours, avec sauvegardes et restauration en un clic.</span></span></div>
       </div>
-      <div class="fact rise" style="--c: var(--H)">
+      <div class="fact rise">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/></svg></span>
         <div><b><span class="en">Free, really</span><span class="fr" lang="fr">Gratuit, vraiment</span></b>
           <span><span class="en">Open source (GPL-3.0). No account, no subscription, no server, no ads.</span><span class="fr" lang="fr">Logiciel libre (GPL-3.0). Sans compte, sans abonnement, sans serveur, sans pub.</span></span></div>
@@ -288,7 +290,7 @@
     <h2><span class="en">A mini Rekordbox that fits on the drive.</span><span class="fr" lang="fr">Un mini Rekordbox qui tient sur la clé.</span></h2>
     <p class="intro"><span class="en">Three pages you will use every day, shown with the demo library (made-up artists).</span>
       <span class="fr" lang="fr">Trois pages que vous utiliserez tous les jours, avec la bibliothèque de démo (artistes inventés).</span></p>
-    <div class="tabs" role="tablist" aria-label="Screens">
+    <div class="tabs glass" role="tablist" aria-label="Screens">
       <button role="tab" id="t-home" aria-controls="p-home" aria-selected="true"><span class="en">Home</span><span class="fr" lang="fr">Accueil</span></button>
       <button role="tab" id="t-lib" aria-controls="p-lib" aria-selected="false" tabindex="-1"><span class="en">Library</span><span class="fr" lang="fr">Bibliothèque</span></button>
       <button role="tab" id="t-grid" aria-controls="p-grid" aria-selected="false" tabindex="-1"><span class="en">Grid and cues</span><span class="fr" lang="fr">Grille et cues</span></button>
@@ -375,7 +377,7 @@
   <div class="wrap">
     <p class="kicker"><span class="en">Videos</span><span class="fr" lang="fr">Vidéos</span></p>
     <h2><span class="en">See it in two minutes.</span><span class="fr" lang="fr">Le voir en deux minutes.</span></h2>
-    <div class="tabs" role="tablist" aria-label="Videos">
+    <div class="tabs glass" role="tablist" aria-label="Videos">
       <button role="tab" id="t-short" aria-controls="p-short" aria-selected="true"><span class="en">Short, 1 min 44</span><span class="fr" lang="fr">Court, 1 min 44</span></button>
       <button role="tab" id="t-tour" aria-controls="p-tour" aria-selected="false" tabindex="-1"><span class="en">Full tour, 7 min 41</span><span class="fr" lang="fr">Visite complète, 7 min 41</span></button>
     </div>
@@ -542,7 +544,7 @@
     <p class="intro"><span class="en">Free and open source. Keep a copy of your drive, then try it.</span><span class="fr" lang="fr">Libre et gratuit. Gardez une copie de votre clé, puis essayez.</span></p>
     <div class="cta">
       <a class="btn primary" id="dl-last" href="#install"><span class="en">Download DJSync</span><span class="fr" lang="fr">Télécharger DJSync</span></a>
-      <a class="btn ghost" href="guide.html"><span class="en">Read the guide</span><span class="fr" lang="fr">Lire le guide</span></a>
+      <a class="btn ghost glass" href="guide.html"><span class="en">Read the guide</span><span class="fr" lang="fr">Lire le guide</span></a>
     </div>
   </div>
 </div>
@@ -558,12 +560,13 @@
       <a href="guide.html">Guide</a>
       <a href="https://github.com/Pikkol0/djsync/releases"><span class="en">All releases</span><span class="fr" lang="fr">Toutes les versions</span></a>
       <a href="https://github.com/Pikkol0/djsync"><span class="en">Source code</span><span class="fr" lang="fr">Code source</span></a>
+      <a href="https://github.com/sponsors/Pikkol0" data-ev="sponsor" rel="noopener"><span class="en">Support the project</span><span class="fr" lang="fr">Soutenir le projet</span></a>
       <a href="https://github.com/Pikkol0/djsync/blob/main/NOTICE.md">Notice</a>
       <a href="https://github.com/Pikkol0/djsync/blob/main/LICENSE"><span class="en">License</span><span class="fr" lang="fr">Licence</span></a>
     </nav>
   </div>
 </footer>
-<div class="star-toast" id="star-toast" role="status" hidden>
+<div class="star-toast glass" id="star-toast" role="status" hidden>
   <p><span class="en"><b>Thanks for downloading DJSync!</b> If it helps you, a star on GitHub helps other DJs find it.</span>
     <span class="fr" lang="fr"><b>Merci d'avoir téléchargé DJSync&nbsp;!</b> S'il vous aide, une étoile sur GitHub aide d'autres DJ à le trouver.</span></p>
   <a class="star-btn" href="https://github.com/Pikkol0/djsync" data-ev="star-toast" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg><span class="en">Star on GitHub</span><span class="fr" lang="fr">Étoile sur GitHub</span><span class="star-n" data-stars>__STARS__</span></a>
