@@ -1131,7 +1131,8 @@ class LibraryOpsMixin:
         return self._dup_ignores
 
     def find_duplicates(self, ok: Callable[[List[List[LibraryTrack]]], None],
-                        progress: Optional[Callable[[int, int], None]] = None, full: bool = False) -> None:
+                        progress: Optional[Callable[[int, int], None]] = None, full: bool = False,
+                        err: Optional[Callable[[BaseException], None]] = None) -> None:
         """Groupes par le titre, tout de suite (1.3.0-rc.5, C63 : avant, l'empreinte audio de TOUS les sons
         était calculée avant d'afficher quoi que ce soit). Le son de chaque groupe est vérifié ensuite,
         groupe par groupe (`refine_duplicate_group`). Les sons déclarés « pas un doublon » ne sont plus
@@ -1151,7 +1152,12 @@ class LibraryOpsMixin:
                 self.dispatcher.post(progress, 0, len(tracks))
             return find_duplicate_groups(tracks, ignored=ignored)
 
-        self.dispatcher.submit(work, ok, self._on_error, pool="match")
+        def failed(exc: BaseException) -> None:
+            self._on_error(exc)
+            if err is not None:
+                err(exc)
+
+        self.dispatcher.submit(work, ok, failed, pool="match")
 
     def refine_duplicate_group(self, group: List[LibraryTrack], ok: Callable[[List[List[LibraryTrack]]], None]) -> None:
         """1.3.0 (B02) : le titre propose, le son décide, pour UN groupe : renvoie ses sous-groupes

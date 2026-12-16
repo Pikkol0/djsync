@@ -113,7 +113,7 @@ def test_c332_liquid_player_is_lower_only_there(demo_grid):  # noqa: F811
         looks.switch(demo_grid.ctrl.settings, style)
         demo_grid.restyle()
         assert pump(demo_grid, 3, lambda: theme.CURRENT_STYLE == style)
-        return demo_grid.player_bar.sizeHint().height()
+        return demo_grid.player_bar.full_height()
 
     demo_grid.ctrl.settings.save = lambda *a, **k: None
     vibe, ios = height("vibe"), height("ios")
@@ -348,3 +348,67 @@ def test_c270_support_link_in_settings_help_and_repository(quiet, monkeypatch): 
     b = next(b for b in view.findChildren(QPushButton) if b.text() == t("about.support"))
     b.click()
     assert opened == [SPONSOR_URL]
+
+
+def test_c339_page_top_has_no_band_until_the_page_scrolls(quiet):  # noqa: F811
+    """Retour de l'auteur : le bandeau du haut s'arrêtait avant le volet. Rien au repos ; puis jusqu'au bord du volet."""
+    from djsync.ui import theme
+    from djsync.ui.liquid import SIDE_INSET
+
+    quiet.resize(1280, 520)
+    _use(quiet, "ios")
+    quiet.show_view("home")
+    home = quiet.views["home"]
+    assert pump(quiet, 3, lambda: any(b.isVisible() for b in quiet._sticky.bars.values()))
+    bar = next(b for b in quiet._sticky.bars.values() if b._page is home)
+    assert bar.edge == 0
+    assert bar.x() == quiet.sidebar.width() - theme.px(SIDE_INSET)
+    sb = home.scroll.verticalScrollBar()
+    assert pump(quiet, 2, lambda: sb.maximum() > 40)
+    sb.setValue(sb.maximum())
+    assert bar.edge == 1
+    sb.setValue(0)
+    assert bar.edge == 0 and not quiet.errors
+
+
+# ------------------------------------------------------------------ C340 : trois tuiles sur une ligne, Mode live visible
+@pytest.mark.parametrize("style", ["ios", "vibe", "recoredbox", "vintage"])
+def test_c340_live_mode_in_sight_as_soon_as_the_app_opens(quiet, style):  # noqa: F811
+    _use(quiet, style)
+    quiet.show_view("home")
+    home = quiet.views["home"]
+    central = quiet.centralWidget()
+    tiles = (home.transfer_card, home.prepare_card, home.live_card)
+
+    def y(w, bottom=False):
+        return w.mapTo(central, w.rect().bottomLeft() if bottom else w.rect().topLeft()).y()
+
+    for size in ((1280, 800), (1280, 690), (860, 560), (760, 500), (1280, 800)):
+        quiet.resize(*size)
+        assert pump(quiet, 3, lambda: y(home.live_card, True) <= y(quiet.player_bar)), (style, size)
+        pump(quiet, 0.2, lambda: False)                          # rien ne revient en arrière ensuite
+        assert y(home.live_card, True) <= y(quiet.player_bar), (style, size)
+        assert len({y(t) for t in tiles}) == 1 and len({t.x() for t in tiles}) == 3, (style, size)
+        assert home.scroll.horizontalScrollBar().maximum() == 0
+    assert y(home.live_card) > y(home.cards)                     # fenêtre normale : sous les bibliothèques
+    for size in ((1280, 800), (1280, 700)):                      # tout l'Accueil sans défiler
+        quiet.resize(*size)
+        assert pump(quiet, 3, lambda: home.scroll.verticalScrollBar().maximum() == 0), (style, size)
+        assert y(home.todo_row, True) <= y(quiet.player_bar), (style, size)
+    assert not quiet.errors
+
+
+def test_c339_pages_opened_on_demand_have_the_same_background(quiet):  # noqa: F811
+    """Diagnostic, Transfert, Mode live… : ces pages gardaient l'ancien fond noir à côté du volet de verre."""
+    from djsync.ui import theme
+
+    quiet.resize(1280, 800)
+    _use(quiet, "ios")
+    for open_page in (lambda: quiet.open_diagnostic("missing"), quiet.open_transfer, quiet.open_live):
+        open_page()
+        pump(quiet, 0.5, lambda: False)
+        img = quiet.stack.grab().toImage()
+        c = img.pixelColor(img.width() // 2, 8)
+        assert c.name().upper() != theme.BG.upper() and c.blue() > c.green() + 20
+    css = theme.stylesheet()
+    assert "QTreeView::indicator" in css                         # cases des listes : même dessin que les autres cases

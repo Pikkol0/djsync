@@ -31,7 +31,7 @@ class SearchTabs(QWidget):
             b.setCheckable(True)
             b.setChecked(key == current)
             b.setProperty("kind", "tab")
-            b.setIcon(qicon(ICONS[key], 16, theme.ACCENT if key == current else theme.DIM))
+            b.setIcon(qicon(ICONS[key], 16, (theme.nav_active_icon() if theme.is_vintage() else theme.ACCENT) if key == current else theme.DIM))
             b.clicked.connect(lambda _c=False, k=key: self._go(k))
             b.setMinimumWidth(b.sizeHint().width())
             row.addWidget(b)

@@ -1,4 +1,4 @@
-"""1.4.1 (C140, D19) : entrée « Diagnostic » du volet, onglet « Un son », socle du volet (zone des entrées qui
+"""1.4.1 (C140, D19) : entrée « Diagnostic » du volet, socle du volet (zone des entrées qui
 défile, cartes en une ligne quand la hauteur manque, Aide et Réduire sur une ligne)."""
 from __future__ import annotations
 
@@ -53,15 +53,15 @@ def _crushed(win):
 
 
 # ------------------------------------------------------------------ entrée du volet
-def test_c140_diagnostic_entry_opens_one_track_and_stays_checked(demo):
-    from djsync.ui.one_track_page import OneTrackPage
+def test_c140_diagnostic_entry_opens_the_check_and_stays_checked(demo):
+    from djsync.ui.check_page import CheckPage
 
     nav = demo._nav
     keys = list(nav)
     assert keys.index("diagnostic") == keys.index("downloads") + 1          # place prévue par D10
     demo.ctrl.settings.diag_tab = "one"
     nav["diagnostic"].click()
-    assert pump(demo, 3, lambda: isinstance(demo.stack.currentWidget(), OneTrackPage))
+    assert pump(demo, 3, lambda: isinstance(demo.stack.currentWidget(), CheckPage))
     assert nav["diagnostic"].isChecked() and not nav["home"].isChecked()
     assert pump(demo, 5, lambda: demo.diag_total() is not None)             # compteurs connus à l'ouverture
     assert f"({demo.diag_total()})" in nav["diagnostic"].text()
@@ -83,7 +83,7 @@ def test_c140_shortcuts_unchanged(demo):
     # 1.4.2 (C182) : raccourcis attachés aux pages (plus à leur position) ; volet court de 6 entrées
     from djsync.ui.app import NAV, SHORTCUT_KEYS, TABS
 
-    assert [k for k, *_ in NAV] == ["home", "search", "library", "downloads", "diagnostic", "settings"]
+    assert [k for k, *_ in NAV] == ["home", "search", "library", "live", "downloads", "diagnostic", "settings"]
     assert SHORTCUT_KEYS["library"] == 3 and SHORTCUT_KEYS["diagnostic"] == 5
     assert set(SHORTCUT_KEYS) == {k for k, *_ in TABS} | {"diagnostic"}
     assert sorted(SHORTCUT_KEYS.values()) == list(range(1, 10))
@@ -98,115 +98,8 @@ def test_c140_collapsed_one_icon_no_menu(demo):
     assert b.text() == "" and b.toolTip().startswith(t("nav.diagnostic")) and b.menu() is None
     b.click()
     assert pump(demo, 3, lambda: type(demo.stack.currentWidget()).__name__ in
-                ("OneTrackPage", "MissingFilesDialog", "DuplicatesDialog", "QualityPage"))
+                ("CheckPage", "MissingFilesDialog", "DuplicatesDialog", "QualityPage"))
     demo.ctrl.settings.sidebar_compact = "auto"
-
-
-# ------------------------------------------------------------------ onglet « Un son »
-def test_c140_one_track_search_card_and_four_actions(demo):
-    from djsync.ui.diag_tabs import TABS, DiagTabs
-    from djsync.ui.one_track_page import OneTrackPage
-
-    assert TABS[0] == "one"
-    demo.open_diagnostic("one")
-    assert pump(demo, 3, lambda: isinstance(demo.stack.currentWidget(), OneTrackPage))
-    page = demo.stack.currentWidget()
-    tabs = page.findChild(DiagTabs)
-    assert tabs is not None and tabs.buttons["one"].isChecked()
-    assert pump(demo, 5, lambda: len(page.tracks) == 10)
-    page.entry.setText("daft one")
-    assert pump(demo, 2, lambda: len(page.shown) == 2)
-    page.list.setCurrentRow(0)
-    pump(demo, 0.3)
-    assert page.track is not None and page.track.artist == "Daft Punk"
-    buttons = [page.edit_btn, page.dup_btn, page.quality_btn, page.reveal_btn]
-    assert all(b.isVisibleTo(page) for b in buttons)
-    # sous les infos : le premier bouton est plus bas que la ligne « Fichier »
-    assert page.edit_btn.mapTo(page, page.edit_btn.rect().topLeft()).y() > \
-        page.file_lbl.mapTo(page, page.file_lbl.rect().topLeft()).y()
-    assert pump(demo, 3, lambda: page.pl_lbl.text() not in ("", t("one.loading_short")))
-    assert "House" in page.pl_lbl.text()
-    # pas de cartes d'outils sur la page (D19) : les onglets les remplacent ; seuls boutons : onglets, Retour, 4 actions
-    from PySide6.QtWidgets import QPushButton
-
-    others = [b for b in page.findChildren(QPushButton) if b not in buttons and b not in tabs.buttons.values()]
-    assert [b.text() for b in others] == [t("grid.back")]
-    assert not demo.errors
-
-
-def test_c140_one_track_comes_back_on_the_same_track(demo):
-    from djsync.ui.one_track_page import OneTrackPage
-
-    demo.open_diagnostic("one")
-    assert pump(demo, 3, lambda: isinstance(demo.stack.currentWidget(), OneTrackPage))
-    page = demo.stack.currentWidget()
-    assert pump(demo, 5, lambda: page.tracks)
-    page.entry.setText("umbrella")
-    assert pump(demo, 2, lambda: len(page.shown) == 1)
-    page.list.setCurrentRow(0)
-    cid = page.track.content_id
-    demo.open_diagnostic("missing", from_page=page)                         # changement d'onglet
-    assert pump(demo, 3, lambda: type(demo.stack.currentWidget()).__name__ == "MissingFilesDialog")
-    demo.open_diagnostic("one", from_page=demo.stack.currentWidget())
-    assert pump(demo, 3, lambda: isinstance(demo.stack.currentWidget(), OneTrackPage))
-    again = demo.stack.currentWidget()
-    assert pump(demo, 5, lambda: again.track is not None and again.track.content_id == cid)
-
-
-def test_c140_duplicates_action_opens_the_group_or_says_none(demo, monkeypatch):
-    from djsync.ui.one_track_page import OneTrackPage
-
-    demo.open_diagnostic("one")
-    assert pump(demo, 3, lambda: isinstance(demo.stack.currentWidget(), OneTrackPage))
-    page = demo.stack.currentWidget()
-    assert pump(demo, 5, lambda: page.tracks)
-    page.entry.setText("umbrella")
-    assert pump(demo, 2, lambda: len(page.shown) == 1)
-    page.list.setCurrentRow(0)
-    page._duplicates()
-    assert pump(demo, 5, lambda: page.note.text() == t("one.no_duplicates"))
-    page.entry.setText("one more time")
-    assert pump(demo, 2, lambda: len(page.shown) == 2)
-    page.list.setCurrentRow(0)
-    seen = []
-    import djsync.ui.duplicates_dialog as dd
-
-    monkeypatch.setattr(dd, "DuplicatesDialog", lambda *a, **k: seen.append(k.get("focus_ids")))
-    page._duplicates()
-    assert pump(demo, 5, lambda: seen)
-    assert page.track.content_id in seen[0] and len(seen[0]) == 2
-
-
-def test_c140_quality_measures_this_track_only(demo, monkeypatch):
-    from djsync.ui.one_track_page import OneTrackPage
-
-    calls = []
-    monkeypatch.setattr(demo.ctrl, "measure_quality",
-                        lambda tracks, ok, progress=None, force=False: (calls.append((tracks, force)), ok(0), True)[-1])
-    demo.open_diagnostic("one")
-    assert pump(demo, 3, lambda: isinstance(demo.stack.currentWidget(), OneTrackPage))
-    page = demo.stack.currentWidget()
-    assert pump(demo, 5, lambda: page.tracks)
-    page.list.setCurrentRow(0)
-    page._quality()
-    assert calls and len(calls[0][0]) == 1 and calls[0][1] is True
-    assert page.note.text() == t("one.quality_ok")
-
-
-def test_c140_search_helper():
-    from djsync.models import LibraryTrack
-    from djsync.ui.one_track_page import breakable, search
-
-    def tr(i, title, artist, album=None):
-        return LibraryTrack(i, title, artist, album, 180, f"/x/{i}.wav", 0, 1, None, "", False)
-
-    tracks = [tr(1, "Umbrella", "Rihanna", "Good Girl Gone Bad"), tr(2, "One More Time", "Daft Punk"),
-              tr(3, "Désaccordé", "Vald", "Agartha")]
-    assert [x.content_id for x in search(tracks, "DAFT time")] == [2]
-    assert [x.content_id for x in search(tracks, "girl")] == [1]                 # album
-    assert [x.content_id for x in search(tracks, "désaccordé")] == [3]
-    assert len(search(tracks, "")) == 3
-    assert breakable("/a/b").replace("​", "") == "/a/b"
 
 
 # ------------------------------------------------------------------ socle du volet (TAC-5)
@@ -220,7 +113,7 @@ def test_c140_sidebar_never_crushed(demo, size, zoom, compact):
         demo.restyle()
         demo.resize(*size)
         _tasks(demo, 2)
-        demo.open_diagnostic("one")
+        demo.open_diagnostic("check")
         pump(demo, 0.6)
         assert _crushed(demo) == [], (size, zoom, compact)
         if compact == "off" and zoom >= 125:

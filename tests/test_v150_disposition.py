@@ -35,19 +35,6 @@ def test_c275_home_without_action_tiles_and_diagnostic_button(demo):  # noqa: F8
     assert opened == [True]
 
 
-def test_c275_live_entry_in_search_is_highlighted_not_red(demo):  # noqa: F811
-    from djsync.i18n import t
-    from djsync.ui import theme
-
-    search = demo.views["search"]
-    btn = search.live_btn
-    assert btn.property("kind") == "live" and btn.text() == t("home.act_live")
-    sheet = demo.qapp.styleSheet()
-    rule = sheet[sheet.index('QPushButton[kind="live"]'):]
-    rule = rule[:rule.index("}")]
-    assert theme.ACCENT in rule and theme.ERR not in rule
-
-
 # ------------------------------------------------------------------ C276 : basculer en un clic
 def test_c276_switch_to_other_library_in_one_click(demo, monkeypatch):  # noqa: F811
     from djsync.i18n import t

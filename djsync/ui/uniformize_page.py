@@ -33,7 +33,7 @@ from ..i18n import plural, t
 from ..models import LibraryTrack
 from . import theme
 from .icons import qicon
-from .widgets import button, chip, hbox, label, restyle, vbox
+from .widgets import ElidedLabel, FlowLayout, button, chip, hbox, label, more_help, restyle, vbox
 
 log = logging.getLogger(__name__)
 
@@ -42,7 +42,7 @@ FIELDS = ("title", "artist", "album", "year", "genre")
 FIELD_KEYS = {"title": "track.title", "artist": "track.artist", "album": "track.album", "year": "info.year",
               "genre": "info.genre", "artwork": "info.artwork"}
 PAGE = 30                       # blocs affichés à la fois (« Afficher les suivants »)
-COVER = 56
+COVER = 72                      # 1.5.0-rc.7 (C343) : pochettes avant / après côte à côte, comparables
 ORDER = {"doubtful": 0, "rules": 1, "sure": 2}      # 1.4.5-rc.2 (C284) : douteux d'abord
 BULK = ("sure", "deezer", "all")                    # 1.4.5-rc.2 (C284) : validations en masse
 
@@ -240,6 +240,9 @@ class TrackBlock(QFrame):
         play.setToolTip(t("uni.listen"))
         play.clicked.connect(lambda: page.listen(cid))
         head.addWidget(play)
+        self.other_btn = button(t("uni.search_other"), self.open_search, kind="flat", icon="search",
+                                tooltip=t("uni.search_tip"))
+        head.addWidget(self.other_btn)
         if st in ("validated", "ignored"):
             head.addWidget(button(t("uni.reset"), lambda: page.reset(cid), kind="flat", icon="refresh"))
         else:
@@ -250,26 +253,33 @@ class TrackBlock(QFrame):
             head.addWidget(self.validate_btn)
         lay.addLayout(head)
 
+        # 1.5.0-rc.7 (C343) : les six infos modifiées, avant et après, avec le nom de chaque colonne
+        compare = hbox(spacing=theme.px(12))
         grid = QGridLayout()
         grid.setHorizontalSpacing(theme.px(8))
         grid.setVerticalSpacing(theme.px(4))
-        grid.addWidget(label(t("uni.now"), "faint"), 0, 0)
-        grid.addWidget(label(t("uni.after"), "dim"), 1, 0)
+        grid.addWidget(label(t("uni.now"), "dim"), 1, 0)
+        after_lbl = label(t("uni.after"))
+        after_lbl.setStyleSheet("font-weight: 600; background: transparent;")
+        grid.addWidget(after_lbl, 2, 0)
         self.cover_now = QLabel()
         self.cover_now.setFixedSize(theme.px(COVER), theme.px(COVER))
         self.cover_now.setAlignment(Qt.AlignCenter)
         self.cover_now.setStyleSheet(f"border: 1px solid {theme.BORDER}; border-radius: {theme.px(6)}px;")
-        grid.addWidget(self.cover_now, 0, 1)
         editable = st not in ("applied",)
         self.cover_new = CoverBox(self._cover_file, self._cover_remove, editable)
-        grid.addWidget(self.cover_new, 1, 1)
+        for box, key in ((self.cover_now, "uni.now"), (self.cover_new, "uni.after")):
+            col_box = vbox(spacing=theme.px(2))
+            col_box.addWidget(box)
+            col_box.addWidget(label(t(key), "dim"), 0, Qt.AlignHCenter)
+            col_box.addStretch(1)
+            compare.addLayout(col_box)
         stretch = {"title": 3, "artist": 3, "album": 2, "year": 0, "genre": 2}      # B19 : genre plus large
-        for col, f in enumerate(FIELDS, start=2):
-            now = label(str(self.current[f] or "—") if f != "year" else (str(self.current[f]) if self.current[f] else "—"),
-                        "faint")
-            now.setToolTip(f"{t(FIELD_KEYS[f])} : {now.text()}")
-            now.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-            grid.addWidget(now, 0, col)
+        for col, f in enumerate(FIELDS, start=1):
+            grid.addWidget(label(t(FIELD_KEYS[f]), "section"), 0, col)
+            now = ElidedLabel(str(self.current[f] or t("uni.empty_value")), "dim")
+            now.setToolTip(f"{t(FIELD_KEYS[f])} : {now.full_text}")
+            grid.addWidget(now, 1, col)
             e = QLineEdit()
             e.setPlaceholderText(t(FIELD_KEYS[f]))
             e.setToolTip(t(FIELD_KEYS[f]))
@@ -287,11 +297,13 @@ class TrackBlock(QFrame):
             e.returnPressed.connect(self.page.focus_page)
             self.edits[f] = e
             e._revert_action = revert                                         # type: ignore[attr-defined]
-            grid.addWidget(e, 1, col)
+            grid.addWidget(e, 2, col)
             grid.setColumnStretch(col, stretch[f])
-        lay.addLayout(grid)
+        compare.addLayout(grid, 1)
+        lay.addLayout(compare)
 
-        search = hbox(spacing=theme.px(6))
+        self.search_box = QWidget()                         # C343 : montré par « Chercher autrement » (ou F)
+        search = hbox(self.search_box, spacing=theme.px(6))
         self.search = QLineEdit()
         self.search.setPlaceholderText(t("uni.search_hint"))
         self.search.setToolTip(t("uni.search_tip"))
@@ -300,7 +312,8 @@ class TrackBlock(QFrame):
         search.addWidget(self.search, 1)
         search.addWidget(button(t("action.search"), lambda: page.search(cid, self.search.text()), kind="flat",
                                 icon="search"))
-        lay.addLayout(search)
+        lay.addWidget(self.search_box)
+        self.search_box.hide()
         self.cands = QWidget()
         self.cands_lay = QGridLayout(self.cands)          # B19 : cartes sur 3 colonnes, retour à la ligne
         self.cands_lay.setContentsMargins(0, 0, 0, 0)
@@ -313,6 +326,13 @@ class TrackBlock(QFrame):
         if self.prop is not None and self.prop.deezer.get("candidates") and conf != "sure":
             self.show_candidates(self.prop.deezer["candidates"])
         self.set_current(False)
+
+    def open_search(self) -> None:
+        """1.5.0-rc.7 (C343) : le champ de recherche apparaît, prêt à taper."""
+        self.search_box.show()
+        self.search.setFocus()
+        self.search.selectAll()
+        self.page._grow_holder()
 
     # ------------------------------------------------------------------ valeurs
     def _note(self) -> str:
@@ -504,7 +524,8 @@ class TrackBlock(QFrame):
 
     def set_current(self, on: bool) -> None:
         border = theme.ACCENT if on else theme.BORDER
-        self.setStyleSheet(f"#uniBlock {{ background: {theme.ELEV}; border: {2 if on else 1}px solid {border}; "
+        back = theme.glass_css()["card"] if theme.is_ios() else theme.ELEV        # C343 : en verre en Liquid
+        self.setStyleSheet(f"#uniBlock {{ background: {back}; border: {2 if on else 1}px solid {border}; "
                            f"border-radius: {theme.px(10)}px; }}")
 
     def mousePressEvent(self, e: Any) -> None:       # noqa: N802
@@ -557,12 +578,15 @@ class UniformizePage(QWidget):
         body = vbox(self, margins=theme.px(18), spacing=theme.px(8))
         from .diag_tabs import DiagTabs
 
+        back_row = hbox()                                          # C349 : même en-tête que les autres pages
+        back_row.addWidget(button(t("grid.back"), self.close, kind="flat", icon="back"))
+        back_row.addStretch(1)
+        body.addLayout(back_row)
         body.addWidget(DiagTabs(self, controller, "uniformize"))   # 1.3.1 (C41) : onglet du Diagnostic
         head = hbox()
-        head.addWidget(button(t("grid.back"), self.close, kind="flat", icon="back"))
-        titles = vbox(spacing=0)
-        self.title_lbl = label(t("uni.title", scope=scope) if not choose else t("uni.title_choose"), "title")
-        titles.addWidget(self.title_lbl)
+        self.title_lbl = label(t("uni.title_choose"), "title")         # C343 : la portée est écrite juste dessous
+        head.addWidget(self.title_lbl)
+        head.addStretch(1)
         info_row = hbox(spacing=theme.px(8))
         self.scan_bar = QProgressBar()                     # B18 : avancement à gauche, à place fixe
         self.scan_bar.setTextVisible(False)
@@ -572,9 +596,8 @@ class UniformizePage(QWidget):
         self.info = label("", "dim")
         info_row.addWidget(self.info)
         info_row.addStretch(1)
-        titles.addLayout(info_row)
-        head.addLayout(titles, 1)
-        head.addWidget(label(t("uni.show"), "dim"))
+        self.filter_lbl = label(t("uni.show"), "dim")
+        head.addWidget(self.filter_lbl)
         self._filters = {"todo": t("uni.f_todo"), "validated": t("uni.f_validated"), "ignored": t("uni.f_ignored"),
                          "done": t("uni.f_done"), "all": t("uni.f_all")}
         from .widgets import ShrinkCombo
@@ -590,24 +613,26 @@ class UniformizePage(QWidget):
         self.save_btn = button("", self._save, kind="primary", icon="check")
         head.addWidget(self.save_btn)
         body.addLayout(head)
+        body.addLayout(info_row)
         # 1.4.5-rc.2 (C284) : valider en masse (confirmation, Ctrl+Z annule le lot)
-        bulk = hbox(spacing=theme.px(6))
-        bulk.addWidget(label(t("uni.bulk"), "dim"))
+        self.tools_box = QWidget()                        # C343 : légende et validation en masse, avec des propositions
+        self.tools_box.setProperty("role", "row")
+        bulk = FlowLayout(self.tools_box, spacing=theme.px(6))
+        bulk.addWidget(_legend())                                           # 1.4.5 (C253)
         self.bulk_btns: Dict[str, QPushButton] = {}
         for key in BULK:
             b = button("", lambda k=key: self.ask_bulk(k), kind="flat", icon="check",
                        tooltip=t(f"uni.bulk_{key}_tip"))
             self.bulk_btns[key] = b
             bulk.addWidget(b)
-        bulk.addStretch(1)
-        body.addLayout(bulk)
         # 1.4.2 (C198) : portée choisie dans l'onglet (plus de fenêtre avant l'ouverture)
         self.scope_bar = ScopeBar(self, controller, self._scope_chosen)
         body.addWidget(self.scope_bar)
         self.scope_bar.setVisible(choose)
         self._choosing = choose
-        body.addWidget(label(t("uni.intro2"), "faint", wrap=True))
-        body.addWidget(_legend())                                           # 1.4.5 (C253)
+        self.help_more = more_help(t("uni.short"), t("uni.intro2"))
+        body.insertWidget(body.indexOf(self.scope_bar), self.help_more)
+        body.addWidget(self.tools_box)
 
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
@@ -635,7 +660,6 @@ class UniformizePage(QWidget):
         self._scan_gen += 1                             # analyses de l'ancienne portée : ignorées
         self._choosing = False
         self.scope = scope
-        self.title_lbl.setText(t("uni.title", scope=scope))
         self.tracks = {x.content_id: x for x in tracks}
         self.order = [x.content_id for x in tracks]
         self.props, self.details = {}, {}
@@ -733,14 +757,23 @@ class UniformizePage(QWidget):
             self.scan_bar.setVisible(scanning)
             self.scan_bar.setRange(0, max(1, self._to_scan))
             self.scan_bar.setValue(self._scanned)
+        if self.scope and not self.scope_bar.isVisibleTo(self):
+            parts.insert(0, self.scope)                   # ouvert depuis un menu : sur quoi on travaille
         self.info.setText("  ·  ".join(parts))
         n = counts["validated"]
         self.save_btn.setText(t("uni.save_n", n=n))
         self.save_btn.setEnabled(n > 0)
+        seen = 0
         for key, b in getattr(self, "bulk_btns", {}).items():
             k = len(self.bulk_targets(key))
             b.setText(t(f"uni.bulk_{key}", n=k))
             b.setEnabled(k > 0)
+            b.setVisible(k > seen)                        # 1.5.0-rc.7 (C343) : seulement s'il apporte des sons en plus
+            seen = max(seen, k)
+        # rien à filtrer, à chercher ni à enregistrer tant que la portée n'est pas choisie
+        ready = not getattr(self, "_choosing", False)
+        for w in (self.info, self.tools_box, self.filter, self.filter_lbl, self.research_btn, self.save_btn):
+            w.setVisible(ready)
 
     # ------------------------------------------------------------------ 1.4.5-rc.2 (C284) : en masse
     def bulk_targets(self, kind: str) -> List[int]:
@@ -1003,8 +1036,7 @@ class UniformizePage(QWidget):
                 self.ignore(cid)
                 return
             if key == Qt.Key_F:
-                self.blocks[cid].search.setFocus()
-                self.blocks[cid].search.selectAll()
+                self.blocks[cid].open_search()
                 return
             if key == Qt.Key_Space:
                 self.listen(cid)

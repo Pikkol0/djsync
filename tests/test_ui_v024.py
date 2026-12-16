@@ -169,7 +169,7 @@ def test_player_buttons_grid_editor_page_and_reveal(demo_grid):
     assert ed.close() is False                              # 1.3.0 : modifié -> on demande d'abord
     from djsync.ui.dialogs import ConfirmDialog
 
-    app.findChildren(ConfirmDialog)[-1]._ok()               # « Quitter sans enregistrer » : onglet d'avant
+    app.findChildren(ConfirmDialog)[-1]._other()               # « Quitter sans enregistrer » : onglet d'avant
     assert app.grid_editor is None and app.current == "search"
     app.ctrl.player.stop()
 

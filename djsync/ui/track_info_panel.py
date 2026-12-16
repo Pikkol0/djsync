@@ -335,7 +335,7 @@ class TrackInfoPanel(QFrame):
         return isValid(self)
 
     def _clear(self) -> None:
-        from .one_track_page import _drop_layout
+        from .widgets import drop_layout as _drop_layout
 
         _drop_layout(self.card_lay)
         self.fields = {}
@@ -480,7 +480,7 @@ class TrackInfoPanel(QFrame):
             real.setStyleSheet(f"color: {ex['real__color']};")
         if ex.get("real__tip"):
             real.setToolTip(ex["real__tip"])
-        from .one_track_page import breakable
+        from .widgets import breakable
 
         path_box = QWidget()
         pb = vbox(path_box, spacing=theme.px(2))

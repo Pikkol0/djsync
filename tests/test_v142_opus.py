@@ -197,7 +197,8 @@ def test_a2_17_home_title_and_unknown_quality(demo):  # noqa: F811
     home = demo.views["home"]
     demo.ctrl.diag_counts.pop("quality", None)
     home._todo_refresh()
-    assert t("home.todo_unknown") in home.todo["quality"].text()
+    assert home.todo["quality"].text() == t("diagtab.quality")               # rc.7 (C341) : le nom seul
+    assert home.todo["quality"].toolTip() == t("home.todo_unknown_tip")
     assert t("home.title") == "Home"
 
 

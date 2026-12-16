@@ -59,6 +59,7 @@ def apply_window_chrome(window: Any, style: str, dark: bool) -> bool:
 DWMWA_SYSTEMBACKDROP_TRANSIENT = 3          # Acrylic (fenêtres passagères : menus, bulles)
 DWMWCP_ROUNDSMALL = 3
 BLUR_STEP = 6                               # réduction avant agrandissement lissé (≈ flou gaussien)
+CLEAR_STEP = 1                              # 1.5.0-rc.7 (C339) : flou très léger, comme le verre « clair » d'iOS
 REFRESH_MS = 120                            # copie floutée du contenu de dessous, ≈ 8 fois par seconde
 
 
@@ -98,6 +99,7 @@ class _Shared:
         self.source = source
         self.frames: "weakref.WeakSet[Any]" = weakref.WeakSet()
         self.pixmap: Any = None
+        self._soft: Any = None
         self.dirty = True
         self.stale = True                     # page ou taille changée : à refaire même en mode léger
         self.rendering = False
@@ -128,6 +130,15 @@ class _Shared:
                     sb.valueChanged.connect(lambda *_a: self.mark())
         except RuntimeError:
             pass
+
+    def soft(self) -> Any:
+        """1.5.0-rc.7 (C339) : la même image, bien plus floue (haut de page : texte par-dessus du texte)."""
+        pm = self.pixmap
+        if pm is None:
+            return None
+        if self._soft is None or self._soft[0] != pm.cacheKey():
+            self._soft = (pm.cacheKey(), blurred(pm, 5))
+        return self._soft[1]
 
     def mark(self) -> None:
         if not self.rendering:
@@ -168,7 +179,7 @@ class _Shared:
             finally:
                 self.rendering = False
                 p.end()
-            self.pixmap = blurred(pm, max(2, int(BLUR_STEP * BACKDROP_SCALE)))
+            self.pixmap = blurred(pm, CLEAR_STEP)                 # 1.5.0-rc.7 (C339) : on devine ce qu'il y a dessous
             self.dirty = self.stale = False
             self.renders += 1
             for f in frames:
@@ -252,12 +263,15 @@ def _make_glass_frame() -> Any:
             self.tint_bottom = QColor(36, 36, 38, 175)
             self.rim = QColor(255, 255, 255, 60)
             self.lens = 0                          # 1.5.0-rc.7 (C339) : largeur du bord déformé (0 : sans)
+            self.edge = 1.0                        # haut de page : 0 sans défilement, 1 dès qu'un contenu passe dessous
             self._comp: Any = None
             self._comp_key: Any = None
 
         @property
         def _backdrop(self) -> Any:
-            return self.shared.pixmap if self.shared is not None else None
+            if self.shared is None:
+                return None
+            return self.shared.soft() if getattr(self, "hairline", False) else self.shared.pixmap
 
         def set_source(self, source: Optional[QWidget], radius: int = 0) -> None:
             self.source, self.radius = source, radius
@@ -296,10 +310,10 @@ def _make_glass_frame() -> Any:
             q = QPainter(out)
             q.setRenderHint(QPainter.Antialiasing)
             q.setRenderHint(QPainter.SmoothPixmapTransform)
-            steps = 8
+            steps = 12
             for i in range(steps):
                 f = (1 - i / (steps - 1)) ** 2
-                d, pull = self.lens * i / steps, min(self.lens * 1.4, h * 0.36) * f
+                d, pull = self.lens * i / steps, min(self.lens * 2.2, h * 0.42) * f
                 clip = QPainterPath()
                 clip.addRoundedRect(QRectF(d, d, w - 2 * d, h - 2 * d), max(1, self.radius - d), max(1, self.radius - d))
                 q.setClipPath(clip)
@@ -313,7 +327,10 @@ def _make_glass_frame() -> Any:
             if self.source is None:
                 super().paintEvent(e)
                 return
+            if self.edge <= 0:                     # 1.5.0-rc.7 (C339) : page en haut : pas de bandeau du tout
+                return
             p = QPainter(self)
+            p.setOpacity(min(1.0, self.edge))
             p.setRenderHint(QPainter.Antialiasing)
             r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
             path = QPainterPath()
@@ -395,7 +412,7 @@ def popup_backdrop_image(popup: Any) -> Any:
     p = QPainter(out)
     p.drawPixmap(seen.topLeft() - box.topLeft(), win.grab(seen))
     p.end()
-    return blurred(out, 5)
+    return blurred(out, 2)
 
 
 def _POPUP_FLAG() -> Any:

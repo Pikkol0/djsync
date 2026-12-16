@@ -200,7 +200,8 @@ def test_c316_appearance_section_and_accessibility(quiet):  # noqa: F811
     quiet.show_view("settings")
     view = quiet.views["settings"]
     assert [b.objectName() for b in view.section_cards("appearance")] == ["card_colors"]
-    assert [b.objectName() for b in view.section_cards("accessibility")] == ["card_size", "card_help", "card_motion"]
+    assert [b.objectName() for b in view.section_cards("general")][:4] == [
+        "card_interface", "card_size", "card_help", "card_motion"]                    # rc.7 (C348)
     assert isinstance(view.style_grid, StyleGrid) and tuple(view.style_tiles) == STYLES
     assert view.style_grid.cols == 4                                # rc.6 (C329) : 4 petites miniatures en ligne
     view.show_section("appearance")
@@ -208,7 +209,7 @@ def test_c316_appearance_section_and_accessibility(quiet):  # noqa: F811
     sizes = {(t.width(), t.height()) for t in view.style_tiles.values()}
     assert len(sizes) == 1                                                             # même taille
     assert view.section_of(view.brightness_menu) == "appearance"
-    assert view.section_of(view.motion_menu) == "accessibility"
+    assert view.section_of(view.motion_menu) == "general"
 
 
 def test_c323_rows_segments_and_switches(quiet):  # noqa: F811

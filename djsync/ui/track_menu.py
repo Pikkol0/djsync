@@ -48,13 +48,6 @@ def edit_metadata(host: Any, ctrl: Any, track: Any) -> None:
     TrackInfoDialog(host, ctrl, track)
 
 
-def open_track_diagnostic(host: Any, track: Any) -> None:
-    """« Diagnostic de ce son » : onglet « Un son » du Diagnostic, ce son déjà choisi."""
-    win = host.window()
-    if hasattr(win, "open_track_diagnostic"):
-        win.open_track_diagnostic(track.content_id)
-
-
 def open_quality(host: Any, tracks: Sequence[Any]) -> None:
     win = host.window()
     if hasattr(win, "open_quality"):
@@ -115,8 +108,6 @@ def track_entries(host: Any, ctrl: Any, tracks: Sequence[Any], where: str = "",
     n = len(tracks)
     entries: List[Any] = []
     if one is not None:
-        if where != "diagnostic_one":
-            entries.append((t("menu.track_diagnostic"), lambda: open_track_diagnostic(host, one), "diagnostic"))
         if one.is_analysed:
             entries.append((t("lib.edit_grid"), lambda: open_grid(ctrl, one), "grid"))
         if info is not None:                                                    # 1.4.4 (C138)

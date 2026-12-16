@@ -18,15 +18,15 @@ import logging
 
 from typing import Any, Dict, List, Optional, Sequence
 
-from PySide6.QtWidgets import QCheckBox, QComboBox, QSpinBox
+from PySide6.QtWidgets import QCheckBox, QComboBox, QSpinBox, QWidget
 
 from ..i18n import plural, t
 from . import theme
-from .diag_tabs import add_tabs
+from .diag_tabs import add_tabs, show_idle
 from .dialogs import BaseDialog, ConfirmDialog
 from .views.cue_column import cue_column, cue_values
 from .views.cue_column import fill as cue_column_fill
-from .widgets import Column, Row, TrackTable, button, hbox, label, line_edit
+from .widgets import Column, Row, TrackTable, button, hbox, label, line_edit, more_help
 
 log = logging.getLogger(__name__)
 
@@ -57,7 +57,7 @@ class QualityPage(BaseDialog):
         add_tabs(self, controller, "quality")
 
         head = hbox()
-        head.addWidget(label(t("quality.page_title"), "h2"))
+        head.addWidget(label(t("quality.page_title"), "title"))
         self.scope = QComboBox()
         self._fill_scopes()
         self.scope.currentIndexChanged.connect(lambda _i: self.analyse_now())     # 1.4.2 (B103)
@@ -72,7 +72,9 @@ class QualityPage(BaseDialog):
         head.addWidget(self.recompute_btn)
         self.body.addLayout(head)
 
-        filters = hbox()
+        self.filters_box = QWidget()                    # 1.5.0-rc.7 (B158) : cachés tant que rien n'est vérifié
+        self.filters_box.setProperty("role", "row")
+        filters = hbox(self.filters_box)
         self.f_under = QCheckBox(t("quality.filter_under"))
         self.f_under.setChecked(True)
         self.f_kbps = QSpinBox()
@@ -90,8 +92,9 @@ class QualityPage(BaseDialog):
             box.toggled.connect(lambda _on: self._fill())
         self.f_kbps.valueChanged.connect(self._kbps_changed)
         filters.addStretch(1)
-        self.body.addLayout(filters)
-        self.body.addWidget(label(t("quality.intro"), "faint", wrap=True))
+        self.body.addWidget(self.filters_box)
+        self.help_more = more_help(t("quality.short"), t("quality.intro"))          # C343 : une phrase, le reste à la demande
+        self.body.addWidget(self.help_more)
 
         cols = [Column("title", t("track.title"), 240, stretch=True, min_width=140),
                 Column("artist", t("track.artist"), 150, priority=2),
@@ -117,7 +120,9 @@ class QualityPage(BaseDialog):
         self.table.menu_builder = self._menu
         self.body.addWidget(self.table, 1)
 
-        bar = hbox()
+        self.bar_box = QWidget()
+        self.bar_box.setProperty("role", "row")
+        bar = hbox(self.bar_box)
         self.search_btn = button(t("quality.search_one"), self._search_selected, icon="search")
         bar.addWidget(self.search_btn)
         self.search_all_btn = button("", self._search_all, kind="flat", icon="search")
@@ -130,7 +135,7 @@ class QualityPage(BaseDialog):
         bar.addWidget(self.sure_btn)
         self.apply_btn = button(t("improve.apply"), self._apply_selected, kind="primary", icon="download")
         bar.addWidget(self.apply_btn)
-        self.body.addLayout(bar)
+        self.body.addWidget(self.bar_box)
         controller.on("quality_changed", self._quality_changed)
         controller.on("library", self._playlists_changed)
         if not getattr(controller, "playlists", None) and hasattr(controller, "fetch_playlists"):
@@ -149,24 +154,17 @@ class QualityPage(BaseDialog):
 
         self._is_idle = True
         self.count.setText("")
-        self.table.hide()
-        old = getattr(self, "_idle_box", None)                 # 1.4.2 (B108) : panneau refait (autre bibliothèque)
-        if old is not None:
-            old.hide()
-            old.deleteLater()
-        self._idle_box = idle_panel(self, self.ctrl, "quality", self.analyse_now)
-        self.body.insertWidget(self.body.indexOf(self.table), self._idle_box, 1)
+        show_idle(self, idle_panel(self, self.ctrl, "quality", self.analyse_now), self._tools())
+
+    def _tools(self) -> List[QWidget]:
+        """1.5.0-rc.7 (B158) : rien à filtrer ni à remplacer avant la vérification : ni filtres, ni boutons."""
+        return [self.table, self.filters_box, self.bar_box, self.help_more, self.measure_btn, self.recompute_btn]
 
     def analyse_now(self) -> None:
         """1.4.2 (B103) : « Analyser maintenant » (ou ouverture avec le réglage coché, ou une sélection)."""
         self._is_idle = False
         self.ctrl.diag_mark_run("quality")
-        box = getattr(self, "_idle_box", None)
-        if box is not None:
-            self._idle_box = None
-            box.hide()
-            box.deleteLater()
-        self.table.show()
+        show_idle(self, None, self._tools())
         self._scan()
 
     # ------------------------------------------------------------------ portée
@@ -289,7 +287,9 @@ class QualityPage(BaseDialog):
         rows = self._filtered()
         self.shown = {str(w.track.content_id): w for w in rows}
         self.table.set_rows([self._row(w) for w in rows], keep_selection=True)
-        problems = sum(1 for w in self.rows.values() if w.flags(int(self.f_kbps.value())))
+        ignored = set(self.ctrl.settings.diag_ignored)
+        problems = sum(1 for w in self.rows.values()
+                       if w.flags(int(self.f_kbps.value())) and ignore_key(w.track) not in ignored)
         self.ctrl.set_diag_count("quality", problems)
         missing = [r for r in self.table.all_rows()
                    if r.data is not None and r.data.track.content_id not in self._cue_marks]

@@ -655,10 +655,11 @@ class ColumnsBox(QWidget):
     """1.4.2 (A2-17) : rangée de tuiles de même largeur qui passe sur 2 colonnes (puis 1) quand la largeur
     manque, au lieu de couper les textes ou de déborder (Accueil à 860 × 560)."""
 
-    def __init__(self, parent: Any = None, spacing: int = 8) -> None:
+    def __init__(self, parent: Any = None, spacing: int = 8, one_row: bool = False) -> None:
         super().__init__(parent)
         from PySide6.QtWidgets import QGridLayout
 
+        self.one_row = one_row                     # 1.5.0-rc.7 (C340) : toujours sur une ligne (les tuiles s'adaptent)
         self._items: list = []
         self._cols = 0
         self.grid = QGridLayout(self)
@@ -680,7 +681,7 @@ class ColumnsBox(QWidget):
     def _arrange(self, width: int) -> None:
         n = len(self._items) or 1
         cols = n
-        while cols > 1 and self._need(cols) > width:
+        while cols > 1 and not self.one_row and self._need(cols) > width:
             cols = max(1, cols // 2) if cols > 2 else 1
         if cols == self._cols:
             return
@@ -695,6 +696,8 @@ class ColumnsBox(QWidget):
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
         widest = max((w.minimumSizeHint().width() for w in self._items), default=0)
+        if self.one_row and self._items:
+            widest = widest * len(self._items) + self.grid.spacing() * (len(self._items) - 1)
         return QSize(widest, super().minimumSizeHint().height())
 
     def resizeEvent(self, e: Any) -> None:  # noqa: N802
@@ -1101,3 +1104,43 @@ def set_tooltips_enabled(on: bool) -> None:
 
 def tooltips_enabled() -> bool:
     return _TIP_FILTER is None or _TIP_FILTER.enabled
+
+
+def breakable(path: str) -> str:
+    """Chemin qui peut passer à la ligne après chaque « / » ou « \\ » (espace de largeur nulle)."""
+    return path.replace("/", "/\u200b").replace("\\", "\\\u200b")
+
+
+def drop_layout(lay: Any) -> None:
+    """Vide un bloc (et ses sous-blocs) ; rien ne reste affiché en attendant `deleteLater`."""
+    while lay.count():
+        item = lay.takeAt(0)
+        w = item.widget()
+        if w is not None:
+            w.hide()
+            w.deleteLater()
+        elif item.layout() is not None:
+            drop_layout(item.layout())
+
+
+def more_help(short: str, full: str) -> QWidget:
+    """1.5.0-rc.7 (C343) : une phrase, puis « En savoir plus » qui déplie l'explication complète."""
+    from ..i18n import t
+
+    box = QWidget()
+    box.setProperty("role", "row")
+    col = vbox(box, spacing=theme.px(4))
+    row = hbox(spacing=theme.px(4))
+    first = label(short, "dim")
+    row.addWidget(first)
+    more = button(t("help.more"), None, kind="flat", icon="help")
+    more.setCheckable(True)
+    row.addWidget(more)
+    row.addStretch(1)
+    col.addLayout(row)
+    text = label(full, "dim", wrap=True)
+    text.hide()
+    col.addWidget(text)
+    more.toggled.connect(text.setVisible)
+    box.more_btn, box.full_lbl = more, text  # type: ignore[attr-defined]
+    return box

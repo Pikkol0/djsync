@@ -6,6 +6,7 @@ import threading
 
 import pytest
 
+from djsync.i18n import t
 from djsync.ui import tasks as T
 
 
@@ -179,7 +180,7 @@ def test_c145_one_card_per_task_with_0_1_and_4_tasks(demo):  # noqa: F811
     others = [reg.start(k, "task.uniformize", total=10, can_stop=True, stop=lambda: None) for k in ("u1", "u2", "u3")]
     pump(demo, 0.2)
     assert all(strip.cards[x.key].isVisible() is not None for x in others) and len(reg.tasks()) == 4
-    assert all(strip.cards[k].title.text() == "UNIFORMISE" for k in ("u1", "u2", "u3"))   # une carte chacune
+    assert all(strip.cards[k].title.text() == t("task.uniformize").upper() for k in ("u1", "u2", "u3"))   # une carte chacune
     assert card.title.text() == "DUPLICATES"
     assert strip._scrolling and strip.area.isVisible()               # au-delà de 3 cartes : défilement
     assert strip.area.height() < strip.inner.sizeHint().height()

@@ -64,11 +64,11 @@ une clé vierge qu'elle prépare elle-même, et sur la collection Rekordbox de l
 **Garder une bibliothèque propre**
 - **Diagnostic** : doublons (comparés à l'écoute, cues reportés sur la version gardée), fichiers introuvables,
   vraie qualité de chaque fichier avec une meilleure version à télécharger.
-- **Uniformiser** les infos (titre, artistes, album, année, genre, pochette) avec des propositions de Deezer puis
+- **Corriger les infos** (titre, artistes, album, année, genre, pochette) avec des propositions de Deezer puis
   de YouTube Music, chaque valeur colorée selon sa fiabilité ; les sûrs (ou tout) validés en un clic.
 
 **Avant et pendant le set**
-- **« Prêt pour le set ? »** : la clé vérifiée en quelques secondes pour les platines du lieu, un bouton sur
+- **« Contrôler la clé »** : la clé vérifiée en quelques secondes pour les platines du lieu, un bouton sur
   chaque problème. **Éjecter** la clé proprement depuis DJSync.
 - **Mode live** : un son demandé pendant un set prêt dans Rekordbox ouvert en moins d'une minute (par sa
   bibliothèque *rekordbox xml*), rangé dans la bibliothèque de l'ordinateur après le set.
@@ -127,7 +127,7 @@ D'une clé vide aux platines, en six étapes.
 2. **Chercher et télécharger** — Tapez un titre ou un artiste dans Rechercher (ou collez un lien YouTube, SoundCloud ou Spotify sur l'Accueil), écoutez, puis bouton Télécharger en bout de ligne et choix des playlists.
 3. **Analyser** — Les sons téléchargés sont analysés en arrière-plan : BPM, grille, tonalité et formes d'onde, comme Rekordbox. Bibliothèque ▸ Non analysés liste ce qui reste.
 4. **Poser ses cues** — Bibliothèque ▸ bouton Grille et cues d'un son : hot cues A à H, boucles et mémoires, grille à ajuster. Rien n'est écrit avant Enregistrer. Pour toute une playlist, « Préparer les nouveaux sons » (Accueil) passe d'un son au suivant avec Entrée.
-5. **Vérifier** — L'Accueil dit si la clé est à jour pour les anciennes platines (export.pdb). Le *Diagnostic* (volet de gauche) trouve les doublons et les fichiers introuvables (« Analyser maintenant » : rien n'est calculé à l'ouverture, les derniers chiffres et leur date sont affichés), et son onglet *Qualité* mesure chaque son et lui cherche une meilleure version (une seule confirmation pour tous les remplacements sûrs) ; son onglet *Un son* retrouve un son et fait tout dessus (infos, doublons, qualité, fichier).
+5. **Vérifier** — L'Accueil dit si la clé est à jour pour les anciennes platines (export.pdb). Le *Diagnostic* (volet de gauche) trouve les doublons et les fichiers introuvables (« Vérifier maintenant » : rien n'est calculé à l'ouverture, les derniers chiffres et leur date sont affichés), et son onglet *Qualité* mesure chaque son et lui cherche une meilleure version (une seule confirmation pour tous les remplacements sûrs) ; son onglet *Un son* retrouve un son et fait tout dessus (infos, doublons, qualité, fichier).
 6. **Éjecter** — Appuyez toujours sur Éjecter dans DJSync avant de retirer la clé : tout est écrit et vérifié. Ensuite, branchez-la sur les platines.
 
 ## Raccourcis
@@ -135,7 +135,7 @@ D'une clé vide aux platines, en six étapes.
 | Raccourci | Action |
 |---|---|
 | `Ctrl+K` | Chercher un son ou coller un lien, depuis n'importe où |
-| `Ctrl+1` … `Ctrl+9` | Accueil, Rechercher, Bibliothèque, Téléchargements, Diagnostic, Paramètres, Haute qualité, Lien ou playlist, Retours |
+| `Ctrl+1` … `Ctrl+9` | Accueil, Rechercher, Bibliothèque, Téléchargements, Diagnostic, Paramètres, Haute qualité, Lien ou playlist, Signaler / proposer |
 | `Ctrl+F` | Champ de recherche / filtre de la page |
 | `Espace` | Lecture / pause (touches multimédia aussi) |
 | `Ctrl+→` / `Ctrl+←` | Son suivant / précédent |
@@ -150,11 +150,11 @@ Pas de compte, pas de serveur, rien n'est envoyé sur votre musique. **Signal d'
 fois par jour, DJSync télécharge un tout petit fichier joint à sa release GitHub, et GitHub compte les
 téléchargements. Le nom du fichier dit seulement le système, si c'est la première fois et si la dernière session
 s'est fermée normalement : aucun identifiant, rien de votre bibliothèque. Les compteurs des fonctions utilisées
-restent sur votre ordinateur et ne sont joints qu'à « Envoyer mes logs » (*Retours*).
+restent sur votre ordinateur et ne sont joints qu'à « Envoyer mes logs » (*Signaler / proposer*).
 
 ## Retours et tests
 
-Dans l'application, *Retours* envoie un signalement (avec le journal si vous voulez) ou un simple message. Idées :
+Dans l'application, *Signaler / proposer* envoie un signalement (avec le journal si vous voulez) ou un simple message. Idées :
 proposez et votez dans les [Discussions GitHub](https://github.com/Pikkol0/djsync/discussions). Testeurs
 recherchés, surtout **avec de vraies platines** (CDJ / XDJ) : **[guide du testeur](docs/TESTING.fr.md)**.
 

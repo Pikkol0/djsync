@@ -14,10 +14,12 @@ def table(qapp_offscreen=None):
     from djsync.ui.table import Column, Row, TrackTable
 
     app = QApplication.instance() or QApplication([])
+    theme.use("vibe")                                # style et feuille connus, quel que soit le test d'avant
+    app.setStyleSheet("")
     tbl = TrackTable(None, [Column("q", "Q", 220), Column("t", "T", 160)])
     rows = [Row("a", {"q": "FLAC 16/44", "q__color": theme.GOLD, "t": "x"}),
             Row("b", {"q": "MP3 320", "q__color": theme.SILVER, "t": "y"}),
-            Row("c", {"q": "≈ 192 kbps", "q__color": theme.LEVELS["fair"], "t": "z"}),
+            Row("c", {"q": "192 kbps", "q__color": theme.LEVELS["fair"], "t": "z"}),
             Row("d", {"q": "neutre", "t": "w"})]
     tbl.set_rows(rows)
     tbl.setStyleSheet("QTableView { background: #111111; alternate-background-color: #111111; }")

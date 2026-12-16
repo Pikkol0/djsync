@@ -136,7 +136,7 @@ def test_home_offers_to_update_a_stale_export_pdb(tmp_path, monkeypatch):
                                         pdb_state="stale", pdb_problem="1 playlist(s) missing"))
         buttons = [b for b in stale.findChildren(QPushButton) if b.text() == t("home.pdb_update")]
         assert len(buttons) == 1
-        assert any("1 playlist(s) missing" in l.text() for l in stale.findChildren(QLabel))
+        assert any("1 playlist missing" in l.text() for l in stale.findChildren(QLabel))
         buttons[0].click()
         pump(app, 0.1)
         assert len(calls) == 1 and buttons[0].text() == t("home.pdb_updating") and not buttons[0].isEnabled()

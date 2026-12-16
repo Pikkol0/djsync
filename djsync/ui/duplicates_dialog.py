@@ -132,7 +132,7 @@ class DuplicatesDialog(BaseDialog):
         add_tabs(self, controller, "dup")                      # 1.3.1 (C41) : onglet « Doublons »
 
         head = hbox()
-        head.addWidget(label(t("dup.title"), "h2"))
+        head.addWidget(label(t("dup.title"), "title"))
         head.addStretch(1)
         self.count = label(t("dup.searching"), "dim")
         self.count.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
@@ -205,7 +205,7 @@ class DuplicatesDialog(BaseDialog):
         bar.add_right(self.later_btn)
         bar.add_right(self.skip_btn)
         bar.add_right(self.apply_btn)
-        bar.add_right(button(t("action.close"), self.close))
+        self.actions_bar = bar
         self.body.addWidget(bar)
         self._refresh_actions()
         self.show_dialog()
@@ -220,22 +220,25 @@ class DuplicatesDialog(BaseDialog):
             self._idle()
 
     def _idle(self) -> None:
-        from .diag_tabs import idle_panel
+        from .diag_tabs import idle_panel, show_idle
 
         self.count.setText("")
         self.bar.hide()
         self.ignored_btn.setText(t("dup.ignored_btn", n=len(self.ctrl.duplicate_ignores.entries)))
         self._clear_detail()
-        self.list.hide()
-        self.detail_lay.addWidget(idle_panel(self, self.ctrl, "dup", self.analyse_now))
-        self.detail_lay.addStretch(1)
+        show_idle(self, idle_panel(self, self.ctrl, "dup", self.analyse_now), self._idle_tools())
         for b in (self.later_btn, self.skip_btn, self.apply_btn):
             b.setEnabled(False)
 
+    def _idle_tools(self) -> List[Any]:
+        return [self.list, self.detail_scroll, self.actions_bar, self.auto_box]
+
     def analyse_now(self) -> None:
         """1.4.2 (B103) : « Analyser maintenant » (ou ouverture avec le réglage coché, ou détection complète)."""
+        from .diag_tabs import show_idle
+
         self.ctrl.diag_mark_run("dup")
-        self.list.show()
+        show_idle(self, None, self._idle_tools())
         self.bar.setRange(0, 0)
         self.bar.show()
         self.count.setText(t("dup.searching"))
