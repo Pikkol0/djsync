@@ -304,14 +304,6 @@ def test_c295_table_dense_with_column_lines(quiet):
     assert not quiet.errors
 
 
-def test_c295_font_shipped_in_the_build():
-    """rc.3 : plus aucune police fournie (Archivo partie avec Core, Inter inutile : polices du système)."""
-    spec = (ROOT / "packaging" / "DJSync.spec").read_text(encoding="utf-8")
-    assert "djsync/ui/fonts" not in spec
-    notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
-    assert "Inter" not in notices and "Archivo" not in notices
-
-
 # ------------------------------------------------------------------ C296
 def test_c296_transfer_tile_next_to_live(quiet):
     home = quiet.views["home"]

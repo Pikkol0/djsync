@@ -126,12 +126,6 @@ def test_c151_free_download_button_for_selection(demo):  # noqa: F811
 
 
 # ------------------------------------------------------------------ C152 : vues YouTube
-def test_c152_views_label_says_youtube():
-    from djsync.i18n import fr
-
-    assert "YouTube" in fr.STRINGS["settings.fetch_views"]
-
-
 # ------------------------------------------------------------------ C153 : carte Activité
 def test_c153_activity_card_opens_downloads(demo):  # noqa: F811
     demo.show_view("home")

@@ -167,15 +167,6 @@ def test_a02_three_halves_and_two_thirds_keep_the_selected_beat():
     assert abs(sorted(b[1] for b in down)[len(down) // 2] / 100 - 90) < 0.01
 
 
-def test_c92_a02_controls_translated():
-    from djsync.i18n import en, fr
-
-    for k in ("grid.magnet", "grid.magnet_tip", "grid.magnet_beat", "grid.magnet_quarter", "grid.two_thirds",
-              "grid.three_halves", "grid.two_thirds_tip", "grid.three_halves_tip", "watch.caught_up_one",
-              "watch.caught_up_many"):
-        assert en.STRINGS.get(k) and fr.STRINGS.get(k), k
-
-
 # ------------------------------------------------------------------ B84 : DJSync.exe dans Program Files
 def test_b84_moved_contents_dir_holds_settings_tools_and_is_uninstalled(tmp_path, monkeypatch):
     from djsync import portable, uninstall

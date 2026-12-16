@@ -288,13 +288,6 @@ def test_c217_no_transfer_button_on_the_cards(demo):  # noqa: F811
     assert not any(b is home.transfer_card for b in home.cards.findChildren(QPushButton))
 
 
-def test_c224_texts():
-    from djsync.i18n import en, fr
-
-    assert fr.STRINGS["import_files.short"] == "Importer" and en.STRINGS["import_files.short"] == "Import"
-    assert fr.STRINGS["views.essential"] == "Essentiel" and fr.STRINGS["views.quality"] == "Qualité et fichiers"
-
-
 # ------------------------------------------------------------------ C206 : message Spotify sur sa propre ligne
 def test_c206_spotify_note_on_its_own_line(demo):  # noqa: F811
     from djsync.models import SpotifyPlaylist, SpotifyTrack

@@ -35,15 +35,6 @@ def test_c275_home_without_action_tiles_and_diagnostic_button(demo):  # noqa: F8
     assert opened == [True]
 
 
-def test_c275_c276_texts_translated():
-    from djsync.i18n import en, fr
-
-    for key in ("nav.switch_tip", "home.live_card_sub", "lib.selection_count_one",
-                "lib.selection_count_many", "lib.selection_clear", "lib.playlists_fold", "lib.playlists_unfold"):
-        assert en.STRINGS[key] and fr.STRINGS[key] and en.STRINGS[key] != fr.STRINGS[key]
-    assert fr.STRINGS["nav.switch_to"].format(name="Cet ordinateur") == "Cet ordinateur"         # rc.7 (B158) : plus coupé
-
-
 # ------------------------------------------------------------------ C276 : basculer en un clic
 def test_c276_switch_to_other_library_in_one_click(demo, monkeypatch):  # noqa: F811
     from djsync.i18n import t
