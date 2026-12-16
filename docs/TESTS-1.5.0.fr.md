@@ -395,7 +395,7 @@ Tests automatiques : `tests/test_v150_rc7.py`.
 
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
-| ACC-9 | Auteur | Windows | Ouvrir l'Accueil dans chacun des quatre styles ; puis réduire la fenêtre au minimum, et brancher deux clés en plus de l'ordinateur. | « Transférer et synchroniser », « Préparer les nouveaux sons » et « Mode live » sur une seule ligne, toujours visibles sans défiler. Bibliothèques côte à côte, tout l'Accueil tient sans défiler à une taille normale. Si la place manque, la ligne des trois panneaux passe au-dessus des bibliothèques. |
+| ACC-9 | Auteur | Windows | Ouvrir l'Accueil dans chacun des quatre styles ; puis réduire la fenêtre au minimum, et brancher deux clés en plus de l'ordinateur. | « Transférer et synchroniser », « Préparer les nouveaux sons » et « Mode live » sur une seule ligne, toujours visibles sans défiler. Bibliothèques l'une au-dessus de l'autre (C341), tout l'Accueil tient sans défiler à 1280 × 800. Si la place manque, la ligne des trois panneaux passe au-dessus des bibliothèques. |
 
 ### Analyse de l'app, propositions validées sur maquettes (B157, B158, C341 à C349)
 
