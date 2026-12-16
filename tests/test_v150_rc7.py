@@ -391,4 +391,8 @@ def test_c340_live_mode_in_sight_as_soon_as_the_app_opens(quiet, style):  # noqa
         assert len({y(t) for t in tiles}) == 1 and len({t.x() for t in tiles}) == 3, (style, size)
         assert home.scroll.horizontalScrollBar().maximum() == 0
     assert y(home.live_card) > y(home.cards)                     # fenêtre normale : sous les bibliothèques
+    for size in ((1280, 800), (1280, 700)):                      # tout l'Accueil sans défiler
+        quiet.resize(*size)
+        assert pump(quiet, 3, lambda: home.scroll.verticalScrollBar().maximum() == 0), (style, size)
+        assert y(home.todo_row, True) <= y(quiet.player_bar), (style, size)
     assert not quiet.errors

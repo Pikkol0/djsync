@@ -229,7 +229,13 @@ class HomeView(View):
         self.root.addSpacing(theme.px(8))
         self.root.addLayout(head)
         self.cards = QWidget()
-        self.cards_lay = vbox(self.cards, spacing=theme.px(8))
+        # 1.5.0-rc.7 (C340) : bibliothèques côte à côte dès que la largeur le permet : l'Accueil tient sans défiler
+        from PySide6.QtWidgets import QGridLayout
+
+        self.cards_lay = QGridLayout(self.cards)
+        self.cards_lay.setContentsMargins(0, 0, 0, 0)
+        self.cards_lay.setSpacing(theme.px(8))
+        self._cards_cols = 1
         self.root.addWidget(self.cards)
 
         # 1.5.0 (C275) : « Que voulez-vous faire ? » retiré (chaque action a déjà sa place : recherche, cartes,
@@ -274,7 +280,10 @@ class HomeView(View):
         # 1.4.2 (C182, A06) : les tuiles Outils (doublons du volet) laissent la place aux compteurs du Diagnostic
         self.root.addSpacing(theme.px(8))
         self.todo_title = label(t("home.todo"), "h2")
-        self.root.addWidget(self.todo_title)
+        foot = hbox()                                      # 1.5.0-rc.7 (C340) : version sur cette ligne, plus en bas
+        foot.addWidget(self.todo_title)
+        foot.addStretch(1)
+        self.root.addLayout(foot)
         self.todo_row = ColumnsBox(spacing=8)              # 1.4.2 (A2-17) : 2 colonnes si la place manque
         self.todo: dict = {}
         for key, icon in TODO_TILES:
@@ -289,13 +298,10 @@ class HomeView(View):
         self._todo_refresh()
         controller.on("diag_counts", self._todo_refresh)
         self.root.addStretch(1)
-        # 1.3.2 (C73) : version de DJSync, discrète, en bas ; cliquable vers Paramètres ▸ DJSync
-        foot = hbox()
-        foot.addStretch(1)
+        # 1.3.2 (C73) : version de DJSync, discrète ; cliquable vers Paramètres ▸ DJSync
         self.version_btn = button("", self._open_about, kind="flat", tooltip=t("home.version_tip"))
         self.version_btn.setObjectName("home_version")
         foot.addWidget(self.version_btn)
-        self.root.addLayout(foot)
         self._show_version()
         controller.on("app_update_state", self._show_version)
 
@@ -430,12 +436,29 @@ class HomeView(View):
             start = button(t("start.tab"), lambda: self.window().open_help(start=True), kind="flat", icon="go")
             text.addWidget(start, 0, Qt.AlignLeft)
             lay.addLayout(text, 1)
-            self.cards_lay.addWidget(box)
+            self._place_cards([box])
             return
-        for s in summaries:
-            self.cards_lay.addWidget(self._card(s))
-        for u in unprepared:                                   # T02 : après les bibliothèques utilisables
-            self.cards_lay.addWidget(self._unprepared_card(u))
+        # T02 : les clés sans bibliothèque viennent après les bibliothèques utilisables
+        self._place_cards([self._card(s) for s in summaries] + [self._unprepared_card(u) for u in unprepared])
+
+    def _card_columns(self, n: int) -> int:
+        width = self.scroll.viewport().width() - 2 * theme.px(18)
+        return max(1, min(n, width // theme.px(370)))
+
+    def _place_cards(self, boxes: List[QWidget]) -> None:
+        cols = self._cards_cols = self._card_columns(len(boxes))
+        for i, box in enumerate(boxes):
+            last = i == len(boxes) - 1                          # dernière carte seule sur sa ligne : toute la largeur
+            self.cards_lay.addWidget(box, i // cols, i % cols, 1, cols - i % cols if last else 1)
+        for c in range(max(cols, self.cards_lay.columnCount())):
+            self.cards_lay.setColumnStretch(c, 1 if c < cols else 0)
+
+    def _rearrange_cards(self) -> None:
+        boxes = [self.cards_lay.itemAt(i).widget() for i in range(self.cards_lay.count())]
+        if boxes and self._card_columns(len(boxes)) != self._cards_cols:
+            for box in boxes:
+                self.cards_lay.removeWidget(box)
+            self._place_cards(boxes)
 
     def _unprepared_card(self, u: Any) -> QWidget:
         """1.2.4 (T02) : clé branchée sans bibliothèque, avec ce qu'il faut faire."""
@@ -501,6 +524,7 @@ class HomeView(View):
         bibliothèques, et passe au-dessus si elle tombait plus bas que l'écran (fenêtre basse, 3 bibliothèques ou plus)."""
         if not self.isVisible():
             return
+        self._rearrange_cards()
         room = self.scroll.viewport().height() - (getattr(self.window(), "_float_space", 0) or 0)
         # bas de la rangée si elle était sous les cartes : même calcul dans les deux positions (pas de va-et-vient)
         top = self.cards.y() - (self.big_tiles.height() + self.root.spacing() if self._tiles_first else 0)
@@ -548,9 +572,8 @@ class HomeView(View):
         lay = hbox(box, margins=theme.px(14), spacing=theme.px(14))
         icon = "computer" if s.is_local else "usb"
         if theme.is_ios():                                  # 1.5.0-rc.5 (C314) : grande vignette (maquette)
-            lay.setContentsMargins(theme.px(20), theme.px(20), theme.px(20), theme.px(20))
-            lay.setSpacing(theme.px(20))
-            lay.addWidget(art_tile(icon, 92, theme.ACCENT if s.connected else theme.FAINT), 0, Qt.AlignVCenter)
+            lay.setContentsMargins(theme.px(14), theme.px(12), theme.px(16), theme.px(12))
+            lay.addWidget(art_tile(icon, 64, theme.ACCENT if s.connected else theme.FAINT), 0, Qt.AlignVCenter)
         else:
             lay.addWidget(icon_label(icon, 28, theme.ACCENT if s.connected else theme.FAINT), 0, Qt.AlignTop)
 
@@ -627,24 +650,26 @@ class HomeView(View):
         mid.addLayout(actions)
         lay.addLayout(mid, 1)
 
-        if s.total:
-            side = vbox(spacing=theme.px(6))
+        if s.total:                                          # 1.5.0-rc.7 (C340) : espace en une ligne, en bas de la carte
+            side = hbox(spacing=theme.px(10))
             used = 1 - s.free / s.total
             bar = QProgressBar()
             bar.setTextVisible(False)
             bar.setRange(0, 1000)
             bar.setValue(int(used * 1000))
-            bar.setFixedWidth(theme.px(200))
+            bar.setMinimumWidth(theme.px(60))
+            bar.setMaximumWidth(theme.px(260))
             free = label(t("nav.free_space", free=human_size(s.free), total=human_size(s.total)), "dim")
             if s.connected:                                   # 1.3.1 (C27) : détail de l'espace
                 for w in (free, bar):
                     w.setCursor(Qt.PointingHandCursor)
                     w.setToolTip(t("home.space_tip"))
                     w.mousePressEvent = lambda _e: self.open_space()
+            side.addWidget(bar, 1)
             side.addWidget(free)
-            side.addWidget(bar)
-            side.addStretch(1)
-            lay.addLayout(side)
+            side.addStretch(0)
+            mid.addLayout(side)
+        mid.addStretch(1)
         box.setToolTip(str(s.drive.db_dir) if s.is_local else str(s.drive.root))
         return box
 

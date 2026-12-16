@@ -391,8 +391,8 @@ Tests automatiques : `tests/test_v150_rc7.py`.
 |---|---|---|---|---|
 | SUP-11 | Auteur | Windows | Après l'ouverture du profil GitHub Sponsors : Paramètres ▸ DJSync ▸ « Soutenir DJSync » ; même bouton dans l'Aide (?), onglet Pour commencer. | La page GitHub Sponsors s'ouvre. Aucune relance ailleurs dans l'app. |
 
-### Accueil : trois panneaux sur une ligne (C340)
+### Accueil : tout tient sans défiler, trois panneaux sur une ligne (C340)
 
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
-| ACC-7 | Auteur | Windows | Ouvrir l'Accueil dans chacun des quatre styles ; puis réduire la fenêtre au minimum, et brancher deux clés en plus de l'ordinateur. | « Transférer et synchroniser », « Préparer les nouveaux sons » et « Mode live » sur une seule ligne, toujours visibles sans défiler. Si la place manque, la ligne passe au-dessus des bibliothèques. |
+| ACC-9 | Auteur | Windows | Ouvrir l'Accueil dans chacun des quatre styles ; puis réduire la fenêtre au minimum, et brancher deux clés en plus de l'ordinateur. | « Transférer et synchroniser », « Préparer les nouveaux sons » et « Mode live » sur une seule ligne, toujours visibles sans défiler. Bibliothèques côte à côte, tout l'Accueil tient sans défiler à une taille normale. Si la place manque, la ligne des trois panneaux passe au-dessus des bibliothèques. |
