@@ -333,7 +333,7 @@ rc précédentes mis à jour (62 couleurs, familles en rangées, aide en infobul
 
 ## rc.7 (retours de la rc.6 : préparer les sons, cues directs, Liquid)
 
-Fiches codées : B156, C270, C331, C332, C333 (réunit C274), C335 (réglage), C336, C339. Numéros du suivi : B152 et C324 à C327 créées dans le suivi
+Fiches codées : B156, C270, C331, C332, C333 (réunit C274), C335 (réglage), C336, C339, C340. Numéros du suivi : B152 et C324 à C327 créées dans le suivi
 le 14 et le 15/12 sont renommées B156, C332 à C335 (numéros déjà pris par la rc.6).
 B156 : une sonde note chaque fenêtre créée pendant le démarrage dans les 4 styles. Elle trouve quatre fenêtres créées
 puis fermées aussitôt, une par miniature de style (Paramètres construits au lancement), jamais affichées sous Linux :
@@ -390,3 +390,9 @@ Tests automatiques : `tests/test_v150_rc7.py`.
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
 | SUP-11 | Auteur | Windows | Après l'ouverture du profil GitHub Sponsors : Paramètres ▸ DJSync ▸ « Soutenir DJSync » ; même bouton dans l'Aide (?), onglet Pour commencer. | La page GitHub Sponsors s'ouvre. Aucune relance ailleurs dans l'app. |
+
+### Accueil : trois panneaux sur une ligne (C340)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| ACC-7 | Auteur | Windows | Ouvrir l'Accueil dans chacun des quatre styles ; puis réduire la fenêtre au minimum, et brancher deux clés en plus de l'ordinateur. | « Transférer et synchroniser », « Préparer les nouveaux sons » et « Mode live » sur une seule ligne, toujours visibles sans défiler. Si la place manque, la ligne passe au-dessus des bibliothèques. |

@@ -369,3 +369,26 @@ def test_c339_page_top_has_no_band_until_the_page_scrolls(quiet):  # noqa: F811
     assert bar.edge == 1
     sb.setValue(0)
     assert bar.edge == 0 and not quiet.errors
+
+
+# ------------------------------------------------------------------ C340 : trois tuiles sur une ligne, Mode live visible
+@pytest.mark.parametrize("style", ["ios", "vibe", "recoredbox", "vintage"])
+def test_c340_live_mode_in_sight_as_soon_as_the_app_opens(quiet, style):  # noqa: F811
+    _use(quiet, style)
+    quiet.show_view("home")
+    home = quiet.views["home"]
+    central = quiet.centralWidget()
+    tiles = (home.transfer_card, home.prepare_card, home.live_card)
+
+    def y(w, bottom=False):
+        return w.mapTo(central, w.rect().bottomLeft() if bottom else w.rect().topLeft()).y()
+
+    for size in ((1280, 800), (1280, 690), (860, 560), (760, 500), (1280, 800)):
+        quiet.resize(*size)
+        assert pump(quiet, 3, lambda: y(home.live_card, True) <= y(quiet.player_bar)), (style, size)
+        pump(quiet, 0.2, lambda: False)                          # rien ne revient en arrière ensuite
+        assert y(home.live_card, True) <= y(quiet.player_bar), (style, size)
+        assert len({y(t) for t in tiles}) == 1 and len({t.x() for t in tiles}) == 3, (style, size)
+        assert home.scroll.horizontalScrollBar().maximum() == 0
+    assert y(home.live_card) > y(home.cards)                     # fenêtre normale : sous les bibliothèques
+    assert not quiet.errors

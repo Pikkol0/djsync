@@ -9,7 +9,7 @@ import logging
 
 from typing import Any, List
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtWidgets import QProgressBar, QPushButton, QWidget
 
 from ...i18n import plural, t
@@ -90,12 +90,13 @@ class _ActionTile(QPushButton):
             art = art_tile(icon, 56, theme.ACCENT if icon == "play" else theme.mix(theme.SURFACE, theme.TEXT, 0.16),
                            solid=True)
             art.setAttribute(Qt.WA_TransparentForMouseEvents)
-            lay.addWidget(art, 0, Qt.AlignVCenter)
-            lay.setSpacing(theme.px(16))
+            lay.setSpacing(theme.px(12))
         else:
-            lay.addWidget(icon_label(icon, icon_size, theme.ACCENT), 0, Qt.AlignVCenter)
+            art = icon_label(icon, icon_size, theme.ACCENT)
+        lay.addWidget(art, 0, Qt.AlignVCenter)
+        self._art = art
         text = vbox(spacing=theme.px(1))
-        self.title_lbl = label(title)
+        self.title_lbl = label(title, wrap=True)                 # 1.5.0-rc.7 (C340) : trois tuiles sur une ligne
         self.title_lbl.setStyleSheet("font-weight: 600; background: transparent;")
         self.sub_lbl = label(sub, "dim", wrap=True)
         self.sub_lbl.setStyleSheet("font-weight: 400; background: transparent;")
@@ -173,6 +174,9 @@ class _ActionTile(QPushButton):
         super().resizeEvent(e)
         self._place_play()
         if e.oldSize().width() != e.size().width():
+            # 1.5.0-rc.7 (C340) : fenêtre étroite : titre seul, sans vignette (le détail reste dans la bulle)
+            self._art.setVisible(e.size().width() >= theme.px(230))
+            self.sub_lbl.setVisible(e.size().width() >= theme.px(200))
             self.updateGeometry()
 
 
@@ -239,14 +243,14 @@ class HomeView(View):
         self.live_card.clicked.connect(lambda _c=False: self.act_live())
         self.live_card.add_hover_play(t("home.live_play"))                  # 1.5.0-rc.5 (C315)
         # 1.5.0-rc.2 (C296) : « Transférer et synchroniser » à côté du Mode live, même taille et même style ;
-        # l'une sous l'autre quand la fenêtre est étroite
+        # 1.5.0-rc.7 (C340) : les trois toujours côte à côte (tuiles plus compactes si la fenêtre est étroite)
         self.transfer_card = _ActionTile("copy", t("home.act_transfer"), t("home.act_transfer_sub"), icon_size=32)
         self.transfer_card.setProperty("kind", "live_tile")
         self.transfer_card.setObjectName("home_transfer")
         self.transfer_card.title_lbl.setProperty("role", "h2")
         self.transfer_card.setToolTip(t("home.act_transfer_tip"))
         self.transfer_card.clicked.connect(lambda _c=False: self.act_transfer())
-        self.big_tiles = ColumnsBox(spacing=8)
+        self.big_tiles = ColumnsBox(spacing=8, one_row=True)     # 1.5.0-rc.7 (C340) : Mode live visible dès l'ouverture
         self.big_tiles.add(self.transfer_card)
         # 1.5.0-rc.7 (C331) : préparer les nouveaux sons (grilles et cues à la chaîne)
         self.prepare_card = _ActionTile("grid", t("prep.title"), t("prep.card_sub"), icon_size=32)
@@ -258,6 +262,13 @@ class HomeView(View):
         self.big_tiles.add(self.prepare_card)
         self.big_tiles.add(self.live_card)
         self.root.addWidget(self.big_tiles)
+        self._tiles_first = False
+        self._tiles_timer = QTimer(self)
+        self._tiles_timer.setSingleShot(True)
+        self._tiles_timer.setInterval(0)
+        self._tiles_timer.timeout.connect(self._keep_tiles_in_sight)
+        self.cards.installEventFilter(self)
+        self.scroll.viewport().installEventFilter(self)
         self.actions: dict = {"live": self.live_card, "transfer": self.transfer_card, "prepare": self.prepare_card}
 
         # 1.4.2 (C182, A06) : les tuiles Outils (doublons du volet) laissent la place aux compteurs du Diagnostic
@@ -474,6 +485,32 @@ class HomeView(View):
             mid.addLayout(actions)
         lay.addLayout(mid, 1)
         return box
+
+    def eventFilter(self, obj: Any, e: Any) -> bool:  # noqa: N802 (API Qt)
+        from PySide6.QtCore import QEvent
+
+        if e.type() in (QEvent.Resize, QEvent.Show):
+            try:
+                self._tiles_timer.start()
+            except RuntimeError:                       # interface en cours de reconstruction
+                pass
+        return super().eventFilter(obj, e)
+
+    def _keep_tiles_in_sight(self) -> None:
+        """1.5.0-rc.7 (C340) : Mode live visible dès l'ouverture, sans défiler : la rangée des trois tuiles reste sous les
+        bibliothèques, et passe au-dessus si elle tombait plus bas que l'écran (fenêtre basse, 3 bibliothèques ou plus)."""
+        if not self.isVisible():
+            return
+        room = self.scroll.viewport().height() - (getattr(self.window(), "_float_space", 0) or 0)
+        # bas de la rangée si elle était sous les cartes : même calcul dans les deux positions (pas de va-et-vient)
+        top = self.cards.y() - (self.big_tiles.height() + self.root.spacing() if self._tiles_first else 0)
+        need = top + self.cards.height() + self.big_tiles.height() + 2 * self.root.spacing() + theme.px(8)
+        first = need > room - (theme.px(24) if self._tiles_first else 0)
+        if first == self._tiles_first:
+            return
+        self._tiles_first = first
+        self.root.removeWidget(self.big_tiles)
+        self.root.insertWidget(self.root.indexOf(self.top) + 1 if first else self.root.indexOf(self.cards) + 2, self.big_tiles)
 
     def act_live(self) -> None:
         """1.4.4 (C15) : mode live."""

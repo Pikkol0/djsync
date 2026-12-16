@@ -655,10 +655,11 @@ class ColumnsBox(QWidget):
     """1.4.2 (A2-17) : rangée de tuiles de même largeur qui passe sur 2 colonnes (puis 1) quand la largeur
     manque, au lieu de couper les textes ou de déborder (Accueil à 860 × 560)."""
 
-    def __init__(self, parent: Any = None, spacing: int = 8) -> None:
+    def __init__(self, parent: Any = None, spacing: int = 8, one_row: bool = False) -> None:
         super().__init__(parent)
         from PySide6.QtWidgets import QGridLayout
 
+        self.one_row = one_row                     # 1.5.0-rc.7 (C340) : toujours sur une ligne (les tuiles s'adaptent)
         self._items: list = []
         self._cols = 0
         self.grid = QGridLayout(self)
@@ -680,7 +681,7 @@ class ColumnsBox(QWidget):
     def _arrange(self, width: int) -> None:
         n = len(self._items) or 1
         cols = n
-        while cols > 1 and self._need(cols) > width:
+        while cols > 1 and not self.one_row and self._need(cols) > width:
             cols = max(1, cols // 2) if cols > 2 else 1
         if cols == self._cols:
             return
@@ -695,6 +696,8 @@ class ColumnsBox(QWidget):
 
     def minimumSizeHint(self) -> QSize:  # noqa: N802
         widest = max((w.minimumSizeHint().width() for w in self._items), default=0)
+        if self.one_row and self._items:
+            widest = widest * len(self._items) + self.grid.spacing() * (len(self._items) - 1)
         return QSize(widest, super().minimumSizeHint().height())
 
     def resizeEvent(self, e: Any) -> None:  # noqa: N802

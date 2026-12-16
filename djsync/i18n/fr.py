@@ -2621,7 +2621,7 @@ STRINGS = {
     # 1.5.0 (C275, C276, C278, C279, C282)
     "nav.switch_to": "Passer à {name}",
     "nav.switch_tip": "Faire de « {name} » la bibliothèque active (un clic, depuis n'importe quelle page)",
-    "home.live_card_sub": "Une demande pendant un set : trouvée, téléchargée et analysée, prête dans Rekordbox (ouvert) en moins d'une minute",
+    "home.live_card_sub": "Une demande pendant un set, prête dans Rekordbox en moins d'une minute",
     "lib.selection_count_one": "{n} son sélectionné",
     "lib.selection_count_many": "{n} sons sélectionnés",
     "lib.playlists_fold": "Masquer les playlists",
