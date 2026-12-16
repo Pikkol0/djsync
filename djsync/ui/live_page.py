@@ -85,6 +85,7 @@ class LivePage(BaseDialog):
     as_page = True
     modal = False
     back_keeps_page = True
+    nav_entry = "live"                # 1.5.0-rc.7 (C341) : entrée du volet
 
     def __init__(self, parent: Any, controller: Any) -> None:
         super().__init__(parent, t("live.title"), 720, 560)

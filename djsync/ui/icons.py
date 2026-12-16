@@ -275,6 +275,15 @@ def _clipboard(p: _Pen) -> None:
     p.line(8.5, 16, 13.5, 16, w=1.6)
 
 
+def _live(p: _Pen) -> None:
+    """1.5.0-rc.7 (C341) : Mode live dans le volet (émission)."""
+    p.circle(12, 12, 2, fill=True)
+    p.arc(12, 12, 6, 130, 230)
+    p.arc(12, 12, 6, -50, 50)
+    p.arc(12, 12, 10, 130, 230)
+    p.arc(12, 12, 10, -50, 50)
+
+
 def _playlist(p: _Pen) -> None:
     for y in (6, 11, 16):
         p.line(3, y, 13, y)
@@ -392,7 +401,7 @@ DRAW: Dict[str, Callable[[_Pen], None]] = {
     "clipboard": _clipboard, "playlist": _playlist, "unlisted": _unlisted, "warn": _warn, "info": _info, "move": _move,
     "computer": _computer, "eject": _eject, "watch": _watch, "copy": _copy, "tag": _tag,
     "diagnostic": _diagnostic, "chat": _chat, "columns": _columns, "disc": _disc, "gem": _gem,
-    "palette": _palette,
+    "palette": _palette, "live": _live,
 }
 
 

@@ -11,7 +11,7 @@ STRINGS = {
     "tab.downloads": "Downloads & analysis",
     "tab.import": "Link or playlist",
     "tab.settings": "Settings",
-    "tab.feedback": "Feedback",
+    "tab.feedback": "Report / suggest",
     "fb.intro": "Report a bug, suggest an idea, leave a comment or just write a message: it goes straight to the author. Add as many remarks as you like in one go, each with its own type, description and screenshots.",
     "fb.kind_bug": "Bug",
     "fb.kind_idea": "Idea",
@@ -34,9 +34,9 @@ STRINGS = {
     "fb.with_info_tip": "Helps a lot to understand a bug. Nothing else is sent.",
     "fb.send": "Send",
     "fb.sending": "Sending…",
-    "fb.sent_one": "{n} remark sent. Thank you!",
-    "fb.sent_many": "{n} remarks sent. Thank you!",
-    "fb.thanks": "Thanks for your feedback!",
+    "fb.sent_one": "{n} remark sent. Thank you.",
+    "fb.sent_many": "{n} remarks sent. Thank you.",
+    "fb.thanks": "Thanks for your feedback.",
     "fb.empty": "Write at least one remark before sending.",
     "fb.err_empty": "Write at least one remark before sending.",
     "fb.err_too_big": "Too many or too large images: remove a few and try again.",
@@ -66,7 +66,7 @@ STRINGS = {
     "action.edit_metadata": "Edit info…",
     "action.listen": "Listen",
     "action.refresh": "Refresh",
-    "action.connect": "Connect",
+    "action.connect": "Open",
     "action.disconnect": "Disconnect",
     "action.browse": "Browse…",
 
@@ -876,7 +876,7 @@ STRINGS = {
     "help.sc_grid_exit_loop": "Leave the loop being played",
     "help.sc_grid_shift": "Move the whole grid by 1 ms",
     "help.sc_grid_close": "Close the page",
-    "help.sc_uni_section": "Clean titles, artists, tags",
+    "help.sc_uni_section": "Fix track info (titles, artists, tags)",
     "help.sc_uni_validate": "Apply the proposal of the selected track",
     "help.sc_uni_ignore": "Ignore this track",
     "help.sc_uni_search": "Search another version",
@@ -885,7 +885,7 @@ STRINGS = {
     "help.sc_uni_undo": "Undo the last change",
     "help.key_esc": "Esc",
     "help.sc_omnibar": "Search or paste a link (Home search box), from anywhere",
-    "help.sc_tabs": "Ctrl+1 Home, 2 Search, 3 Library, 4 Downloads, 5 Diagnostic, 6 Settings, 7 High quality, 8 Link or playlist, 9 Feedback",
+    "help.sc_tabs": "Ctrl+1 Home, 2 Search, 3 Library, 4 Downloads, 5 Diagnostic, 6 Settings, 7 High quality, 8 Link or playlist, 9 Report / suggest",
     "help.sc_filter": "Focus the search / filter field of the page",
     "help.sc_play": "Play / pause (when not typing)",
     "help.sc_next": "Next track in the list",
@@ -1086,7 +1086,7 @@ STRINGS = {
     "task.failed": "Failed",
     "task.failed_tip": "Click to hide",
     "task.duplicates": "Duplicates",
-    "task.uniformize": "Uniformise",
+    "task.uniformize": "Fixing track info",
     "player.edit_grid": "Edit the beat grid of this track",
     "player.track_options": "Track options",
     "player.not_on_drive": "This track is not on the drive yet.",
@@ -1189,7 +1189,7 @@ STRINGS = {
     "settings.local_auto": "automatic",
     # ---- V0.5.0
     "action.eject": "Eject",
-    "eject.hint": "Close the library safely and eject the drive",
+    "eject.hint": "Close the library properly and eject the drive",
     "eject.working": "Closing the drive…",
     "eject.done": "{drive} ejected: you can unplug it.",
     "eject.pdb_stale": "Warning: export.pdb (older players: CDJ-2000NXS2, XDJ-1000…) is not up to date ({detail}). Plug the drive back into DJSync to finish the update.",
@@ -1332,7 +1332,7 @@ STRINGS = {
     "diagtab.missing": "Missing files",
     "diagtab.dup": "Duplicates",
     "diagtab.quality": "Quality",
-    "diagtab.uniformize": "Uniformise",
+    "diagtab.uniformize": "Fix track info",
     "diagtab.quality_title": "Quality",
     "missing.see_in_diagnostic": "See in the Diagnostic",
     "missing.skip": "Later",
@@ -1592,7 +1592,7 @@ STRINGS = {
     "genre.genres_tip": "Genres as written in the library (Deezer), e.g. Rap/Hip Hop, Dance",
     "genre.n_tracks": "{n} tracks",
     "genre.remove": "Remove this playlist",
-    "genre.none": "No track of this library has a genre yet. Genres are filled in when downloading (Settings ▸ Downloads ▸ metadata) or with Uniformise.",
+    "genre.none": "No track of this library has a genre yet. Genres are filled in when downloading (Settings ▸ Downloads ▸ metadata) or with Diagnostic ▸ Fix track info.",
     "genre.unassigned": "Genres in no playlist: {names}",
     "genre.others": "Others",
     "genre.off_title": "Turn off playlists by genre?",
@@ -1637,14 +1637,14 @@ STRINGS = {
     "uni.scan_wait": "Looking for suggestions…",
     "uni.more": "Show the next ones ({n} left)",
     "uni.nothing_changes": "Nothing changes for this track: edit a field, or Ignore.",
-    "uni.scope_problems": "Only tracks with problems (no artist, video title, no artwork…)",
+    "uni.scope_problems": "Only tracks to fix (no artist, video title, no artwork…)",
     "uni.scope_all": "The whole library",
     "uni.scope_recent": "The 50 latest added",
     "uni.scope_playlist": "A playlist…",
-    "uni.menu": "Uniformise",
-    "uni.menu_scope": "Uniformise “{scope}”",
-    "uni.title": "Uniformise · {scope}",
-    "uni.no_tracks": "No track to uniformise here.",
+    "uni.menu": "Fix track info",
+    "uni.menu_scope": "Fix track info: “{scope}”",
+    "uni.title": "Fix track info · {scope}",
+    "uni.no_tracks": "No track to fix here.",
     "uni.show": "Show",
     "uni.f_todo": "To review",
     "uni.f_validated": "Validated, not saved",
@@ -1727,8 +1727,8 @@ STRINGS = {
     "fb.logs_files": "Attach the drive's library files (PIONEER/rekordbox: export.pdb, exportLibrary.db…)",
     "fb.logs_files_tip": "Lets the author reproduce a problem on the decks. Contains the list of tracks and playlists of the drive, not the music.",
     "fb.logs_send": "Send the logs",
-    "fb.logs_sent": "Logs sent. Thank you!",
-    "fb.logs_sent_no_files": "Logs sent, without the library files (too big). Thank you!",
+    "fb.logs_sent": "Logs sent. Thank you.",
+    "fb.logs_sent_no_files": "Logs sent, without the library files (too big). Thank you.",
     "fb.logs_failed": "Could not send the logs (no Internet?). Try again later.",
     "err_report.title": "Send an error report?",
     "err_report.sub": "DJSync ran into an unexpected error.",
@@ -1925,15 +1925,15 @@ STRINGS = {
     "searchtab.search": "Search",
     "searchtab.hq": "High quality",
     "searchtab.import": "Link or playlist",
-    "home.todo": "To fix",
+    "home.todo": "To check",
     "home.todo_count": "{n}",
     "home.todo_tip": "Opens this Diagnostic tab",
     "home.todo_none": "Open a library to see what needs fixing (missing files, duplicates, quality, tags).",
     "light.notice": "Light mode is on for this PC ({machine}): smoother playback on a modest computer.",
     "light.notice_settings": "Settings",
-    "set.button": "Ready for the set?",
+    "set.button": "Check drive",
     "set.button_tip": "Checks this drive in a few seconds before you leave: file system, export.pdb, files, analysis, formats, cues, space, backup. Nothing is changed without a click.",
-    "set.title": "Ready for the set?",
+    "set.title": "Check drive",
     "set.sub": "Drive {drive}: everything the players need, checked without changing anything.",
     "set.players": "Players at the venue:",
     "set.players_all": "I don't know (works on every player)",
@@ -1951,7 +1951,7 @@ STRINGS = {
     "set.save": "Save the report…",
     "set.copied": "Report copied.",
     "set.saved": "Report saved: {path}",
-    "set.report_title": "DJSync, ready for the set? Drive {drive}, {date}",
+    "set.report_title": "DJSync, drive check: {drive}, {date}",
     "set.report_players": "Players: {players}",
     "set.row_fs": "File system",
     "set.row_pdb": "export.pdb",
@@ -2064,9 +2064,9 @@ STRINGS = {
     "home.act_analyse_sub": "BPM, key, grid, waveforms",
     "home.act_analyse_tip": "Analyses the tracks that are not analysed yet, in the background.",
     "home.act_prepare": "Prepare a drive",
-    "home.act_prepare_sub": "Ready for the set?",
+    "home.act_prepare_sub": "Check drive",
     "home.act_prepare_tip": "Prepares a blank drive that is plugged in (creates its Rekordbox library); otherwise checks the open USB drive before you leave for the club.",
-    "home.act_uniformize": "Uniformise",
+    "home.act_uniformize": "Fix track info",
     "home.act_uniformize_sub": "Clean titles, artists, tags",
     "home.act_uniformize_tip": "Cleans up titles, artists and tags, choosing the scope.",
     "home.act_transfer_tip": "Transfer & sync playlists between a USB drive and this computer.",
@@ -2095,11 +2095,11 @@ STRINGS = {
     "tour.downloads_title": "Downloads",
     "tour.downloads": "Downloads in progress and the analysis (BPM, key, grid, waveforms).",
     "tour.diagnostic_title": "Diagnostic",
-    "tour.diagnostic": "One track in detail, missing files, duplicates, quality and tags to clean up.",
+    "tour.diagnostic": "Check the library (missing files, duplicates, quality) and fix track info.",
     "tour.settings_title": "Settings",
     "tour.settings": "Appearance, libraries, download, analysis, and the technical settings.",
     "tour.drive_title": "Active library",
-    "tour.drive": "The library you work on. Click it for the space used, the backups, Ready for the set? and eject.",
+    "tour.drive": "The library you work on. Click it for the space used, the backups, Check drive and eject.",
     "tour.player_title": "Player",
     "tour.player": "Listen to any track, with its waveform. ☰ opens the same track menu as everywhere else.",
     "tour.help_title": "Help",
@@ -2203,7 +2203,7 @@ STRINGS = {
     "transfer.backup_label": "Before playlist transfer from {origin}",
     "task.transfer": "Playlist transfer",
     "task.copy": "Copy to",
-    "task.set_check": "Ready for the set?",
+    "task.set_check": "Drive check",
     "help.key_enter": "Enter",
     "help.key_delete": "Delete",
     "machine.describe": "{cores} cores, {mem} GB",
@@ -2222,8 +2222,8 @@ STRINGS = {
     "space.trim_confirm_many": "{n} automatic restore points will be deleted ({size} freed). The {keep} most recent are kept.",
     "space.trim_confirm_detail": "The original state and your own restore points are never deleted. This cannot be undone.",
     "space.trim_confirm_ok": "Delete",
-    "home.todo_unknown": "to measure",
-    "home.todo_unknown_tip": "Not measured yet: open this tab of the Diagnostic to count.",
+    "home.todo_unknown": "not checked",
+    "home.todo_unknown_tip": "Not checked yet: open Diagnostic to count.",
     "watch.settings_target": "Put files in:",
     "watch.target_local": "the computer's library",
     "watch.target_usb": "the open USB drive",
@@ -2231,13 +2231,13 @@ STRINGS = {
     "watch.waiting_one": "{n} file waits in the watched folder: it will go into {target} as soon as it is open (Settings ▸ Libraries ▸ Watched folder).",
     "watch.waiting_many": "{n} files wait in the watched folder: they will go into {target} as soon as it is open (Settings ▸ Libraries ▸ Watched folder).",
     "diag.idle_last": "Last count: {n} ({date})",
-    "diag.idle_never": "Not analysed yet on this library",
-    "diag.idle_why": "To keep the computer responsive, nothing is computed when the Diagnostic opens. Click “Analyse now” to check the whole library.",
-    "diag.analyse_now": "Analyse now",
-    "diag.idle_setting": "Analyse when opening (Settings)",
-    "settings.diag_auto": "Analyse the library when the Diagnostic opens (slower on a big library)",
-    "settings.diag_auto_tip": "Unticked: the Diagnostic shows the last counts and their date, and computes only on “Analyse now”.",
-    "uni.title_choose": "Uniformise",
+    "diag.idle_never": "Not checked yet",
+    "diag.idle_why": "Nothing is computed on opening, to keep the computer fast.",
+    "diag.analyse_now": "Check now",
+    "diag.idle_setting": "Check on opening (Settings)",
+    "settings.diag_auto": "Check the library when the Diagnostic opens (slower on a big library)",
+    "settings.diag_auto_tip": "Unticked: the Diagnostic shows the last counts and their date, and computes only on “Check now”.",
+    "uni.title_choose": "Fix track info",
     "uni.scope_label": "Look at:",
     "uni.start": "Start",
     "uni.choose_first": "Choose what to look at above, then “Start”. Nothing is read or changed before that.",
@@ -2619,7 +2619,7 @@ STRINGS = {
     "info.unsaved_stay": "Stay",
     "info.unsaved_discard": "Discard",
     # 1.5.0 (C275, C276, C278, C279, C282)
-    "nav.switch_to": "Switch to {name}",
+    "nav.switch_to": "{name}",
     "nav.switch_tip": "Make “{name}” the active library (one click, from any page)",
     "home.live_card_sub": "A request during a set, ready in Rekordbox in under a minute",
     "lib.selection_count_one": "{n} track selected",
@@ -2629,11 +2629,11 @@ STRINGS = {
     "lib.selection_clear": "Click to clear the selection",
     "import.spotify_links_streaming": "Reading Spotify links: {read}/{total} tracks read · matching {done}/{read}…",  # 1.4.5 (C286)
     "settings.style": "Style",  # 1.5.0
-    "settings.style_tip": "Classic: DJSync's original look. Liquid: blurred glass and rounded shapes. Pro: dense and familiar, like Rekordbox. Analog: brushed metal, LCD screen and meters. Every function stays in the same place; the colour and the background stay yours (remembered per style).",  # 1.5.0-rc.4 (C307)
+    "settings.style_tip": "Classic: DJSync's original look. Liquid: transparent glass panels and rounded shapes. Pro: compact and high-contrast. Analog: brushed metal, LCD screen and meters. Every function stays in the same place; the colour and the background stay yours (remembered per style).",  # 1.5.0-rc.4 (C307)
     "style.recoredbox": "Pro",  # 1.5.0 ; 1.5.0-rc.4 (C307)
     "style.vibe": "Classic",  # 1.5.0 ; 1.5.0-rc.4 (C307)
-    "style.recoredbox_tip": "The look of Rekordbox: black, small text, dense rows, blue selection, loaded track in green",  # 1.5.0-rc.3
-    "style.vibe_tip": "DJSync's original look: rounded and airy",  # 1.5.0-rc.3
+    "style.recoredbox_tip": "Compact and high-contrast: black background, small text, tight rows, more tracks on screen",  # 1.5.0-rc.3
+    "style.vibe_tip": "Dark and spacious: the original DJSync look",  # 1.5.0-rc.3
     "welcome.progress": "Step {i} of {n} · {left} to go",  # 1.5.0
     "welcome.back": "Back",  # 1.5.0
     "welcome.skip_page": "Skip this page",  # 1.5.0
@@ -2648,7 +2648,7 @@ STRINGS = {
     "welcome.path_custom_sub": "One page per setting: look, size, download quality, waveforms, help, light mode",  # 1.5.0
     "welcome.style_title": "Pick a style",  # 1.5.0
     "welcome.style_sub": "The whole app changes at once.",  # 1.5.0
-    "welcome.style_more": "Settings ▸ Accessibility ▸ Colours to switch back any time.",  # 1.5.0
+    "welcome.style_more": "Settings ▸ Appearance to change it at any time.",  # 1.5.0
     "welcome.color_title": "Pick your colour",  # 1.5.0
     "welcome.color_sub": "Buttons, selection and playhead follow it.",  # 1.5.0
     "welcome.color_all": "All colours",  # 1.5.0
@@ -2697,19 +2697,19 @@ STRINGS = {
     "settings.background_rekordbox": "Rekordbox black",  # 1.5.0-rc.3
     "theme.family_styles": "Styles",  # 1.5.0-rc.2
     "style.vintage": "Analog",  # 1.5.0-rc.2 ; 1.5.0-rc.4 (C307)
-    "style.vintage_tip": "2000s software, dark: brushed metal, glossy 3D buttons, glass play button, LCD display",  # 1.5.0-rc.3
+    "style.vintage_tip": "Brushed metal, raised buttons, LCD display and meters, inspired by DJ hardware",  # 1.5.0-rc.3
     "settings.background_vintage": "Brushed metal (Analog)",  # 1.5.0-rc.3
     "style.ios": "Liquid",  # 1.5.0-rc.3 (C299) ; 1.5.0-rc.4 (C307)
-    "style.vibe_line": "DJSync's original look, dark and understated.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
-    "style.ios_line": "Blurred glass and rounded shapes, the most modern.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
-    "style.recoredbox_line": "Dense and familiar, like Rekordbox: more tracks on screen.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
-    "style.vintage_line": "Brushed metal, LCD screen and meters: the spirit of DJ hardware.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
+    "style.vibe_line": "Dark and spacious, the original DJSync look.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
+    "style.ios_line": "Transparent glass panels and rounded shapes.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
+    "style.recoredbox_line": "Compact and high-contrast, with more tracks on screen.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
+    "style.vintage_line": "Brushed metal, LCD display and meters, inspired by DJ hardware.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
     "startup.check": "Checking…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
     "startup.update": "Updating…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
     "startup.start": "Starting…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
     "startup.modules": "Loading modules…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
     "startup.library": "Opening the library…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
-    "style.ios_tip": "Like an iPad app (Liquid Glass): sidebar, large title, rounded lists, glass buttons and menus, a floating glass player over the content",  # 1.5.0-rc.3 (C299)
+    "style.ios_tip": "Transparent glass panels, menus and player, rounded shapes",  # 1.5.0-rc.3 (C299)
     "settings.background_ios": "Liquid black",  # 1.5.0-rc.3 (C299)
     # ---- 1.5.0-rc.5 (début)
     'settings.page_appearance': 'Appearance',
@@ -2765,8 +2765,8 @@ STRINGS = {
     "cue.unsuggest": "Remove suggested cues",
     "cue.unsuggest_tip": "Removes the cues that were just suggested; yours stay",
     "prep.title": "Prepare new tracks",
-    "prep.sub": "Check grids and cues one after the other: each track plays from a strong part, you correct it if needed, then Enter moves to the next one. Leave whenever you want: checked tracks do not come back.",
-    "prep.card_sub": "Grids and cues checked one after the other, before a set",
+    "prep.sub": "Grids and cues checked track by track: each track plays from a strong part, you correct it if needed, then Enter moves to the next one. Checked tracks do not come back.",
+    "prep.card_sub": "Grids and cues check",
     "prep.button": "Prepare",
     "prep.menu_doubtful": "Grids to check",
     "prep.whole_library": "Whole library (latest added first)",
@@ -2807,4 +2807,6 @@ STRINGS = {
     "about.support_tip": "Donations through GitHub Sponsors. DJSync stays free, with or without them.",
     "help.support_title": "Support the project",
     "help.support": "DJSync is free and stays free: no paid feature, no reminder. If it helps you, you can support it through GitHub Sponsors, once or every month.",
+    "home.kind_usb": "USB drive",
+    "home.open_to_see": "Open it to see its tracks and playlists",
 }

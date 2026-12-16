@@ -395,8 +395,20 @@ class PlayerBar(QWidget):
         controller.on("grid_page", self._grid_page)
         controller.on("waveform_style", self._wave_style_changed)          # 1.4.1 (C77)
         controller.on("energy_changed", lambda: self._show_energy(getattr(self, "_shown_track", None)))  # C108
-        row = hbox(spacing=theme.px(10))
-        col.addLayout(row)
+        # 1.5.0-rc.7 (C345) : tant que rien n'a été joué, le lecteur tient en une ligne
+        self.idle_line = QWidget()
+        idle = hbox(self.idle_line, spacing=theme.px(8))
+        note = QLabel()
+        note.setPixmap(qicon("music", 16, theme.DIM).pixmap(QSize(theme.px(16), theme.px(16))))
+        idle.addWidget(note)
+        idle.addWidget(label(t("player.nothing"), "dim"), 1)
+        self.idle_line.setMinimumHeight(theme.px(24))
+        col.addWidget(self.idle_line)
+        self.full = QWidget()
+        col.addWidget(self.full)
+        self.on_idle_changed: Any = None                    # la fenêtre replace la capsule (Liquid)
+        self._idle = False
+        row = hbox(self.full, spacing=theme.px(10))
 
         # 1.3.1 (C34) : trois zones, gauche et droite de MÊME largeur (taille souhaitée ignorée), pour que
         # boutons et progression tombent au centre de la fenêtre quelle que soit sa largeur
@@ -514,12 +526,35 @@ class PlayerBar(QWidget):
         controller.on("player", self._on_player)
         controller.on("queue", self._refresh_nav)
         self._refresh_nav()
+        self._set_idle(self.player.meta is None)
         if self.player.meta is not None:          # reconstruction de l'interface pendant une lecture
             self._show_meta(self.player.meta, self.player.duration)
             self._refresh_state(self.player.state)
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._tick)
         self._timer.start(250)
+
+    @property
+    def idle(self) -> bool:
+        return self._idle
+
+    def _set_idle(self, idle: bool) -> None:
+        """1.5.0-rc.7 (C345) : une ligne avant la première écoute, lecteur complet ensuite (et jusqu'à la fermeture)."""
+        self._idle = idle
+        self.idle_line.setVisible(idle)
+        self.full.setVisible(not idle)
+        self.layout().invalidate()
+        self.updateGeometry()
+        if self.on_idle_changed is not None:
+            self.on_idle_changed()
+
+    def full_height(self) -> int:
+        """Hauteur du lecteur complet, même affiché en une ligne (place gardée en bas des pages en Liquid)."""
+        if not self._idle:
+            return self.sizeHint().height()
+        m = self.box.layout().contentsMargins()
+        o = self.layout().contentsMargins()
+        return self.full.sizeHint().height() + m.top() + m.bottom() + o.top() + o.bottom()
 
     def winfo_exists(self) -> bool:
         from shiboken6 import isValid
@@ -674,6 +709,8 @@ class PlayerBar(QWidget):
         self._refresh_nav()
 
     def _show_meta(self, meta: NowPlaying, duration: float) -> None:
+        if self._idle:
+            self._set_idle(False)
         self.title.setText(meta.title or t("player.untitled"))
         self.artist.setText(meta.artist or "")
         self.total.setText(format_duration(int(duration)))

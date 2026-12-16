@@ -11,7 +11,7 @@ STRINGS = {
     "tab.downloads": "Téléchargements & analyse",
     "tab.import": "Lien ou playlist",
     "tab.settings": "Paramètres",
-    "tab.feedback": "Retours",
+    "tab.feedback": "Signaler / proposer",
     "fb.intro": "Signalez un bug, proposez une idée, laissez un commentaire ou écrivez simplement un message : cela arrive directement à l'auteur. Ajoutez autant de remarques que vous voulez en un seul envoi, chacune avec son type, sa description et ses captures.",
     "fb.kind_bug": "Bug",
     "fb.kind_idea": "Idée",
@@ -34,9 +34,9 @@ STRINGS = {
     "fb.with_info_tip": "Aide beaucoup à comprendre un bug. Rien d'autre n'est envoyé.",
     "fb.send": "Envoyer",
     "fb.sending": "Envoi…",
-    "fb.sent_one": "{n} remarque envoyée. Merci !",
-    "fb.sent_many": "{n} remarques envoyées. Merci !",
-    "fb.thanks": "Merci pour votre retour !",
+    "fb.sent_one": "{n} remarque envoyée. Merci.",
+    "fb.sent_many": "{n} remarques envoyées. Merci.",
+    "fb.thanks": "Merci pour votre retour.",
     "fb.empty": "Écrivez au moins une remarque avant d'envoyer.",
     "fb.err_empty": "Écrivez au moins une remarque avant d'envoyer.",
     "fb.err_too_big": "Trop d'images, ou trop lourdes : retirez-en quelques-unes et réessayez.",
@@ -66,7 +66,7 @@ STRINGS = {
     "action.edit_metadata": "Modifier les infos…",
     "action.listen": "Écouter",
     "action.refresh": "Actualiser",
-    "action.connect": "Connecter",
+    "action.connect": "Ouvrir",
     "action.disconnect": "Déconnecter",
     "action.browse": "Parcourir…",
 
@@ -398,7 +398,7 @@ STRINGS = {
     "improve.confirm_many": "Télécharger les meilleures versions et remplacer ces {n} sons ?",
     "improve.started": "{n} meilleures versions en téléchargement (Téléchargements) ; chacune remplace son son une fois arrivée.",
     "watch.settings_title": "Dossier surveillé",
-    "watch.settings_hint": "Choisissez le dossier où arrivent vos achats (Bandcamp, Beatport…), vos promos ou vos téléchargements gratuits : chaque nouveau son qui y est enregistré est ajouté tout seul à la bibliothèque ouverte et analysé, une fois entièrement téléchargé. Il est ensuite rangé dans le sous-dossier « DJSync imported » (jamais supprimé) et marqué d'un œil dans la colonne Source.",
+    "watch.settings_hint": "Choisissez le dossier où arrivent vos achats (Bandcamp, Beatport…), vos promos ou vos téléchargements gratuits : chaque nouveau son qui y est enregistré est ajouté automatiquement à la bibliothèque ouverte et analysé, une fois entièrement téléchargé. Il est ensuite rangé dans le sous-dossier « DJSync imported » (jamais supprimé) et marqué d'un œil dans la colonne Source.",
     "watch.settings_off": "Aucun dossier (désactivé)",
     "watch.settings_browse": "Choisir…",
     "watch.settings_clear": "Désactiver",
@@ -414,7 +414,7 @@ STRINGS = {
     "watch.first_many": "{n} sons ajoutés depuis le dossier surveillé",
     "watch.open_playlist": "Voir la playlist",
     "watch.empty_title": "Les sons du dossier surveillé arrivent ici",
-    "watch.empty_on": "Enregistrez un fichier audio dans {folder} : il est ajouté et analysé tout seul.",
+    "watch.empty_on": "Enregistrez un fichier audio dans {folder} : il est ajouté et analysé automatiquement.",
     "watch.empty_off": "Aucun dossier choisi : Paramètres ▸ Bibliothèques ▸ Dossier surveillé (clic droit sur cette playlist).",
     "watch.open_folder": "Ouvrir le dossier surveillé",
     "watch.open_settings": "Réglages du dossier surveillé…",
@@ -638,7 +638,7 @@ STRINGS = {
     "cue.add_memory_tip": "Ajoute une mémoire au temps le plus proche du curseur",
     "cue.memory_tip": "Clic : y aller · clic droit : boucle, boucle active ou supprimer",
     "cue.add_memory_loop": "Boucle (mémoire ou active)",
-    "cue.add_memory_loop_tip": "Ajoute au curseur une mémoire de boucle (longueur au choix, calée sur la grille) : sur platine, l'appeler puis Reloop. Ou une boucle active : arrivée à cet endroit, la lecture boucle toute seule (une seule par son).",
+    "cue.add_memory_loop_tip": "Ajoute au curseur une mémoire de boucle (longueur au choix, calée sur la grille) : sur platine, l'appeler puis Reloop. Ou une boucle active : arrivée à cet endroit, la lecture boucle automatiquement (une seule par son).",
     "cue.go_memory": "Aller à cette mémoire",
     "cue.pad_empty_tip": "Pad {pad} vide : clic pour poser un cue au curseur",
     "cue.pad_set_tip": "Pad {pad} à {time} : clic pour écouter, clic droit pour les options",
@@ -646,7 +646,7 @@ STRINGS = {
     "cue.loop_n": "Boucle de {n} temps",
     "cue.no_loop": "Retirer la boucle",
     "cue.active_short": "actif",
-    "cue.active_on": "Boucle active (s'enclenche toute seule)",
+    "cue.active_on": "Boucle active (s'enclenche automatiquement)",
     "cue.active_off": "Ne plus être la boucle active",
     "cue.active_loop_n": "Boucle active de {n} temps",
     "cue.rename": "Renommer",
@@ -874,7 +874,7 @@ STRINGS = {
     "help.sc_grid_exit_loop": "Sortir de la boucle en cours",
     "help.sc_grid_shift": "Décaler toute la grille de 1 ms",
     "help.sc_grid_close": "Fermer la page",
-    "help.sc_uni_section": "Uniformiser titres, artistes, tags",
+    "help.sc_uni_section": "Corriger les infos (titres, artistes, tags)",
     "help.sc_uni_validate": "Appliquer la proposition du son choisi",
     "help.sc_uni_ignore": "Ignorer ce son",
     "help.sc_uni_search": "Chercher une autre version",
@@ -883,7 +883,7 @@ STRINGS = {
     "help.sc_uni_undo": "Annuler la dernière modification",
     "help.key_esc": "Échap",
     "help.sc_omnibar": "Chercher ou coller un lien (champ de recherche de l'Accueil), depuis n'importe où",
-    "help.sc_tabs": "Ctrl+1 Accueil, 2 Rechercher, 3 Bibliothèque, 4 Téléchargements, 5 Diagnostic, 6 Paramètres, 7 Haute qualité, 8 Lien ou playlist, 9 Retours",
+    "help.sc_tabs": "Ctrl+1 Accueil, 2 Rechercher, 3 Bibliothèque, 4 Téléchargements, 5 Diagnostic, 6 Paramètres, 7 Haute qualité, 8 Lien ou playlist, 9 Signaler / proposer",
     "help.sc_filter": "Champ de recherche / filtre de la page",
     "help.sc_play": "Lecture / pause (hors saisie de texte)",
     "help.sc_next": "Son suivant de la liste",
@@ -1064,7 +1064,7 @@ STRINGS = {
     "dl.fold_tip": "Replier ce panneau (son titre et ses boutons restent)",
     "dl.unfold_tip": "Déplier ce panneau",
     "lib.auto_lists": "Listes automatiques",
-    "lib.auto_lists_tip": "Listes que DJSync tient à jour tout seul : non analysés, hors playlist, fichiers introuvables, sans hot cue. Cliquer la flèche pour les replier ou les déplier.",
+    "lib.auto_lists_tip": "Listes que DJSync tient à jour automatiquement : non analysés, hors playlist, fichiers introuvables, sans hot cue. Cliquer la flèche pour les replier ou les déplier.",
     "lib.analyse_all": "Tout analyser ({n})",
     "lib.analyse_stop": "Arrêter l'analyse",
     "lib.empty_todo_title": "Tous les sons sont analysés",
@@ -1086,7 +1086,7 @@ STRINGS = {
     "task.failed": "Échec",
     "task.failed_tip": "Cliquer pour masquer",
     "task.duplicates": "Doublons",
-    "task.uniformize": "Uniformiser",
+    "task.uniformize": "Correction des infos",
     "player.edit_grid": "Modifier la grille de temps de ce son",
     "player.track_options": "Options du son",
     "player.not_on_drive": "Ce son n'est pas encore sur la clé.",
@@ -1201,7 +1201,7 @@ STRINGS = {
     "eject.own_msg": "DJSync tourne depuis {drive} : sa bibliothèque est fermée et enregistrée. Quittez DJSync, puis débranchez la clé.",
     "eject.own_ok": "Quitter DJSync",
     "engine.title": "Moteur de téléchargement",
-    "engine.hint": "DJSync télécharge avec yt-dlp. Il n'est jamais mis à jour tout seul : seulement à votre demande ici, ou quand les téléchargements échouent parce que YouTube a changé.",
+    "engine.hint": "DJSync télécharge avec yt-dlp. Il n'est jamais mis à jour automatiquement : seulement à votre demande ici, ou quand les téléchargements échouent parce que YouTube a changé.",
     "engine.state": "yt-dlp {version} ({origin}) · JavaScript : {js}",
     "engine.bundled": "intégré",
     "engine.updated": "mis à jour",
@@ -1314,7 +1314,7 @@ STRINGS = {
     "live.guide_done": "Terminé",
     "pdb_lock.title": "Rekordbox a ouvert cette clé",
     "pdb_lock.message": "Rekordbox affiche cette clé et garde export.pdb ouvert. DJSync peut quand même ajouter des sons, mais Rekordbox ne les verra qu'après avoir remonté la clé.",
-    "pdb_lock.detail": "export.pdb (anciennes platines) est réécrit tout seul dès que Rekordbox le libère. Annuler : la clé reste en lecture seule jusqu'à sa réouverture.",
+    "pdb_lock.detail": "export.pdb (anciennes platines) est réécrit automatiquement dès que Rekordbox le libère. Annuler : la clé reste en lecture seule jusqu'à sa réouverture.",
     "pdb_lock.continue": "Continuer",
     "pdb_lock.continued": "Les changements vont sur la clé ; export.pdb sera rattrapé dès que Rekordbox le libérera.",
     "pdb_lock.cancelled": "Clé gardée en lecture seule tant que Rekordbox l'a ouverte. Rouvrez-la une fois Rekordbox fermé.",
@@ -1332,7 +1332,7 @@ STRINGS = {
     "diagtab.missing": "Fichiers introuvables",
     "diagtab.dup": "Doublons",
     "diagtab.quality": "Qualité",
-    "diagtab.uniformize": "Uniformiser",
+    "diagtab.uniformize": "Corriger les infos",
     "diagtab.quality_title": "Qualité",
     "missing.see_in_diagnostic": "Voir dans le Diagnostic",
     "missing.skip": "Plus tard",
@@ -1530,7 +1530,7 @@ STRINGS = {
     "settings.ffmpeg_ok_short": "intégré et utilisable, rien à régler",
     "settings.ffmpeg_missing_short": "introuvable : indiquez son dossier",
     "settings.tech": "Clé USB",
-    "settings.tech_hint": "Rarement utile : forcer la lettre de la clé quand Windows ne la trouve pas toute seule.",
+    "settings.tech_hint": "Rarement utile : forcer la lettre de la clé quand Windows ne la trouve pas automatiquement.",
     "engine.short": "version {version}",
     "checkall.button": "Tout vérifier",
     "checkall.tip": "Vérifie d'un coup : version de DJSync, moteur de téléchargement, FFmpeg, clés branchées, export.pdb (mis à jour s'il ne l'est pas) et Diagnostic. Rien n'est installé sans votre clic.",
@@ -1592,7 +1592,7 @@ STRINGS = {
     "genre.genres_tip": "Genres tels qu'écrits dans la bibliothèque (Deezer), par ex. Rap/Hip Hop, Rap français",
     "genre.n_tracks": "{n} sons",
     "genre.remove": "Retirer cette playlist",
-    "genre.none": "Aucun son de cette bibliothèque n'a encore de genre. Les genres sont remplis au téléchargement (Paramètres ▸ Téléchargements ▸ métadonnées) ou avec Uniformiser.",
+    "genre.none": "Aucun son de cette bibliothèque n'a encore de genre. Les genres sont remplis au téléchargement (Paramètres ▸ Téléchargements ▸ métadonnées) ou avec Diagnostic ▸ Corriger les infos.",
     "genre.unassigned": "Genres dans aucune playlist : {names}",
     "genre.others": "Autres",
     "genre.off_title": "Désactiver les playlists par genre ?",
@@ -1637,14 +1637,14 @@ STRINGS = {
     "uni.scan_wait": "Recherche des propositions…",
     "uni.more": "Afficher les suivants ({n} restants)",
     "uni.nothing_changes": "Rien ne change pour ce son : modifiez un champ, ou Ignorer.",
-    "uni.scope_problems": "Seulement les sons à problèmes (artiste vide, titre de vidéo, pas de pochette…)",
+    "uni.scope_problems": "Seulement les sons à corriger (artiste vide, titre de vidéo, pas de pochette…)",
     "uni.scope_all": "Toute la bibliothèque",
     "uni.scope_recent": "Les 50 derniers ajoutés",
     "uni.scope_playlist": "Une playlist…",
-    "uni.menu": "Uniformiser",
-    "uni.menu_scope": "Uniformiser « {scope} »",
-    "uni.title": "Uniformiser · {scope}",
-    "uni.no_tracks": "Aucun son à uniformiser ici.",
+    "uni.menu": "Corriger les infos",
+    "uni.menu_scope": "Corriger les infos de « {scope} »",
+    "uni.title": "Corriger les infos · {scope}",
+    "uni.no_tracks": "Aucun son à corriger ici.",
     "uni.show": "Afficher",
     "uni.f_todo": "À revoir",
     "uni.f_validated": "Validés, pas encore enregistrés",
@@ -1727,8 +1727,8 @@ STRINGS = {
     "fb.logs_files": "Joindre les fichiers de la bibliothèque de la clé (PIONEER/rekordbox : export.pdb, exportLibrary.db…)",
     "fb.logs_files_tip": "Permet à l'auteur de reproduire un problème sur les platines. Contient la liste des sons et des playlists de la clé, pas la musique.",
     "fb.logs_send": "Envoyer le journal",
-    "fb.logs_sent": "Journal envoyé. Merci !",
-    "fb.logs_sent_no_files": "Journal envoyé, sans les fichiers de la bibliothèque (trop lourds). Merci !",
+    "fb.logs_sent": "Journal envoyé. Merci.",
+    "fb.logs_sent_no_files": "Journal envoyé, sans les fichiers de la bibliothèque (trop lourds). Merci.",
     "fb.logs_failed": "Impossible d'envoyer le journal (pas d'Internet ?). Réessayez plus tard.",
     "err_report.title": "Envoyer un rapport d'erreur ?",
     "err_report.sub": "DJSync a rencontré une erreur inattendue.",
@@ -1925,15 +1925,15 @@ STRINGS = {
     "searchtab.search": "Recherche",
     "searchtab.hq": "Haute qualité",
     "searchtab.import": "Lien ou playlist",
-    "home.todo": "À régler",
+    "home.todo": "À vérifier",
     "home.todo_count": "{n}",
     "home.todo_tip": "Ouvre cet onglet du Diagnostic",
     "home.todo_none": "Ouvrez une bibliothèque pour voir ce qui reste à régler (fichiers introuvables, doublons, qualité, infos).",
     "light.notice": "Mode léger actif sur ce PC ({machine}) : plus fluide sur un ordinateur modeste.",
     "light.notice_settings": "Réglages",
-    "set.button": "Prêt pour le set ?",
+    "set.button": "Contrôler la clé",
     "set.button_tip": "Vérifie cette clé en quelques secondes avant de partir : système de fichiers, export.pdb, fichiers, analyse, formats, cues, place, sauvegarde. Rien n'est modifié sans clic.",
-    "set.title": "Prêt pour le set ?",
+    "set.title": "Contrôler la clé",
     "set.sub": "Clé {drive} : tout ce dont les platines ont besoin, vérifié sans rien modifier.",
     "set.players": "Platines du club :",
     "set.players_all": "Je ne sais pas (pour toutes les platines)",
@@ -1951,7 +1951,7 @@ STRINGS = {
     "set.save": "Enregistrer le rapport…",
     "set.copied": "Rapport copié.",
     "set.saved": "Rapport enregistré : {path}",
-    "set.report_title": "DJSync, prêt pour le set ? Clé {drive}, {date}",
+    "set.report_title": "DJSync, contrôle de la clé {drive}, {date}",
     "set.report_players": "Platines : {players}",
     "set.row_fs": "Système de fichiers",
     "set.row_pdb": "export.pdb",
@@ -2064,9 +2064,9 @@ STRINGS = {
     "home.act_analyse_sub": "BPM, tonalité, grille, formes d'onde",
     "home.act_analyse_tip": "Analyse en arrière-plan les sons qui ne le sont pas encore.",
     "home.act_prepare": "Préparer une clé",
-    "home.act_prepare_sub": "Prêt pour le set ?",
+    "home.act_prepare_sub": "Contrôler la clé",
     "home.act_prepare_tip": "Prépare une clé vierge branchée (crée sa bibliothèque Rekordbox) ; sinon, vérifie la clé USB ouverte avant de partir jouer.",
-    "home.act_uniformize": "Uniformiser",
+    "home.act_uniformize": "Corriger les infos",
     "home.act_uniformize_sub": "Titres, artistes, infos propres",
     "home.act_uniformize_tip": "Remet au propre titres, artistes et infos, sur la portée choisie.",
     "home.act_transfer_tip": "Transférer et synchroniser des playlists entre une clé USB et cet ordinateur.",
@@ -2095,17 +2095,17 @@ STRINGS = {
     "tour.downloads_title": "Téléchargements",
     "tour.downloads": "Les téléchargements en cours et l'analyse (BPM, tonalité, grille, formes d'onde).",
     "tour.diagnostic_title": "Diagnostic",
-    "tour.diagnostic": "Un son en détail, fichiers introuvables, doublons, qualité et infos à remettre au propre.",
+    "tour.diagnostic": "Vérifier la bibliothèque (fichiers introuvables, doublons, qualité) et corriger les infos des sons.",
     "tour.settings_title": "Paramètres",
     "tour.settings": "Apparence, bibliothèques, téléchargement, analyse, et les réglages techniques.",
     "tour.drive_title": "Bibliothèque active",
-    "tour.drive": "La bibliothèque sur laquelle vous travaillez. Un clic : espace occupé, sauvegardes, « Prêt pour le set ? » et éjecter.",
+    "tour.drive": "La bibliothèque sur laquelle vous travaillez. Un clic : espace occupé, sauvegardes, « Contrôler la clé » et éjecter.",
     "tour.player_title": "Lecteur",
     "tour.player": "Écoutez n'importe quel son, avec sa forme d'onde. ☰ ouvre le même menu d'un son que partout ailleurs.",
     "tour.help_title": "Aide",
     "tour.help": "Raccourcis clavier, premiers pas, et cette visite quand vous voulez la revoir (F1).",
     # 1.4.2 (C24) : préparer une clé vierge
-    "home.unprepared_legacy_todo": "À faire : branchez la clé une fois sur Rekordbox 6 ou 7, ajoutez-y une playlist ou un son, puis éjectez-la. Vos sons et vos playlists restent sur la clé, et DJSync l'ouvre ensuite tout seul.",
+    "home.unprepared_legacy_todo": "À faire : branchez la clé une fois sur Rekordbox 6 ou 7, ajoutez-y une playlist ou un son, puis éjectez-la. Vos sons et vos playlists restent sur la clé, et DJSync l'ouvre ensuite automatiquement.",
     "prepare.button": "Préparer cette clé",
     "prepare.button_tip": "Crée la bibliothèque Rekordbox vide (dossier PIONEER) sur cette clé, sans Rekordbox. Rien de ce qui est déjà sur la clé n'est touché.",
     "prepare.title": "Préparer cette clé",
@@ -2203,7 +2203,7 @@ STRINGS = {
     "transfer.backup_label": "Avant transfert de playlists depuis {origin}",
     "task.transfer": "Transfert de playlists",
     "task.copy": "Copier vers",
-    "task.set_check": "Prêt pour le set ?",
+    "task.set_check": "Contrôle de la clé",
     "help.key_enter": "Entrée",
     "help.key_delete": "Suppr",
     "machine.describe": "{cores} cœurs, {mem} Go",
@@ -2222,8 +2222,8 @@ STRINGS = {
     "space.trim_confirm_many": "{n} points de restauration automatiques seront supprimés ({size} libérés). Les {keep} plus récents sont gardés.",
     "space.trim_confirm_detail": "L'état d'origine et vos propres points ne sont jamais supprimés. Impossible à annuler.",
     "space.trim_confirm_ok": "Supprimer",
-    "home.todo_unknown": "à mesurer",
-    "home.todo_unknown_tip": "Pas encore mesuré : ouvrez cet onglet du Diagnostic pour compter.",
+    "home.todo_unknown": "pas vérifié",
+    "home.todo_unknown_tip": "Pas encore vérifié : ouvrez le Diagnostic pour compter.",
     "watch.settings_target": "Ranger dans :",
     "watch.target_local": "la bibliothèque de l'ordinateur",
     "watch.target_usb": "la clé ouverte",
@@ -2231,13 +2231,13 @@ STRINGS = {
     "watch.waiting_one": "{n} fichier attend dans le dossier surveillé : il ira dans {target} dès qu'elle sera ouverte (Paramètres ▸ Bibliothèques ▸ Dossier surveillé).",
     "watch.waiting_many": "{n} fichiers attendent dans le dossier surveillé : ils iront dans {target} dès qu'elle sera ouverte (Paramètres ▸ Bibliothèques ▸ Dossier surveillé).",
     "diag.idle_last": "Derniers chiffres : {n} (le {date})",
-    "diag.idle_never": "Pas encore analysé sur cette bibliothèque",
-    "diag.idle_why": "Pour ne pas ralentir l'ordinateur, rien n'est calculé à l'ouverture du Diagnostic. Cliquez « Analyser maintenant » pour vérifier toute la bibliothèque.",
-    "diag.analyse_now": "Analyser maintenant",
-    "diag.idle_setting": "Analyser à l'ouverture (Paramètres)",
-    "settings.diag_auto": "Analyser la bibliothèque à l'ouverture du Diagnostic (plus lent sur une grosse bibliothèque)",
-    "settings.diag_auto_tip": "Décoché : le Diagnostic affiche les derniers chiffres et leur date, et ne calcule qu'avec « Analyser maintenant ».",
-    "uni.title_choose": "Uniformiser",
+    "diag.idle_never": "Pas encore vérifié",
+    "diag.idle_why": "Rien n'est calculé à l'ouverture, pour ne pas ralentir l'ordinateur.",
+    "diag.analyse_now": "Vérifier maintenant",
+    "diag.idle_setting": "Vérifier à l'ouverture (Paramètres)",
+    "settings.diag_auto": "Vérifier la bibliothèque à l'ouverture du Diagnostic (plus lent sur une grosse bibliothèque)",
+    "settings.diag_auto_tip": "Décoché : le Diagnostic affiche les derniers chiffres et leur date, et ne calcule qu'avec « Vérifier maintenant ».",
+    "uni.title_choose": "Corriger les infos",
     "uni.scope_label": "Regarder :",
     "uni.start": "Commencer",
     "uni.choose_first": "Choisissez ce qu'il faut regarder ci-dessus, puis « Commencer ». Rien n'est lu ni modifié avant.",
@@ -2619,7 +2619,7 @@ STRINGS = {
     "info.unsaved_stay": "Rester",
     "info.unsaved_discard": "Abandonner",
     # 1.5.0 (C275, C276, C278, C279, C282)
-    "nav.switch_to": "Passer à {name}",
+    "nav.switch_to": "{name}",
     "nav.switch_tip": "Faire de « {name} » la bibliothèque active (un clic, depuis n'importe quelle page)",
     "home.live_card_sub": "Une demande pendant un set, prête dans Rekordbox en moins d'une minute",
     "lib.selection_count_one": "{n} son sélectionné",
@@ -2629,11 +2629,11 @@ STRINGS = {
     "lib.selection_clear": "Cliquer pour retirer la sélection",
     "import.spotify_links_streaming": "Lecture des liens Spotify : {read}/{total} sons lus · correspondances {done}/{read}…",  # 1.4.5 (C286)
     "settings.style": "Style",  # 1.5.0
-    "settings.style_tip": "Classic : l'apparence d'origine de DJSync. Liquid : verre flouté et formes arrondies. Pro : dense et familier comme Rekordbox. Analog : métal brossé, écran LCD et jauges. Chaque fonction reste au même endroit ; la couleur et le fond restent les vôtres (retenus par style).",  # 1.5.0-rc.4 (C307)
+    "settings.style_tip": "Classic : l'apparence d'origine de DJSync. Liquid : panneaux en verre transparent et formes arrondies. Pro : compact et contrasté. Analog : métal brossé, écran LCD et jauges. Chaque fonction reste au même endroit ; la couleur et le fond restent les vôtres (retenus par style).",  # 1.5.0-rc.4 (C307)
     "style.recoredbox": "Pro",  # 1.5.0 ; 1.5.0-rc.4 (C307)
     "style.vibe": "Classic",  # 1.5.0 ; 1.5.0-rc.4 (C307)
-    "style.recoredbox_tip": "Le look de Rekordbox : noir, petit texte, lignes serrées, sélection bleue, son chargé en vert",  # 1.5.0-rc.3
-    "style.vibe_tip": "Le style d'origine de DJSync : arrondi et aéré",  # 1.5.0-rc.3
+    "style.recoredbox_tip": "Compact et contrasté : fond noir, petit texte, lignes serrées, plus de sons à l'écran",  # 1.5.0-rc.3
+    "style.vibe_tip": "Sombre et aéré : l'apparence d'origine de DJSync",  # 1.5.0-rc.3
     "welcome.progress": "Étape {i} sur {n} · encore {left}",  # 1.5.0
     "welcome.back": "Retour",  # 1.5.0
     "welcome.skip_page": "Passer cette page",  # 1.5.0
@@ -2648,7 +2648,7 @@ STRINGS = {
     "welcome.path_custom_sub": "Une page par réglage : apparence, taille, qualité de téléchargement, formes d'onde, aide, mode léger",  # 1.5.0
     "welcome.style_title": "Choisissez un style",  # 1.5.0
     "welcome.style_sub": "Toute l'application change aussitôt.",  # 1.5.0
-    "welcome.style_more": "Paramètres ▸ Accessibilité ▸ Couleurs pour revenir dessus à tout moment.",  # 1.5.0
+    "welcome.style_more": "Paramètres ▸ Apparence pour revenir dessus à tout moment.",  # 1.5.0
     "welcome.color_title": "Choisissez votre couleur",  # 1.5.0
     "welcome.color_sub": "Boutons, sélection et curseur de lecture la suivent.",  # 1.5.0
     "welcome.color_all": "Toutes les couleurs",  # 1.5.0
@@ -2697,19 +2697,19 @@ STRINGS = {
     "settings.background_rekordbox": "Noir Rekordbox",  # 1.5.0-rc.3
     "theme.family_styles": "Styles",  # 1.5.0-rc.2
     "style.vintage": "Analog",  # 1.5.0-rc.2 ; 1.5.0-rc.4 (C307)
-    "style.vintage_tip": "Les logiciels des années 2000, en sombre : métal brossé, boutons brillants en relief, bille de verre, afficheur LCD",  # 1.5.0-rc.3
+    "style.vintage_tip": "Métal brossé, boutons en relief, écran LCD et jauges, inspiré du matériel DJ",  # 1.5.0-rc.3
     "settings.background_vintage": "Métal brossé (Analog)",  # 1.5.0-rc.3
     "style.ios": "Liquid",  # 1.5.0-rc.3 (C299) ; 1.5.0-rc.4 (C307)
-    "style.vibe_line": "L'apparence d'origine de DJSync, sombre et sobre.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
-    "style.ios_line": "Verre flouté et formes arrondies, le plus moderne.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
-    "style.recoredbox_line": "Dense et familier comme Rekordbox, plus de sons à l'écran.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
-    "style.vintage_line": "Métal brossé, écran LCD et jauges, l'esprit du matériel DJ.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
+    "style.vibe_line": "Sombre et aéré, l'apparence d'origine de DJSync.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
+    "style.ios_line": "Panneaux en verre transparent et formes arrondies.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
+    "style.recoredbox_line": "Compact et contrasté, avec plus de sons à l'écran.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
+    "style.vintage_line": "Métal brossé, écran LCD et jauges, inspiré du matériel DJ.",  # 1.5.0-rc.4 (C309) : une ligne sous le style (accueil)
     "startup.check": "Vérification…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
     "startup.update": "Mise à jour…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
     "startup.start": "Démarrage…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
     "startup.modules": "Chargement des modules…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
     "startup.library": "Ouverture de la bibliothèque…",  # 1.5.0-rc.4 (C311) : étape de l'écran de démarrage
-    "style.ios_tip": "Comme une app d'iPad (Liquid Glass) : barre latérale, grand titre, listes arrondies, boutons et menus en verre, lecteur en verre flottant sur le contenu",  # 1.5.0-rc.3 (C299)
+    "style.ios_tip": "Panneaux, menus et lecteur en verre transparent, formes arrondies",  # 1.5.0-rc.3 (C299)
     "settings.background_ios": "Noir Liquid",  # 1.5.0-rc.3 (C299)
     # ---- 1.5.0-rc.5 (début)
     'settings.page_appearance': 'Apparence',
@@ -2765,8 +2765,8 @@ STRINGS = {
     "cue.unsuggest": "Retirer les cues proposés",
     "cue.unsuggest_tip": "Enlève les cues qui viennent d'être proposés ; les vôtres restent",
     "prep.title": "Préparer les nouveaux sons",
-    "prep.sub": "Vérifiez grilles et cues à la chaîne : chaque son joue depuis un passage fort, vous corrigez au besoin, puis Entrée passe au suivant. Quittez quand vous voulez : un son vérifié ne revient pas.",
-    "prep.card_sub": "Grilles et cues vérifiés à la chaîne, avant un set",
+    "prep.sub": "Vérification des grilles et des cues, son après son : chaque son joue depuis un passage fort, vous corrigez au besoin, puis Entrée passe au suivant. Un son vérifié ne revient pas.",
+    "prep.card_sub": "Vérification des grilles et des cues",
     "prep.button": "Préparer",
     "prep.menu_doubtful": "Grilles à vérifier",
     "prep.whole_library": "Toute la bibliothèque (derniers ajoutés d'abord)",
@@ -2807,4 +2807,6 @@ STRINGS = {
     "about.support_tip": "Dons par GitHub Sponsors. DJSync reste gratuit, avec ou sans.",
     "help.support_title": "Soutenir le projet",
     "help.support": "DJSync est gratuit et le reste : aucune fonction payante, aucune relance. S'il vous aide, vous pouvez le soutenir par GitHub Sponsors, une fois ou chaque mois.",
+    "home.kind_usb": "Clé USB",
+    "home.open_to_see": "Ouvrez-la pour voir ses sons et ses playlists",
 }

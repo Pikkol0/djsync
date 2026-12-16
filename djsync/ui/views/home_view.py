@@ -97,9 +97,9 @@ class _ActionTile(QPushButton):
         self._art = art
         text = vbox(spacing=theme.px(1))
         self.title_lbl = label(title, wrap=True)                 # 1.5.0-rc.7 (C340) : trois tuiles sur une ligne
-        self.title_lbl.setStyleSheet("font-weight: 600; background: transparent;")
+        self.title_lbl.setStyleSheet(f"font-size: {theme.font_pt(2):.1f}pt; font-weight: 600; background: transparent;")
         self.sub_lbl = label(sub, "dim", wrap=True)
-        self.sub_lbl.setStyleSheet("font-weight: 400; background: transparent;")
+        self.sub_lbl.setStyleSheet(f"font-size: {theme.font_pt(0.5):.1f}pt; font-weight: 400; background: transparent;")
         for w in (self.title_lbl, self.sub_lbl):
             w.setAttribute(Qt.WA_TransparentForMouseEvents)
             text.addWidget(w)
@@ -229,13 +229,12 @@ class HomeView(View):
         self.root.addSpacing(theme.px(8))
         self.root.addLayout(head)
         self.cards = QWidget()
-        # 1.5.0-rc.7 (C340) : bibliothèques côte à côte dès que la largeur le permet : l'Accueil tient sans défiler
         from PySide6.QtWidgets import QGridLayout
 
         self.cards_lay = QGridLayout(self.cards)
         self.cards_lay.setContentsMargins(0, 0, 0, 0)
         self.cards_lay.setSpacing(theme.px(8))
-        self._cards_cols = 1
+        self._cards_wide = True
         self.root.addWidget(self.cards)
 
         # 1.5.0 (C275) : « Que voulez-vous faire ? » retiré (chaque action a déjà sa place : recherche, cartes,
@@ -396,9 +395,8 @@ class HomeView(View):
             return
         for key, b in self.todo.items():
             n = counts.get(key)
-            # 1.4.2 (A2-17) : « à mesurer » plutôt qu'un tiret, avec sa bulle
-            b.setText(t(f"diagtab.{key}") + "  ·  " + (t("home.todo_count", n=n) if n is not None
-                                                        else t("home.todo_unknown")))
+            # 1.5.0-rc.7 (C341) : le nom seul tant que rien n'est compté (« pas vérifié » dans la bulle)
+            b.setText(t(f"diagtab.{key}") + ("  ·  " + t("home.todo_count", n=n) if n is not None else ""))
             b.setToolTip(t("home.todo_tip") if n is not None else t("home.todo_unknown_tip"))
             b.setProperty("todo", bool(n))
 
@@ -441,24 +439,19 @@ class HomeView(View):
         # T02 : les clés sans bibliothèque viennent après les bibliothèques utilisables
         self._place_cards([self._card(s) for s in summaries] + [self._unprepared_card(u) for u in unprepared])
 
-    def _card_columns(self, n: int) -> int:
-        width = self.scroll.viewport().width() - 2 * theme.px(18)
-        return max(1, min(n, width // theme.px(370)))
+    def _wide(self) -> bool:
+        """1.5.0-rc.7 (C341) : boutons à droite de la carte quand la largeur le permet, sinon dessous."""
+        return self.scroll.viewport().width() >= theme.px(820)
 
     def _place_cards(self, boxes: List[QWidget]) -> None:
-        cols = self._cards_cols = self._card_columns(len(boxes))
+        """1.5.0-rc.7 (C341) : les bibliothèques l'une au-dessus de l'autre, sur toute la largeur."""
+        self._cards_wide = self._wide()
         for i, box in enumerate(boxes):
-            last = i == len(boxes) - 1                          # dernière carte seule sur sa ligne : toute la largeur
-            self.cards_lay.addWidget(box, i // cols, i % cols, 1, cols - i % cols if last else 1)
-        for c in range(max(cols, self.cards_lay.columnCount())):
-            self.cards_lay.setColumnStretch(c, 1 if c < cols else 0)
+            self.cards_lay.addWidget(box, i, 0)
 
     def _rearrange_cards(self) -> None:
-        boxes = [self.cards_lay.itemAt(i).widget() for i in range(self.cards_lay.count())]
-        if boxes and self._card_columns(len(boxes)) != self._cards_cols:
-            for box in boxes:
-                self.cards_lay.removeWidget(box)
-            self._place_cards(boxes)
+        if self._summaries and self._wide() != self._cards_wide:
+            self._show(self._summaries)
 
     def _unprepared_card(self, u: Any) -> QWidget:
         """1.2.4 (T02) : clé branchée sans bibliothèque, avec ce qu'il faut faire."""
@@ -577,12 +570,19 @@ class HomeView(View):
         else:
             lay.addWidget(icon_label(icon, 28, theme.ACCENT if s.connected else theme.FAINT), 0, Qt.AlignTop)
 
-        mid = vbox(spacing=theme.px(6))
-        top = hbox(spacing=theme.px(8))
-        top.addWidget(label(s.drive.label or str(s.drive.root), "h2"))
-        state = chip(t("home.connected") if s.connected else t("home.detected"), "chip_ok" if s.connected else "chip")
+        mid = vbox(spacing=theme.px(5))
+        top = hbox(spacing=theme.px(10))
+        # 1.5.0-rc.7 (C341) : carte lisible : nom en grand, une ligne d'infos en clair au lieu des pastilles grises
+        name = label(s.drive.label or str(s.drive.root), "h2")
+        name.setStyleSheet(f"font-size: {theme.font_pt(5):.1f}pt; background: transparent;")
+        top.addWidget(name)
+        kind = t("local.collection") if s.is_local else t("home.kind_usb")
+        state = label(f"{kind}, {t('home.connected') if s.connected else t('home.detected')}", "dim")
+        state.setObjectName("home_state")
+        state.setStyleSheet(f"font-size: {theme.font_pt(0.5):.1f}pt; background: transparent;")
+        state_tip = []
         if s.connected and not s.is_local and s.has_pdb and s.pdb_state != "stale":
-            state.setToolTip(t("home.pdb_yes"))        # 1.4.4 (C232) : « export.pdb à jour » dans la bulle
+            state_tip.append(t("home.pdb_yes"))        # 1.4.4 (C232) : « export.pdb à jour » dans la bulle
         top.addWidget(state)
         if s.busy:
             busy = chip(t("local.rekordbox_open"), "chip_warn")
@@ -590,16 +590,24 @@ class HomeView(View):
             top.addWidget(busy)
         top.addStretch(1)
         mid.addLayout(top)
-        chips = FlowLayout(spacing=theme.px(6))        # 1.4.2 (A2-9, A2-17) : à la ligne si étroit
-        stale_detail = None                         # 1.3.0-rc.3 (C36) : export.pdb pas à jour sur cette clé
+        bits = []
         if s.tracks >= 0:
-            chips.addWidget(chip(plural("lib.tracks_one", "lib.tracks_many", s.tracks)))
-            chips.addWidget(chip(plural("home.playlists_one", "home.playlists_many", s.playlists)))
+            bits += [plural("lib.tracks_one", "lib.tracks_many", s.tracks),
+                     plural("home.playlists_one", "home.playlists_many", s.playlists)]
+        elif not s.connected:
+            bits.append(t("home.open_to_see"))
         if s.unanalysed > 0:
-            chips.addWidget(chip(plural("home.unanalysed_one", "home.unanalysed_many", s.unanalysed), "chip_warn"))
-        if s.is_local:
-            chips.addWidget(chip(t("local.collection")))
-        else:
+            bits.append(f'<span style="color: {theme.WARN}; font-weight: 600;">'
+                        + plural("home.unanalysed_one", "home.unanalysed_many", s.unanalysed) + "</span>")
+        if bits:
+            info = label("  ·  ".join(bits), "", wrap=True)
+            info.setObjectName("home_info")
+            info.setStyleSheet(f"font-size: {theme.font_pt(1.5):.1f}pt; background: transparent;")
+            mid.addWidget(info)
+        chips = FlowLayout(spacing=theme.px(6))        # alertes seulement (export.pdb, système de fichiers)
+        alerts = 0
+        stale_detail = None                         # 1.3.0-rc.3 (C36) : export.pdb pas à jour sur cette clé
+        if not s.is_local:
             pdb = None
             if not s.has_pdb:                       # 1.3.0 (T01) : anciennes platines sans playlists
                 pdb = chip(t("home.pdb_short_no"), "chip_warn")
@@ -613,22 +621,31 @@ class HomeView(View):
                 pdb.setCursor(Qt.PointingHandCursor)          # 1.3.1 (C28) : ouvre la section des réglages
                 pdb.mousePressEvent = lambda _e: self.open_settings("pdb")      # 1.3.1 (C90) ; 1.4.4 (C225) : carte visée
                 chips.addWidget(pdb)
+                alerts += 1
             if s.filesystem:
                 from ...db.usb import filesystem_compat
 
                 compat = filesystem_compat(s.filesystem)
-                fs = chip(s.filesystem if compat == "ok" else f"{s.filesystem} ⚠", "chip" if compat == "ok" else "chip_warn")
                 tips = {"ok": "home.fs_ok", "recent_only": "home.fs_recent_only", "unsupported": "home.fs_unsupported"}
-                fs.setToolTip(t(tips.get(compat, "home.fs_ok"), fs=s.filesystem))
-                chips.addWidget(fs)
-        mid.addLayout(chips)
+                tip = t(tips.get(compat, "home.fs_ok"), fs=s.filesystem)
+                if compat == "ok":                  # rien à signaler : dans la bulle de l'état
+                    state_tip.append(tip)
+                else:
+                    fs = chip(f"{s.filesystem} ⚠", "chip_warn")
+                    fs.setToolTip(tip)
+                    chips.addWidget(fs)
+                    alerts += 1
+        state.setToolTip("\n".join(state_tip))
+        if alerts:
+            mid.addLayout(chips)
         if stale_detail is not None:
             detail = label(t("home.pdb_detail", detail=stale_detail or "?"), "dim")
             detail.setWordWrap(True)
             mid.addWidget(detail)
-        actions = FlowLayout(spacing=theme.px(6))      # 1.4.2 : boutons à la ligne si étroit
+        wide = self._cards_wide
+        actions: Any = hbox(spacing=theme.px(8)) if wide else FlowLayout(spacing=theme.px(6))
         if s.connected:
-            actions.addWidget(button(t("home.open_library"), lambda: self.ctrl._emit("navigate", "library"),
+            actions.addWidget(button(t("action.connect"), lambda: self.ctrl._emit("navigate", "library"),
                                      kind="primary", icon="library"))
             if s.unanalysed > 0:
                 actions.addWidget(button(t("action.analyse"), lambda: self.ctrl._emit("show_unanalysed"), icon="wave"))
@@ -641,14 +658,20 @@ class HomeView(View):
                 upd.setToolTip(t("home.pdb_update_tip"))
                 upd.clicked.connect(lambda _c=False, b=upd: self._update_pdb(b))
                 actions.addWidget(upd)
+            if not s.is_local:                                   # 1.5.0-rc.7 (C341) : geste final, écrit en clair
+                out = button(t("action.eject"), self.ctrl.eject, icon="eject")
+                out.setObjectName("home_eject")
+                out.setToolTip(t("eject.hint"))
+                actions.addWidget(out)
         else:
             actions.addWidget(button(t("action.connect"), lambda d=s.drive: self.ctrl.connect(d), kind="primary",
                                      icon=icon))
         # 1.4.3-rc.2 (C217) : plus de bouton « Transférer et synchroniser » sur les cartes (aussi dans la
         # Bibliothèque : menu ☰ et clic droit sur une playlist). 1.5.0 (C275) : plus de bouton « Diagnostic »
         # (doublon de l'entrée du volet et de « À régler »)
-        mid.addLayout(actions)
         lay.addLayout(mid, 1)
+        if wide:
+            lay.addLayout(actions)
 
         if s.total:                                          # 1.5.0-rc.7 (C340) : espace en une ligne, en bas de la carte
             side = hbox(spacing=theme.px(10))
@@ -658,8 +681,9 @@ class HomeView(View):
             bar.setRange(0, 1000)
             bar.setValue(int(used * 1000))
             bar.setMinimumWidth(theme.px(60))
-            bar.setMaximumWidth(theme.px(260))
-            free = label(t("nav.free_space", free=human_size(s.free), total=human_size(s.total)), "dim")
+            bar.setMaximumWidth(theme.px(180))
+            free = label(t("nav.free_space", free=human_size(s.free), total=human_size(s.total)))
+            free.setStyleSheet(f"font-size: {theme.font_pt(0.5):.1f}pt; background: transparent;")
             if s.connected:                                   # 1.3.1 (C27) : détail de l'espace
                 for w in (free, bar):
                     w.setCursor(Qt.PointingHandCursor)
@@ -667,9 +691,10 @@ class HomeView(View):
                     w.mousePressEvent = lambda _e: self.open_space()
             side.addWidget(bar, 1)
             side.addWidget(free)
-            side.addStretch(0)
+            side.addStretch(1)
             mid.addLayout(side)
-        mid.addStretch(1)
+        if not wide:
+            mid.addLayout(actions)
         box.setToolTip(str(s.drive.db_dir) if s.is_local else str(s.drive.root))
         return box
 

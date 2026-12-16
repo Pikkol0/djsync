@@ -62,6 +62,7 @@ TABS = [  # (clé, clé i18n, icône, classe)
 # et Lien ou playlist (onglets en haut de ces pages) ; « Diagnostic » n'est pas une vue (il ouvre ses pages) ;
 # Retours passe sur la ligne du bas, avec l'Aide.
 NAV = [("home", "tab.home", "home"), ("search", "nav.find", "search"), ("library", "tab.library", "library"),
+       ("live", "live.title", "live"),                     # 1.5.0-rc.7 (C341) : ouvre la page Mode live
        ("downloads", "nav.downloads", "downloads"), ("diagnostic", "nav.diagnostic", "diagnostic"),
        ("settings", "tab.settings", "settings")]
 DIAG_ALERTS = ("missing", "dup", "quality")             # 1.4.2 (A2-15) : compteur du volet
@@ -193,6 +194,7 @@ class DJSyncApp(QMainWindow):
         self._current: Optional[str] = None
         self._compact: Optional[bool] = None
         self._nav: Dict[str, QPushButton] = {}
+        self._nav_entry: Optional[str] = None                 # entrée du volet allumée (C341)
         self.views: Dict[str, View] = {}
         self._status_timer = QTimer(self)
         self._status_timer.setSingleShot(True)
@@ -544,6 +546,8 @@ class DJSyncApp(QMainWindow):
         for key, text_key, icon_name in NAV:
             if key == "diagnostic":                       # 1.4.1 (C140) : une entrée, sans sous-entrées
                 b = button(t(text_key), lambda: self.open_diagnostic(), kind="nav")
+            elif key == "live":                           # 1.5.0-rc.7 (C341)
+                b = button(t(text_key), lambda: self._nav_live(), kind="nav")
             else:
                 b = button(t(text_key), lambda k=key: self._nav_go(k), kind="nav")
             b.setCheckable(True)
@@ -592,13 +596,17 @@ class DJSyncApp(QMainWindow):
         self.eject_btn.hide()
         uh.addWidget(self.eject_btn)
         ul.addLayout(uh)
+        # 1.5.0-rc.7 (C341) : « Éjecter » écrit, sous la jauge ; l'icône ne sert plus que sur la carte en une ligne
+        self.eject_text_btn = button(t("action.eject"), self.ctrl.eject, icon="eject")
+        self.eject_text_btn.setToolTip(t("eject.hint"))
+        self.eject_text_btn.hide()
         self._usb_head = uh                                 # 1.4.2 (C182) : sa largeur compte pour celle du volet
         self.usb_label = label("", wrap=True)
         self.usb_bar = QProgressBar()
         self.usb_bar.setRange(0, 1000)
         self.usb_bar.setTextVisible(False)
         self.usb_free = label("", "dim", wrap=True)
-        for w in (self.usb_label, self.usb_bar, self.usb_free):
+        for w in (self.usb_label, self.usb_bar, self.usb_free, self.eject_text_btn):
             ul.addWidget(w)
         # 1.4.2 (C182) : carte cliquable (Espace, Sauvegardes, Éjecter) ; replié, l'anneau ouvre le même menu
         self.usb_ring = MiniRing("usb", lambda: self.drive_menu(self.usb_ring))   # B73
@@ -625,6 +633,7 @@ class DJSyncApp(QMainWindow):
         self.help_btn.setIconSize(QSize(theme.px(theme.nav_icon()), theme.px(theme.nav_icon())))
         self.help_btn.setToolTip(t("help.button") + " (F1)")
         lay.addSpacing(theme.px(4))
+        lay.addWidget(self.feedback_btn)                  # 1.5.0-rc.7 (C342) : « Signaler / proposer » sur sa ligne
         # 1.2.0-rc.4 (B09) : la barre se replie seule quand la fenêtre est étroite ; ce bouton la
         # déplie ou la replie à la demande (choix retenu dans les réglages).
         self.fold_btn = button("", self._toggle_sidebar, kind="nav")
@@ -634,8 +643,8 @@ class DJSyncApp(QMainWindow):
 
         self.bottom_row = QBoxLayout(QBoxLayout.LeftToRight)
         self.bottom_row.setSpacing(theme.px(3))
-        self.bottom_row.addWidget(self.feedback_btn, 1)
         self.bottom_row.addWidget(self.help_btn)
+        self.bottom_row.addStretch(1)
         self.bottom_row.addWidget(self.fold_btn)
         lay.addLayout(self.bottom_row)
         return bar
@@ -665,7 +674,8 @@ class DJSyncApp(QMainWindow):
         bar.box.sheen = QColor(255, 255, 255, 56) if dark else QColor(255, 255, 255, 200)     # C314 : reflet du verre
         bar.box.base_tints = (QColor(bar.box.tint_top), QColor(bar.box.tint_bottom))   # C320 : teinte de la pochette
         bar.apply_cover_tint()
-        self._float_space = bar.sizeHint().height() + theme.px(self.FLOAT_BOTTOM) + theme.px(6)
+        bar.on_idle_changed = self._place_player                  # 1.5.0-rc.7 (C345)
+        self._float_space = bar.full_height() + theme.px(self.FLOAT_BOTTOM) + theme.px(6)
 
         class _Follow(QObject):
             def eventFilter(self_, _obj: Any, e: Any) -> bool:  # noqa: N802,N805 (API Qt)
@@ -1016,12 +1026,13 @@ class DJSyncApp(QMainWindow):
         self.help_btn.setText("")                                        # C182 : « ? » seul, détail dans la bulle
         if not compact:          # au moins le plus long libellé (langue, zoom), et la ligne du bas (C182)
             bottom = sum(max(b.sizeHint().width(), b.minimumWidth())
-                         for b in (self.feedback_btn, self.help_btn, self.fold_btn)) \
-                + 2 * self.bottom_row.spacing() + 2 * margin
+                         for b in (self.help_btn, self.fold_btn)) \
+                + self.bottom_row.spacing() + 2 * margin
             head = self.usb_icon.sizeHint().width() + self.usb_title.sizeHint().width() \
                 + self.eject_btn.sizeHint().width() + 2 * self._usb_head.spacing() + 2 * (margin + cpx(10))
             width = max([theme.px(SIDEBAR_WIDTH), bottom, head]
-                        + [b.sizeHint().width() + theme.px(24) for b in self._nav.values()])
+                        + [b.sizeHint().width() + theme.px(24) for b in self._nav.values()]
+                        + [self.feedback_btn.sizeHint().width() + 2 * margin])
         self.sidebar.setFixedWidth(width)
         self.logo_text.setVisible(not compact)
         self.fold_btn.setIcon(qicon("go" if compact else "back", 18, theme.DIM))
@@ -1189,6 +1200,7 @@ class DJSyncApp(QMainWindow):
 
     def _check_nav(self, entry: Optional[str]) -> None:
         """Coche l'entrée du volet `entry` (une seule à la fois ; Retours est sur la ligne du bas)."""
+        self._nav_entry = entry
         for k, b in list(self._nav.items()) + [("feedback", self.feedback_btn)]:
             active = k == entry
             try:
@@ -1203,6 +1215,11 @@ class DJSyncApp(QMainWindow):
             last = getattr(self.ctrl.settings, "search_tab", "search")
             key = last if last in self.views else "search"
         self.show_view(key)
+
+    def _nav_live(self) -> None:
+        """1.5.0-rc.7 (C341) : « Mode live » du volet ; l'entrée garde son état si la page ne s'ouvre pas."""
+        self._check_nav(self._nav_entry)
+        self.open_live()
 
     def go(self, key: str) -> None:
         """1.4.2 (C182) : une page par son nom (raccourcis Ctrl+chiffre) ; « diagnostic » ouvre ses pages."""
@@ -1273,7 +1290,9 @@ class DJSyncApp(QMainWindow):
             self.usb_line.setText(self.usb_label.text() + (f"  ·  {free}" if free else ""))
             self.usb_line.setProperty("role", self.usb_label.property("role"))
             restyle(self.usb_line)
-        self.eject_btn.setVisible(bool(drive) and not local and not self._compact)
+        can_eject = bool(drive) and not local and not self._compact
+        self.eject_btn.setVisible(can_eject and line)
+        self.eject_text_btn.setVisible(can_eject and not line)
         self.usb_bar.setVisible(show_bar and not self._compact and not line)
         self.usb_free.setVisible(show_bar and not self._compact and not line)
         self.usb_box.setToolTip(str(drive) if drive else self.usb_label.text())
@@ -1850,7 +1869,9 @@ class DJSyncApp(QMainWindow):
         if getattr(page, "no_nav", False):                  # 1.4.2 (A2-12) : page sans entrée du volet
             self._check_nav(None)
         else:
-            self._check_nav("diagnostic" if diag else nav_key(self._current))
+            # 1.5.0-rc.7 (C341) : le volet n'allume que la page où l'on est (Mode live, Diagnostic) ; rien pour une page
+            # ouverte par-dessus (Transférer, Préparer, Grille et cues…)
+            self._check_nav("diagnostic" if diag else getattr(page, "nav_entry", None))
         self.stack.setCurrentWidget(page)
         from .widgets import name_icon_buttons
 
