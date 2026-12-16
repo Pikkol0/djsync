@@ -1,14 +1,15 @@
 /* Site de DJSync : styles communs à l'accueil (index.html) et au guide (guide.html).
    Téléphone d'abord, puis tablette (≥ 720 px) et ordinateur (≥ 1040 px). Thème clair / sombre.
-   Habillage façon logiciel de mix : gris neutres, angles droits, bleu de sélection, formes d'onde 3 bandes. */
+   Habillage : écrans sombres d'un logiciel de mix, panneaux en verre très transparent, violet comme seul accent
+   (les couleurs des hot cues restent dans la platine). */
 @font-face {
   font-family: "Archivo";
   src: url("fonts/archivo.woff2") format("woff2-variations"), url("fonts/archivo.woff2") format("woff2");
   font-weight: 100 900; font-stretch: 62% 125%; font-style: normal; font-display: swap;
 }
-@property --brand { syntax: "<color>"; inherits: true; initial-value: #1f5fd6; }
+@property --brand { syntax: "<color>"; inherits: true; initial-value: #7c5ce0; }
 :root {
-  --brand: #1f5fd6; --on-brand: #ffffff;
+  --brand: #7c5ce0; --on-brand: #ffffff;
   --A: #3ee06d; --B: #ff4d6d; --C: #ff9a3c; --D: #ffd84a; --E: #34d6e0; --F: #6b8cff; --G: #b79cff; --H: #ff5fd2;
   --play: #ffffff;
   --screen: #101114; --screen-2: #1b1d21; --screen-line: #2e3137; --screen-text: #eceef1; --screen-dim: #9a9fa8;
@@ -17,7 +18,7 @@
   --spring: linear(0, .36 8%, .85 19%, 1.06 28%, 1.09 34%, 1.01 50%, .99 62%, 1);
 }
 [data-theme="dark"] {
-  --bg: #0b0c0e; --tile: #131518; --tile-2: #181a1e; --tile-solid: #1b1d21;
+  --bg: #0d0b14; --tile: #131518; --tile-2: #181a1e; --tile-solid: #1b1d21;
   --line: #26292e; --line-2: #3a3e45;
   --text: #eceef1; --dim: #a9aeb7; --faint: #7f858f; --brand-ink: color-mix(in oklab, var(--brand), #fff 38%);
   --glass: #1b1d21; --shadow: 0 18px 50px rgba(0, 0, 0, .5);
@@ -25,7 +26,7 @@
   color-scheme: dark;
 }
 [data-theme="light"] {
-  --bg: #e9ebee; --tile: #f6f7f8; --tile-2: #eef0f2; --tile-solid: #ffffff;
+  --bg: #eceaf4; --tile: #f6f7f8; --tile-2: #eef0f2; --tile-solid: #ffffff;
   --line: #d3d7dc; --line-2: #b4bac2;
   --text: #15171a; --dim: #4b515a; --faint: #656b75; --brand-ink: color-mix(in oklab, var(--brand), #000 30%);
   --glass: #f6f7f8; --shadow: 0 18px 40px rgba(20, 24, 32, .18);
@@ -81,7 +82,7 @@ html:not(.is-fr) .fr, html.is-fr .en { display: none !important; }
   border: 1px solid var(--line-2); border-radius: var(--r-l); padding: 8px; display: grid; box-shadow: var(--shadow); }
 .menu nav a { color: var(--text); text-decoration: none; padding: 12px 14px; border-radius: 3px; font-size: 1.02rem; }
 .menu nav a:hover { background: var(--line); }
-.menu nav a.dl { margin-top: 6px; background: var(--brand); color: var(--on-brand); font-weight: 700; text-align: center; }
+.menu nav a.dl, .menu nav a.dl:hover { margin-top: 6px; background: var(--brand); color: var(--on-brand); font-weight: 700; text-align: center; }
 
 /* ---------------------------------------------------------------- boutons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px;
@@ -303,7 +304,6 @@ h3 { font-weight: 750; font-stretch: 110%; font-size: 1.16rem; line-height: 1.2;
 /* ---------------------------------------------------------------- questions */
 .faq { display: grid; gap: 10px; }
 .faq details { background: var(--tile); border: 1px solid var(--line); border-radius: 3px; padding: 0 18px; }
-.faq details:nth-child(4n+2), .faq details:nth-child(4n+3) { background: var(--tile-2); }
 .faq details[open] { border-color: var(--line-2); }
 .faq summary:hover { color: var(--brand-ink); }
 .faq summary { cursor: pointer; list-style: none; font-weight: 650; padding: 17px 30px 17px 0; position: relative; }
@@ -423,7 +423,7 @@ footer p { margin: 0; max-width: 90ch; }
 .bar .bar-star { display: none; }
 .menu nav a.menu-star { margin-top: 6px; justify-content: center; padding: 10px 14px; min-height: 0; }
 .star-btn.big { min-height: 48px; font-size: 1rem; padding-left: 16px; }
-.star-card { margin: 26px 0 0; padding: 20px 22px; border-radius: var(--r-l); border: 1px solid var(--line); background: var(--tile);
+.star-card { margin: 26px 0 0; padding: 20px 24px; border-radius: var(--r-l); border: 1px solid var(--line); background: var(--tile);
   display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 .star-card p { margin: 0; color: var(--dim); max-width: 62ch; }
 .star-card p b { color: var(--text); }
@@ -484,6 +484,46 @@ footer p { margin: 0; max-width: 90ch; }
 .star-toast.glass { position: fixed; --g-blur: 12px; background: color-mix(in srgb, var(--bg) 45%, transparent); border-radius: 26px; }
 .last .btn.ghost.glass { background: var(--g-fill); }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--tile-solid) !important; backdrop-filter: none; -webkit-backdrop-filter: none; } }
+/* ---- panneaux en verre : le fond (halos violets, fixe) est déjà doux, pas besoin de flouter : léger à afficher */
+body::before { content: ""; position: fixed; inset: -10%; z-index: -2; pointer-events: none; background:
+  radial-gradient(46vmax 40vmax at 12% 8%, color-mix(in srgb, var(--brand) var(--halo), transparent), transparent 72%),
+  radial-gradient(50vmax 46vmax at 96% 48%, color-mix(in srgb, var(--brand) calc(var(--halo) * .8), transparent), transparent 72%),
+  radial-gradient(44vmax 38vmax at 30% 108%, color-mix(in srgb, var(--brand) calc(var(--halo) * .75), transparent), transparent 72%);
+  animation: drift 26s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translate3d(3%, -3%, 0) scale(1.06); } }
+[data-theme="dark"] { --halo: 46%; --p-top: rgba(255, 255, 255, .075); --p-bot: rgba(255, 255, 255, .02); }
+[data-theme="light"] { --halo: 34%; --p-top: rgba(255, 255, 255, .62); --p-bot: rgba(255, 255, 255, .3); }
+.fact, .card, .os article, .faq details, .testers, .testers .links-list a, .star-card, .last-in, .deckbox, .window, .note, .table-wrap, .doc ol.steps li, .pill, .toc a { position: relative; border: 0;
+  background: linear-gradient(180deg, var(--p-top), var(--p-bot)); box-shadow: inset 0 1px 22px -10px var(--g-hi), 0 14px 40px -18px rgba(0, 0, 0, .45); }
+.fact::after, .card::after, .os article::after, .faq details::after, .testers::after, .testers .links-list a::after, .star-card::after, .last-in::after, .deckbox::after, .window::after, .note::after, .table-wrap::after, .doc ol.steps li::after, .pill::after, .toc a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 4;
+  background: linear-gradient(135deg, var(--g-hi), var(--g-edge) 28%, var(--g-edge) 66%, var(--g-lo));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.toc a { border-radius: 18px; }
+.toc { background: none; }
+.fact, .card, .os article, .star-card, .note, .table-wrap, .doc ol.steps li { border-radius: 22px; }
+.deckbox, .testers, .last-in { border-radius: 30px; }
+.faq details { border-radius: 20px; }
+.testers .links-list a { border-radius: 18px; }
+.window { border-radius: 18px; }
+.window .chrome { background: none; border-bottom-color: var(--g-edge); }
+.window .chrome > span, .last-in, .last h2, .deckbox { color: var(--text); }
+.last .intro { color: var(--dim); }
+.stack .window { background: linear-gradient(180deg, #2a2440, #17131f); }
+.stack .window .chrome > span { color: #f2eef9; }
+.stage, .track { border-radius: 14px; }
+.stage { border-color: var(--g-edge); }
+.pad { border-radius: 14px; border-color: rgba(255, 255, 255, .12); }
+.info p { color: var(--text); } .info li, .readout .title small { color: var(--dim); }
+.readout .title { color: var(--text); }
+.bars { color: var(--faint); }
+.fact .ico { border-radius: 14px; background: color-mix(in srgb, var(--brand) 26%, transparent); color: var(--brand-ink); box-shadow: inset 0 1px 1px -.5px var(--g-hi); }
+.os article.you { box-shadow: inset 0 0 0 1.5px var(--brand), inset 0 1px 18px -8px var(--g-hi), 0 18px 50px -20px color-mix(in srgb, var(--brand) 70%, transparent); }
+.os .you-tag, .badge { border-radius: 999px; }
+.vid-short video, .vid-tour video { border-radius: 20px; border-color: var(--g-edge); }
+.fact, .card, .os article, .testers .links-list a, .star-card { transition: transform .5s var(--spring), opacity .7s var(--ease); }
+@media (hover: hover) {
+  .anim .fact.in:hover, .anim .card.in:hover, .anim .os article.in:hover, .testers .links-list a:hover { transform: translateY(-4px) scale(1.01); transition-delay: 0s !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
