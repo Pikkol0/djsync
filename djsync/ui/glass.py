@@ -59,6 +59,7 @@ def apply_window_chrome(window: Any, style: str, dark: bool) -> bool:
 DWMWA_SYSTEMBACKDROP_TRANSIENT = 3          # Acrylic (fenêtres passagères : menus, bulles)
 DWMWCP_ROUNDSMALL = 3
 BLUR_STEP = 6                               # réduction avant agrandissement lissé (≈ flou gaussien)
+CLEAR_STEP = 1                              # 1.5.0-rc.7 (C339) : flou très léger, comme le verre « clair » d'iOS
 REFRESH_MS = 120                            # copie floutée du contenu de dessous, ≈ 8 fois par seconde
 
 
@@ -168,7 +169,7 @@ class _Shared:
             finally:
                 self.rendering = False
                 p.end()
-            self.pixmap = blurred(pm, max(2, int(BLUR_STEP * BACKDROP_SCALE)))
+            self.pixmap = blurred(pm, CLEAR_STEP)                 # 1.5.0-rc.7 (C339) : on devine ce qu'il y a dessous
             self.dirty = self.stale = False
             self.renders += 1
             for f in frames:
@@ -296,10 +297,10 @@ def _make_glass_frame() -> Any:
             q = QPainter(out)
             q.setRenderHint(QPainter.Antialiasing)
             q.setRenderHint(QPainter.SmoothPixmapTransform)
-            steps = 8
+            steps = 12
             for i in range(steps):
                 f = (1 - i / (steps - 1)) ** 2
-                d, pull = self.lens * i / steps, min(self.lens * 1.4, h * 0.36) * f
+                d, pull = self.lens * i / steps, min(self.lens * 2.2, h * 0.42) * f
                 clip = QPainterPath()
                 clip.addRoundedRect(QRectF(d, d, w - 2 * d, h - 2 * d), max(1, self.radius - d), max(1, self.radius - d))
                 q.setClipPath(clip)
@@ -395,7 +396,7 @@ def popup_backdrop_image(popup: Any) -> Any:
     p = QPainter(out)
     p.drawPixmap(seen.topLeft() - box.topLeft(), win.grab(seen))
     p.end()
-    return blurred(out, 5)
+    return blurred(out, 2)
 
 
 def _POPUP_FLAG() -> Any:

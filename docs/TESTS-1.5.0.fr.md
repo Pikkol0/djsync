@@ -382,7 +382,7 @@ Tests automatiques : `tests/test_v150_rc7.py`.
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
 | STY-36 | Auteur | Windows | Style Liquid, sombre puis clair : Accueil, Bibliothèque, Grille et cues, Paramètres. | Fond doux de la couleur choisie sur toute la fenêtre ; volet, panneau des playlists, cartes, boutons, champs et listes en verre, liseré clair en haut. Rien ne change de place, tout reste lisible. |
-| STY-37 | Auteur | Windows | Bibliothèque : faire défiler une longue playlist sous le lecteur ; ouvrir un clic droit, un sous-menu, une liste déroulante. | Le lecteur laisse voir les lignes floutées, déformées près de son bord ; menus en verre avec ce qu'il y a derrière ; défilement fluide. |
+| STY-37 | Auteur | Windows | Bibliothèque : faire défiler une longue playlist sous le lecteur ; ouvrir un clic droit, un sous-menu, une liste déroulante. | Le lecteur laisse reconnaître les lignes dessous (flou léger, comme sur iPhone), déformées près de son bord, et son titre reste lisible ; menus en verre avec ce qu'il y a derrière ; défilement fluide. |
 | STY-38 | Auteur | Windows | Luminosité « Noir pur », puis autre couleur d'accent, puis styles Classic, Pro et Analog. | Noir pur : fond noir, halos discrets. Le verre prend la couleur choisie. Les trois autres styles n'ont pas changé. |
 
 ### Soutenir le projet (C270)

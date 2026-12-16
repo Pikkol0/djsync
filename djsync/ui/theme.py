@@ -771,19 +771,19 @@ def glass_css() -> dict:
         return f"qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba({v}, {top}), stop:1 rgba({v}, {bottom}))"
 
     if dark:
-        line, edge = f"rgba({v}, 0.13)", f"rgba({v}, 0.34)"
+        line, edge = f"rgba({v}, 0.16)", f"rgba({v}, 0.46)"
         return {
-            "card": grad(0.095, 0.035), "card_hover": grad(0.15, 0.075), "btn": grad(0.15, 0.06),
-            "btn_hover": grad(0.24, 0.12), "field": f"rgba({v}, 0.075)", "field_hover": f"rgba({v}, 0.12)",
-            "nav_on": grad(0.20, 0.10), "list": f"rgba({v}, 0.025)",
-            "rim": f"border: 1px solid {line}; border-top-color: {edge};", "line": line, "popup": 0.42,
+            "card": grad(0.06, 0.012), "card_hover": grad(0.12, 0.05), "btn": grad(0.11, 0.03),
+            "btn_hover": grad(0.20, 0.09), "field": f"rgba({v}, 0.05)", "field_hover": f"rgba({v}, 0.10)",
+            "nav_on": grad(0.17, 0.07), "list": f"rgba({v}, 0.012)",
+            "rim": f"border: 1px solid {line}; border-top-color: {edge};", "line": line, "popup": 0.24,
         }
     line, edge = "rgba(0, 0, 0, 0.10)", f"rgba({v}, 0.95)"
     return {
-        "card": grad(0.66, 0.36), "card_hover": grad(0.85, 0.60), "btn": grad(0.80, 0.45),
+        "card": grad(0.44, 0.18), "card_hover": grad(0.66, 0.40), "btn": grad(0.62, 0.28),
         "btn_hover": grad(0.95, 0.70), "field": f"rgba({v}, 0.50)", "field_hover": f"rgba({v}, 0.72)",
         "nav_on": grad(0.90, 0.60), "list": f"rgba({v}, 0.30)",
-        "rim": f"border: 1px solid {line}; border-top-color: {edge};", "line": line, "popup": 0.55,
+        "rim": f"border: 1px solid {line}; border-top-color: {edge};", "line": line, "popup": 0.34,
     }
 
 
@@ -881,7 +881,7 @@ QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus {{ border: 1px solid {TEX
 QLineEdit[role="big"] {{ border-radius: {p(19)}px; padding: {p(11)}px {p(20)}px; background: rgba({g}, 0.10);
               border: 1px solid rgba({g}, 0.16); }}
 QPlainTextEdit[role="big"] {{ border-radius: {p(10)}px; }}
-QComboBox QAbstractItemView {{ border-radius: {p(12)}px; background: {rgba(ELEV, v["popup"] + 0.12)}; {v["rim"]} }}
+QComboBox QAbstractItemView {{ border-radius: {p(12)}px; background: {rgba(ELEV, v["popup"] + 0.08)}; {v["rim"]} }}
 QCheckBox::indicator {{ border-radius: {p(4)}px; }}
 
 QTableView {{ background: {v["list"]}; {v["rim"]} border-radius: {p(12)}px; alternate-background-color: transparent; }}
@@ -911,6 +911,9 @@ QSlider::sub-page:horizontal:hover {{ background: {ACCENT}; }}
 QSlider::handle:horizontal {{ width: {p(12)}px; margin: -{p(4)}px 0; border-radius: {p(6)}px; background: {TEXT}; border: 0; }}
 QSlider::handle:horizontal:hover {{ background: {TEXT}; }}
 QWidget#qt_scrollarea_vcontainer, QWidget#qt_scrollarea_hcontainer, QAbstractScrollArea::corner {{ background: transparent; }}
+QLabel[role="chip"], QFrame[role="panel"] QLabel[role="chip"] {{ background: {v["field_hover"]}; }}
+QLabel[role="chip_ok"], QFrame[role="panel"] QLabel[role="chip_ok"] {{ background: {rgba(ACCENT, 0.28)}; color: {accent_text()}; }}
+QLabel[role="chip_warn"], QFrame[role="panel"] QLabel[role="chip_warn"] {{ background: {rgba(WARN, 0.18)}; }}
 QLabel[role="accent"] {{ color: {accent_text()}; }}
 QLabel[role="faint"] {{ color: {faint_text()}; }}
 QScrollBar:vertical {{ width: {p(10)}px; }}

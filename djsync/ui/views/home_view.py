@@ -41,13 +41,18 @@ def art_tile(icon: str, size: int, color: str, solid: bool = False) -> Any:
     p = QPainter(pm)
     p.setRenderHint(QPainter.Antialiasing)
     r = QRectF(pad, pad, px, px)
-    radius = max(theme.px(4), px * 0.08)
-    for i in range(4, 0, -1):                                       # ombre douce
+    dark = theme.luminance(theme.BG) < 0.5
+    clear = theme.is_ios() and color != theme.ACCENT                        # 1.5.0-rc.7 (C339) : tuile neutre = verre
+    radius = max(theme.px(4), px * (0.2 if clear else 0.08))
+    for i in range(0 if clear else 4, 0, -1):                                       # ombre douce
         shade = QColor(0, 0, 0, 22)
         p.setPen(Qt.NoPen)
         p.setBrush(shade)
         p.drawRoundedRect(r.adjusted(-i * 0.6, i * 0.9, i * 0.6, i * 1.4), radius + i, radius + i)
-    if solid:
+    if clear:
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(255, 255, 255, 26 if dark else 120))
+    elif solid:
         p.setBrush(QColor(color))
     else:
         g = QLinearGradient(r.topLeft(), r.bottomRight())
@@ -55,8 +60,12 @@ def art_tile(icon: str, size: int, color: str, solid: bool = False) -> Any:
         g.setColorAt(1, QColor(theme.mix(color, "#0B0B12", 0.72)))
         p.setBrush(g)
     p.drawRoundedRect(r, radius, radius)
+    if clear:
+        from ..glass import draw_rim
+
+        draw_rim(p, r.adjusted(0.5, 0.5, -0.5, -0.5), radius, dark)
     k = int(px * 0.46)
-    ic = qicon(icon, max(12, k), "#FFFFFF").pixmap(k, k)
+    ic = qicon(icon, max(12, k), "#FFFFFF" if dark or not clear else theme.TEXT).pixmap(k, k)
     p.drawPixmap(int(r.center().x() - k / 2), int(r.center().y() - k / 2), ic)
     p.end()
     lab = QLabel()
