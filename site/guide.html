@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DJSync guide — first steps, shortcuts, troubleshooting, FAQ</title>
 <meta name="description" content="How to use DJSync: from a blank USB drive to the decks, keyboard shortcuts, updates, troubleshooting, privacy and frequently asked questions.">
-<meta name="theme-color" content="#0d0a14" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f5f3fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1d21">
 <meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://pikkol0.github.io/djsync/guide.html">
 <link rel="icon" href="logo.png">
@@ -21,15 +20,12 @@
     var d = document.documentElement, h = (location.hash || "").toLowerCase();
     var fr = h === "#fr" || (h !== "#en" && /^fr\b/i.test(navigator.language || ""));
     if (fr) { d.classList.add("is-fr"); d.lang = "fr"; }
-    if (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) d.dataset.theme = "light";
   })();
 </script>
 </head>
 <body>
-<div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
-
 <header class="bar" id="top">
-  <div class="bar-in">
+  <div class="bar-in"><i class="glass bar-glass" aria-hidden="true"></i>
     <a class="brand" href="index.html"><img src="logo.png" alt="" width="30" height="30">DJSync</a>
     <nav class="links">
       <a href="index.html#features"><span class="en">Features</span><span class="fr" lang="fr">Fonctions</span></a>
@@ -47,7 +43,7 @@
     <a class="btn primary small get" href="index.html#install"><span class="en">Download</span><span class="fr" lang="fr">Télécharger</span></a>
     <details class="menu">
       <summary class="icon-btn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></summary>
-      <nav>
+      <nav class="glass">
         <a href="index.html"><span class="en">Home</span><span class="fr" lang="fr">Accueil</span></a>
         <a href="index.html#features"><span class="en">Features</span><span class="fr" lang="fr">Fonctions</span></a>
         <a href="index.html#compat"><span class="en">Compatibility</span><span class="fr" lang="fr">Compatibilité</span></a>
@@ -225,7 +221,7 @@
       <p class="intro"><span class="en">Free and open source. Keep a copy of your drive, then try it.</span><span class="fr" lang="fr">Libre et gratuit. Gardez une copie de votre clé, puis essayez.</span></p>
       <div class="cta">
         <a class="btn primary" href="index.html#install"><span class="en">Download DJSync</span><span class="fr" lang="fr">Télécharger DJSync</span></a>
-        <a class="btn ghost" href="index.html#testers"><span class="en">Help test it</span><span class="fr" lang="fr">Aider à tester</span></a>
+        <a class="btn ghost glass" href="index.html#testers"><span class="en">Help test it</span><span class="fr" lang="fr">Aider à tester</span></a>
       </div>
     </div>
   </div>

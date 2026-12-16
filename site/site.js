@@ -58,15 +58,16 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
     v.addEventListener("play", function () { pl.classList.add("playing"); v.controls = true; });
   });
 
-  // ---- En-tête : la visite complète par défaut ; le bouton à côté passe à la version courte (cadre en portrait), et retour
-  var alt = $("hero-alt"), hp = $("hero-player");
-  var SRC = { tour: ["videos/djsync-tour.mp4", "clips/tour-poster.jpg"], short: ["videos/djsync-short.mp4", "videos/djsync-short.jpg"] };
-  if (alt && hp) alt.addEventListener("click", function () {
-    var to = alt.dataset.v, v = hp.querySelector("video"), wasPlaying = !v.paused;
-    v.pause(); v.src = SRC[to][0]; v.poster = SRC[to][1]; hp.dataset.v = to;
-    $("hero-window").classList.toggle("portrait", to === "short");
-    alt.dataset.v = to === "short" ? "tour" : "short";
-    if (wasPlaying) v.play().catch(function () {}); else { hp.classList.remove("playing"); v.controls = false; }
+  // ---- En-tête : deux fenêtres de même taille ; un clic sur celle de derrière la passe devant (l'autre s'arrête)
+  var stack = $("hero-stack");
+  if (stack) stack.querySelectorAll(".swap").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var next = b.parentNode, old = stack.querySelector(".window.front"), ov = old.querySelector("video"), wasPlaying = !ov.paused;
+      ov.pause(); old.classList.remove("front"); next.classList.add("front");
+      if (wasPlaying) next.querySelector("video").play().catch(function () {});
+      var f = next.querySelector(".player.playing") ? next.querySelector("video") : next.querySelector(".cover");
+      f.focus({ preventScroll: true });
+    });
   });
 
   // ---- Onglets (captures, vidéos) : une pastille glisse sous l'onglet choisi, le panneau entre du bon côté ;
@@ -84,6 +85,7 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
         if (on && i !== curTab && !reduce) { panel.classList.remove("from-left", "from-right"); void panel.offsetWidth; panel.classList.add(dir); }
         if (!on) panel.querySelectorAll("video").forEach(function (v) { v.pause(); });
       });
+      if (i !== curTab) { ind.classList.remove("drop"); void ind.offsetWidth; ind.classList.add("drop"); }
       curTab = i; place();
     }
     tabs.forEach(function (t, i) {
@@ -115,7 +117,7 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
   //      sans jamais passer devant le reste. Rien si « réduire les animations ».
   var shot = document.querySelector(".hero-shot");
   if (shot && !reduce) {
-    var win = shot.querySelector(".window"), wide = window.matchMedia("(min-width: 1040px)"), ticking = false;
+    var win = shot.querySelector(".stack"), wide = window.matchMedia("(min-width: 1040px)"), ticking = false;
     var move = function () {
       ticking = false;
       var r = shot.getBoundingClientRect(), vh = window.innerHeight;
@@ -165,14 +167,13 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
   }
   var defs = el("defs", {}), clipPath = el("clipPath", { id: "played" }), rect = el("rect", { x: 0, y: 0, width: 0, height: 100 });
   clipPath.appendChild(rect); defs.appendChild(clipPath); svg.appendChild(defs);
-  for (var b = 0; b <= BARS; b += 4) svg.appendChild(el("rect", { x: b / BARS * 1000, y: 0, width: b % 16 ? .6 : 1.2, height: 100, fill: b % 16 ? "#231e2f" : "#3a3348" }));
-  var outer = wave(WF.o), core = wave(WF.c);
-  svg.appendChild(el("path", { d: outer, fill: "#3e3360" }));
-  svg.appendChild(el("path", { d: core, fill: "#6f6390" }));
-  var lit = el("g", { "clip-path": "url(#played)" });
-  lit.appendChild(el("path", { d: outer, fill: "#b79cff" }));
-  lit.appendChild(el("path", { d: core, fill: "#f4efff" }));
-  svg.appendChild(lit);
+  for (var b = 0; b <= BARS; b += 4) svg.appendChild(el("rect", { x: b / BARS * 1000, y: 0, width: b % 16 ? .6 : 1.2, height: 100, fill: b % 16 ? "#26292e" : "#4a4f58" }));
+  // Trois bandes : graves bleus, médiums orange, aigus blancs ; la partie déjà jouée est assombrie
+  var mid = WF.o.map(function (v, i) { return WF.c[i] + (v - WF.c[i]) * .5; });
+  svg.appendChild(el("path", { d: wave(WF.o), fill: "#1f6fe0" }));
+  svg.appendChild(el("path", { d: wave(mid), fill: "#f0962e" }));
+  svg.appendChild(el("path", { d: wave(WF.c.map(function (v) { return v * .6; })), fill: "#f7ecd8" }));
+  svg.appendChild(el("rect", { x: 0, y: 0, width: 1000, height: 100, fill: "#101114", "fill-opacity": .62, "clip-path": "url(#played)" }));
   var flagEls = [];
   CUES.forEach(function (c, i) {
     var f = document.createElement("span"); f.className = "flag"; f.textContent = c;
@@ -205,7 +206,7 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
     flagEls.forEach(function (x, j) { x.classList.toggle("on", j === i); });
     box.style.setProperty("--c", "var(--" + CUES[i] + ")");
     $("stage-letter").textContent = CUES[i];
-    if (inView) { root.style.setProperty("--brand", COLORS[i]); root.style.setProperty("--on-brand", "#120d1a"); }
+    if (inView) { root.style.setProperty("--brand", COLORS[i]); root.style.setProperty("--on-brand", "#0b0c0e"); }
     var name = panels[i].dataset.clip;
     video.poster = "clips/" + name + ".jpg";
     video.src = "clips/" + name + ".mp4";
@@ -252,7 +253,7 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
   });
   select(0); draw();
   whenVisible(box, function () {
-    inView = true; root.style.setProperty("--brand", COLORS[cur]); root.style.setProperty("--on-brand", "#120d1a"); setPlaying();
+    inView = true; root.style.setProperty("--brand", COLORS[cur]); root.style.setProperty("--on-brand", "#0b0c0e"); setPlaying();
   }, function () {
     inView = false; root.style.removeProperty("--brand"); root.style.removeProperty("--on-brand"); setPlaying();
   });
@@ -284,5 +285,51 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
     var m = href.match(/releases\/latest\/download\/(.+)$/);
     if (m) { count("download-" + m[1]); showToast(); }
     else if (/\/releases\/latest$/.test(href)) { count("download-releases"); showToast(); }
+  });
+})();
+
+// ---- Verre liquide : reflet qui suit la souris, barre qui se resserre au défilement, et fond déformé près des bords.
+//      La déformation passe par un filtre SVG dans backdrop-filter : Chromium sur ordinateur seulement ; ailleurs, le CSS garde un léger flou.
+(function () {
+  var root = document.documentElement, els = [].slice.call(document.querySelectorAll(".glass"));
+  function onScroll() { var y = window.scrollY; if (y > 60) root.classList.add("scrolled"); else if (y < 20) root.classList.remove("scrolled"); }
+  window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  els.forEach(function (g) {
+    (g.classList.contains("bar-glass") ? g.parentNode : g).addEventListener("pointermove", function (e) {
+      var r = g.getBoundingClientRect(); g.style.setProperty("--gx", ((e.clientX - r.left) / r.width * 100).toFixed(1) + "%");
+    });
+  });
+  if (!navigator.userAgentData || !("ResizeObserver" in window) || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;   // téléphones : flou seul, plus léger
+  var NS = "http://www.w3.org/2000/svg", holder = document.createElementNS(NS, "svg");
+  holder.setAttribute("width", 0); holder.setAttribute("height", 0); holder.setAttribute("aria-hidden", "true"); holder.style.position = "absolute";
+  document.body.appendChild(holder);
+  function make(name, at, parent) { var e = document.createElementNS(NS, name); for (var k in at) e.setAttribute(k, at[k]); parent.appendChild(e); return e; }
+  // Carte de déplacement : neutre au centre, vers l'intérieur sur une bande le long du bord arrondi (forme d'une lentille)
+  function map(w, h, rad, band) {
+    var c = document.createElement("canvas"); c.width = w; c.height = h;
+    var x = c.getContext("2d"), im = x.createImageData(w, h), d = im.data, cx = w / 2, cy = h / 2;
+    for (var j = 0; j < h; j++) for (var i = 0; i < w; i++) {
+      var px = i + .5 - cx, py = j + .5 - cy, qx = Math.abs(px) - (cx - rad), qy = Math.abs(py) - (cy - rad);
+      var ox = Math.max(qx, 0), oy = Math.max(qy, 0), l = Math.hypot(ox, oy), depth = rad - l - Math.min(Math.max(qx, qy), 0), nx = 0, ny = 0;
+      if (l > 0) { nx = ox / l; ny = oy / l; } else if (qx > qy) nx = 1; else ny = 1;
+      var f = depth < band ? Math.pow(1 - Math.max(0, depth) / band, 2) : 0, o = (j * w + i) * 4;
+      d[o] = 128 - Math.sign(px) * nx * f * 127; d[o + 1] = 128 - Math.sign(py) * ny * f * 127; d[o + 2] = 128; d[o + 3] = 255;
+    }
+    x.putImageData(im, 0, 0); return c.toDataURL();
+  }
+  els.forEach(function (g, n) {
+    var f = make("filter", { id: "lens" + n, x: 0, y: 0, filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" }, holder);
+    var img = make("feImage", { x: 0, y: 0, result: "m", preserveAspectRatio: "none" }, f), timer = 0, was = "";
+    make("feDisplacementMap", { "in": "SourceGraphic", in2: "m", scale: 46, xChannelSelector: "R", yChannelSelector: "G" }, f);
+    function size() {
+      var w = g.offsetWidth, h = g.offsetHeight; if (!w || !h || was === w + "x" + h) return;
+      was = w + "x" + h;
+      var rad = Math.min(parseFloat(getComputedStyle(g).borderRadius) || 0, w / 2, h / 2);
+      if (/%/.test(getComputedStyle(g).borderRadius)) rad = Math.min(w, h) / 2;
+      [f, img].forEach(function (e) { e.setAttribute("width", w); e.setAttribute("height", h); });
+      img.setAttribute("href", map(w, h, rad, Math.min(22, h * .4)));
+      g.style.setProperty("--lens", "url(#lens" + n + ")");
+    }
+    new ResizeObserver(function () { clearTimeout(timer); timer = setTimeout(size, 120); }).observe(g); size();
   });
 })();
