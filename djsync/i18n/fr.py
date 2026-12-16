@@ -656,8 +656,8 @@ STRINGS = {
     "cue.delete": "Supprimer",
     "cue.modified": "cues modifiés",
     "msg.cues_saved": "Cues enregistrés (originaux copiés dans DJSync_Backups/anlz).",
-    "grid.leave_title": "Quitter sans enregistrer ?",
-    "grid.leave_msg": "La grille ou les cues de ce son ont été modifiés et ne sont pas enregistrés.",
+    "grid.leave_title": "Enregistrer avant de quitter ?",
+    "grid.leave_msg": "La grille ou les cues de ce son ont été modifiés.",
     "grid.leave_confirm": "Quitter sans enregistrer",
     "grid.back": "Retour",
     "grid.loading": "Chargement de la grille…",
@@ -2809,4 +2809,6 @@ STRINGS = {
     "help.support": "DJSync est gratuit et le reste : aucune fonction payante, aucune relance. S'il vous aide, vous pouvez le soutenir par GitHub Sponsors, une fois ou chaque mois.",
     "home.kind_usb": "Clé USB",
     "home.open_to_see": "Ouvrez-la pour voir ses sons et ses playlists",
+    "grid.unsaved": "Non enregistré",
+    "grid.leave_stay": "Rester",
 }

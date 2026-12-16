@@ -656,8 +656,8 @@ STRINGS = {
     "cue.delete": "Delete",
     "cue.modified": "cues changed",
     "msg.cues_saved": "Cues saved (originals copied to DJSync_Backups/anlz).",
-    "grid.leave_title": "Leave without saving?",
-    "grid.leave_msg": "The beat grid or the cues of this track were changed and are not saved.",
+    "grid.leave_title": "Save before leaving?",
+    "grid.leave_msg": "The grid or the cues of this track were changed.",
     "grid.leave_confirm": "Leave without saving",
     "grid.back": "Back",
     "grid.loading": "Loading the grid…",
@@ -2809,4 +2809,6 @@ STRINGS = {
     "help.support": "DJSync is free and stays free: no paid feature, no reminder. If it helps you, you can support it through GitHub Sponsors, once or every month.",
     "home.kind_usb": "USB drive",
     "home.open_to_see": "Open it to see its tracks and playlists",
+    "grid.unsaved": "Not saved",
+    "grid.leave_stay": "Stay",
 }

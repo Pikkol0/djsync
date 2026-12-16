@@ -316,7 +316,7 @@ class GridCanvas(QWidget):
         return super().event(e)
 
 
-COVER_PX = 96                  # 1.4.4 (C215) : pochette de Grille et cues
+COVER_PX = 48                  # 1.5.0-rc.7 (B157) : pochette sur la ligne du titre, fixe
 
 
 class WaveStyleBar(QWidget):
@@ -446,6 +446,7 @@ class GridEditor(QWidget):
         self.magnet = magnet if magnet in MAGNET_DIVISIONS else 0
         self._label_top, self._label_bottom = 14, 32               # bande des étiquettes (B16, recalculée au dessin)
         self._lead_ms = self._timeline_lead(track)
+        self._leave_after_save = False          # 1.5.0-rc.7 (B157) : « Enregistrer » choisi en quittant
         self._kick1: Optional[float] = None     # 1.4.2 (C194) : 1er kick posé, en attente du second
         # 1.4.2 (C212) : page dans une zone qui défile (1.4.3-rc.2 : aussi à l'horizontale, fenêtre étroite).
         # Fenêtre trop basse (ou zoom fort) : la page garde la hauteur minimale de chaque bloc et une barre de défilement apparaît, au lieu de tasser les
@@ -461,10 +462,18 @@ class GridEditor(QWidget):
         inner.setObjectName("grid_inner")
         self.body = vbox(inner, margins=theme.px(18), spacing=theme.px(8))
         self.page_area.setWidget(inner)
-        outer.addWidget(self.page_area)
+        # 1.5.0-rc.7 (B157) : ligne du titre fixe, au-dessus de la zone qui défile : Retour, Grille juste et Enregistrer
+        # restent visibles quelle que soit la hauteur de la fenêtre (ils étaient en bas, cachés sous le lecteur)
+        self.header = QWidget()
+        head_col = vbox(self.header, spacing=theme.px(6))
+        head_col.setContentsMargins(theme.px(18), theme.px(12), theme.px(18), theme.px(6))
+        outer.addWidget(self.header)
+        outer.addWidget(self.page_area, 1)
+        self.body.setContentsMargins(theme.px(18), theme.px(4), theme.px(18), theme.px(12))
 
-        head = hbox()
-        head.addWidget(button(t("grid.back"), self.close, kind="flat", icon="back"))
+        head = hbox(spacing=theme.px(10))
+        self.back_btn = button(t("grid.back"), self.close, icon="back")
+        head.addWidget(self.back_btn)
         # 1.4.4 (C215) : pochette du son, en grand, à côté du titre
         from PySide6.QtWidgets import QLabel
 
@@ -474,21 +483,31 @@ class GridEditor(QWidget):
         head.addWidget(self.cover)
         self._load_cover(track)
         titles = vbox(spacing=0)
-        titles.addWidget(label(track.display_name, "title"))
-        self.info = label(t("grid.loading"), "dim")
+        from .widgets import ElidedLabel
+
+        self.title_lbl = ElidedLabel(track.display_name, "h2")            # titre long : coupé par « … », jamais les boutons
+        self.title_lbl.setStyleSheet(f"font-size: {theme.font_pt(5):.1f}pt; font-weight: 700; background: transparent;")
+        titles.addWidget(self.title_lbl)
+        self.info = ElidedLabel(t("grid.loading"), "dim")
         titles.addWidget(self.info)
         head.addLayout(titles, 1)
-        head.addWidget(label(t("grid.view"), "dim"))
+        self.unsaved_lbl = label(t("grid.unsaved"), "warn")
+        self.unsaved_lbl.hide()
+        head.addWidget(self.unsaved_lbl)
+        # 1.4.2 (C204) : marquer la grille « vérifiée » sans rien y changer
+        self.checked_btn = button(t("grid.checked_btn"), self._grid_ok, icon="check", tooltip=t("grid.checked_tip"))
+        self._grid_marked = bool(getattr(self.ctrl, "grid_checked", lambda _i: False)(self.track.content_id))
+        head.addWidget(self.checked_btn)
+        self.save_btn = button(t("action.save"), self._save, kind="primary", icon="check")
+        self.save_btn.setEnabled(False)
+        head.addWidget(self.save_btn)
+        head_col.addLayout(head)
         self.view_menu = QComboBox()
         self.view_menu.addItems([view_label(v) for v in VIEW_CHOICES])
         self.view_menu.setCurrentText(view_label(self.view_s))
         self.view_menu.currentTextChanged.connect(self._view_changed)
-        head.addWidget(self.view_menu)
-        head.addWidget(icon_button("minus", lambda: self.zoom(1), t("grid.zoom_out")))
-        head.addWidget(icon_button("plus", lambda: self.zoom(-1), t("grid.zoom_in")))
-        self.body.addLayout(head)
         if run is not None:
-            self.body.addWidget(run.strip(self))
+            head_col.addWidget(run.strip(self))
 
         # 1.3.0-rc.3 (B20) : son dont le fichier audio est introuvable
         self.missing = label(t("grid.file_missing"), "err", wrap=True)
@@ -579,6 +598,11 @@ class GridEditor(QWidget):
         self.fixed_box.toggled.connect(self._set_fixed)
         play.addWidget(self.fixed_box)
         self._magnet_enable()
+        play.addSpacing(theme.px(12))                      # B157 : durée visible à côté du curseur, plus dans le titre
+        play.addWidget(label(t("grid.view"), "dim"))
+        play.addWidget(self.view_menu)
+        play.addWidget(icon_button("minus", lambda: self.zoom(1), t("grid.zoom_out")))
+        play.addWidget(icon_button("plus", lambda: self.zoom(-1), t("grid.zoom_in")))
         self.body.addLayout(play)
 
         from .cue_pads import CuePanel
@@ -677,21 +701,15 @@ class GridEditor(QWidget):
         # gardé) ; « Appliquer à » (B131) au-dessus quand le son a plusieurs passages
         self._build_tabs(grid_card, tempo_card)
 
-        # barre d'enregistrement : à gauche l'état et « Annuler les modifications », à droite Retour et Enregistrer
+        # ce qui a changé et « Annuler les modifications » (B157 : Retour, Grille juste et Enregistrer sont en haut)
         bar = hbox(spacing=theme.px(8))
         self.state_lbl = label("", "chip_warn")
         self.state_lbl.hide()
         bar.addWidget(self.state_lbl)
         self.reset_btn = button(t("grid.reset"), self._reset, kind="flat", icon="refresh")
+        self.reset_btn.hide()
         bar.addWidget(self.reset_btn)
-        bar.addStretch(1)                       # 1.4.4 (C237) : un seul Retour (en haut)
-        # 1.4.2 (C204) : marquer la grille « vérifiée » sans rien y changer
-        self.checked_btn = button(t("grid.checked_btn"), self._grid_ok, icon="check", tooltip=t("grid.checked_tip"))
-        self._grid_marked = bool(getattr(self.ctrl, "grid_checked", lambda _i: False)(self.track.content_id))
-        bar.addWidget(self.checked_btn)
-        self.save_btn = button(t("action.save"), self._save, kind="primary", icon="check")
-        self.save_btn.setEnabled(False)
-        bar.addWidget(self.save_btn)
+        bar.addStretch(1)
         self.body.addLayout(bar)
 
         for seq, fn in ((Qt.Key_Left, lambda: self._shift(-1)), (Qt.Key_Right, lambda: self._shift(1)),
@@ -1418,6 +1436,9 @@ class GridEditor(QWidget):
         self.state_lbl.setText("  ·  ".join(parts))
         self.state_lbl.setVisible(bool(parts))                  # 1.4.1 (C59) : pastille seulement s'il y a à enregistrer
         self.reset_btn.setEnabled(bool(parts))
+        self.reset_btn.setVisible(bool(parts))
+        self.unsaved_lbl.setVisible(bool(parts))
+        self.unsaved_lbl.setToolTip("\n".join(parts))
 
     def _refresh_tempo(self, p: Any) -> None:
         """1.4.3 (C16) : bandeau « à vérifier » et boutons Grille fixe / Grille par passage."""
@@ -1791,7 +1812,7 @@ class GridEditor(QWidget):
             def done(_r: Any) -> None:
                 if beats is not None:                         # 1.4.4 (B125) : grille corrigée, enregistrée
                     self._downbeat_resolved()
-                if self.run is not None:                      # 1.5.0-rc.7 (C331) : grille vérifiée, son suivant
+                if self.run is not None and not self._leave_after_save:      # C331 : grille vérifiée, son suivant
                     self.run.saved(self)
                     return
                 if self.winfo_exists():
@@ -1834,8 +1855,13 @@ class GridEditor(QWidget):
                 self._leaving = True
                 self.close()
 
-            ConfirmDialog(self, t("grid.leave_title"), t("grid.leave_msg"), leave,
-                          confirm_text=t("grid.leave_confirm"), danger=True)
+            def save() -> None:
+                self._leave_after_save = True
+                self._save()
+
+            # 1.5.0-rc.7 (B157) : trois choix : rester, quitter sans enregistrer, enregistrer
+            ConfirmDialog(self, t("grid.leave_title"), t("grid.leave_msg"), save, confirm_text=t("action.save"),
+                          cancel_text=t("grid.leave_stay"), other=(t("grid.leave_confirm"), leave))
             return False
         self._closed = True
         self._timer.stop()
