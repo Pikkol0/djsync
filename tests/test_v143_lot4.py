@@ -440,7 +440,14 @@ def test_c213_set_check_lists_grids_and_see_opens_the_library(demo, monkeypatch)
     assert keys.index("grids") == keys.index("analysis") + 1
     row = page.rows["grids"]
     assert row["action"] is not None and row["text"].property("role") == "warn"
-    row["action"].click()
+    row["action"].click()                                          # 1.5.0-rc.7 (C331) : vérifiés à la chaîne
+    from djsync.ui.prep_run import PrepareDialog
+
+    dialogs = demo.findChildren(PrepareDialog)
+    assert dialogs and dialogs[0].ids == ids
+    dialogs[0].close()
+    demo.show_view("library")
+    lib_view.show_tracks(ids, "3 beat grids", view="prepare")
     assert pump(demo, 4, lambda: demo.current == "library" and lib_view.table.count == 3)
     assert lib_view.focus_banner.isVisible() and "3" in lib_view.focus_lbl.text()
     assert "analysis" not in lib_view.table.user_hidden and lib_view._views.current == "prepare"
