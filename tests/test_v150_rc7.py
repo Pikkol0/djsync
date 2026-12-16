@@ -396,3 +396,19 @@ def test_c340_live_mode_in_sight_as_soon_as_the_app_opens(quiet, style):  # noqa
         assert pump(quiet, 3, lambda: home.scroll.verticalScrollBar().maximum() == 0), (style, size)
         assert y(home.todo_row, True) <= y(quiet.player_bar), (style, size)
     assert not quiet.errors
+
+
+def test_c339_pages_opened_on_demand_have_the_same_background(quiet):  # noqa: F811
+    """Diagnostic, Transfert, Mode live… : ces pages gardaient l'ancien fond noir à côté du volet de verre."""
+    from djsync.ui import theme
+
+    quiet.resize(1280, 800)
+    _use(quiet, "ios")
+    for open_page in (lambda: quiet.open_diagnostic("missing"), quiet.open_transfer, quiet.open_live):
+        open_page()
+        pump(quiet, 0.5, lambda: False)
+        img = quiet.stack.grab().toImage()
+        c = img.pixelColor(img.width() // 2, 8)
+        assert c.name().upper() != theme.BG.upper() and c.blue() > c.green() + 20
+    css = theme.stylesheet()
+    assert "QTreeView::indicator" in css                         # cases des listes : même dessin que les autres cases

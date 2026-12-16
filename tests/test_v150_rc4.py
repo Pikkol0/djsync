@@ -218,8 +218,21 @@ def test_c304_lists_of_every_page_scroll_under_the_player(quiet):  # noqa: F811
     assert quiet.views["downloads"].an_table.bottom_inset == space
     search = quiet.stack.currentWidget()
     assert search.property("liquidUnder") == 0 and search.layout().contentsMargins().bottom() >= space
-    sb = settings.sections.verticalScrollBar()
-    assert sb.maximum() > 0                                       # fin de liste : la dernière section remonte
+    # 1.5.0-rc.7 (C339) : pas de défilement quand toute la liste tient au-dessus du lecteur ; sinon la dernière remonte
+    sections = settings.sections
+    sb = sections.verticalScrollBar()
+    quiet.show_view("settings")
+
+    def last_bottom():
+        rect = sections.visualRect(sections.model().index(sections.model().rowCount() - 1, 0))
+        return sections.viewport().mapTo(quiet.centralWidget(), rect.bottomLeft()).y()
+
+    for h in (760, 500, 760):
+        quiet.resize(1280, h)
+        pump(quiet, 0.4, lambda: False)
+        sb.setValue(sb.maximum())
+        assert last_bottom() <= quiet.player_bar.geometry().top(), h
+        assert (sb.maximum() > 0) == (h == 500), h
     _use(quiet, "recoredbox")
     assert quiet.views["home"].scroll.widget().layout().contentsMargins().bottom() < space
     assert not quiet.errors

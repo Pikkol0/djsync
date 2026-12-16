@@ -90,6 +90,10 @@ def inset_bottom(area: QAbstractScrollArea, space: int) -> bool:
         def extend(lo: int, hi: int) -> None:
             if state["busy"] or hi <= 0 and area.model() is not None and area.model().rowCount() == 0:
                 return
+            if hi <= 0:                          # 1.5.0-rc.7 (C339) : la liste tient au-dessus du lecteur : rien à défiler
+                last = area.model().index(area.model().rowCount() - 1, 0) if area.model() is not None else None
+                if last is not None and area.visualRect(last).bottom() <= area.viewport().height() - space:
+                    return
             if area.verticalScrollMode() == QAbstractItemView.ScrollPerItem:
                 row = max(1, area.sizeHintForRow(0)) if area.model() is not None and area.model().rowCount() else 20
                 extra = int(math.ceil(space / row))
@@ -103,10 +107,30 @@ def inset_bottom(area: QAbstractScrollArea, space: int) -> bool:
 
         sb.rangeChanged.connect(extend)
         extend(sb.minimum(), sb.maximum())
+        area.viewport().installEventFilter(_OnResize(area, lambda: sb.maximum() or extend(0, 0)))    # C339 : fenêtre réduite
     else:
         return False
     area.setProperty("liquidInset", True)
     return True
+
+
+class _OnResize(QObject):
+    """Une liste qui tenait ne signale rien quand la fenêtre rétrécit : la marge de fin est revue à chaque taille."""
+
+    def __init__(self, parent: QWidget, fn: Any) -> None:
+        super().__init__(parent)
+        self.fn = fn
+
+    def _run(self) -> None:
+        try:
+            self.fn()
+        except RuntimeError:
+            pass
+
+    def eventFilter(self, obj: Any, e: Any) -> bool:  # noqa: N802 (API Qt)
+        if e.type() == QEvent.Resize:
+            QTimer.singleShot(0, self, self._run)
+        return False
 
 
 class _OnFirstShow(QObject):

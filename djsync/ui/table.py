@@ -170,8 +170,8 @@ def _cell_colors() -> Tuple[QColor, Any, QColor, Any]:
                  QColor(rc["grid"]))
         elif style == "ios":                                     # 1.5.0-rc.5 (C314) : lignes sur le fond, éclairées
             dark = theme.luminance(theme.BG) < 0.5           # 1.5.0-rc.7 (C339) : lignes sur le verre
-            sel = QColor(theme.SELECT)
-            sel.setAlpha(150)
+            sel = QColor(theme.ACCENT)
+            sel.setAlpha(105 if dark else 70)
             c = (QColor(255, 255, 255, 26) if dark else QColor(255, 255, 255, 150), sel, QColor(0, 0, 0, 0), None)
         elif style == "vintage":
             from PySide6.QtGui import QBrush, QGradient, QLinearGradient

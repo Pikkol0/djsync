@@ -408,7 +408,7 @@ def stylesheet() -> str:
     accent_hover = mix(ACCENT, "#FFFFFF", 0.15)
     box_border = mix(FAINT, DIM, 0.55)          # 1.4.2 (A2-14) : case non cochée visible sur fond sombre
     check_png = check_image(ON_ACCENT or BG)    # 1.4.2 (A2-14) : coche dessinée dans la case cochée
-    check_rule = f'QCheckBox::indicator:checked {{ image: url("{check_png}"); }}' if check_png else ""
+    check_rule = f'QCheckBox::indicator:checked, QTreeView::indicator:checked, QListView::indicator:checked {{ image: url("{check_png}"); }}' if check_png else ""
     seg_r = p(2) if rec else p(15)               # 1.5.0-rc.5 (C323) : segments (pilules ; droits en Pro)
     pill_r = p(2) if rec else p(14)
     return f"""
@@ -523,11 +523,12 @@ QLineEdit[role="big"], QPlainTextEdit[role="big"] {{ padding: {p(9)}px {p(10)}px
 QComboBox::drop-down {{ border: 0; width: {p(20)}px; }}
 QComboBox QAbstractItemView {{ background: {ELEV}; border: 1px solid {BORDER}; selection-background-color: {ACCENT_DIM}; padding: {p(4)}px; }}
 QCheckBox, QRadioButton {{ background: transparent; spacing: {p(8)}px; }}
-QCheckBox::indicator, QRadioButton::indicator {{ width: {p(15)}px; height: {p(15)}px; border: 1px solid {box_border};
+QCheckBox::indicator, QRadioButton::indicator, QTreeView::indicator, QListView::indicator {{ width: {p(15)}px; height: {p(15)}px; border: 1px solid {box_border};
               background: {SURFACE}; border-radius: {p(4)}px; }}
 QRadioButton::indicator {{ border-radius: {(p(15) + 2) // 2}px; }}
 QCheckBox::indicator:hover, QRadioButton::indicator:hover {{ border-color: {ACCENT}; }}
-QCheckBox::indicator:checked, QRadioButton::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; }}
+QCheckBox::indicator:checked, QRadioButton::indicator:checked, QTreeView::indicator:checked, QListView::indicator:checked,
+QTreeView::indicator:indeterminate {{ background: {ACCENT}; border-color: {ACCENT}; }}
 {check_rule}
 
 QTableView, QTreeWidget, QListWidget {{ background: {SURFACE}; alternate-background-color: {mix(SURFACE, BG, 0.35)};
@@ -836,7 +837,7 @@ QPushButton:disabled {{ background: transparent; color: {FAINT}; border: 1px sol
 QPushButton[kind="primary"] {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {rgba(mix(ACCENT, "#FFFFFF", 0.10), 0.95)},
               stop:1 {rgba(ACCENT, 0.80)}); border: 1px solid {rgba(mix(ACCENT, "#FFFFFF", 0.25), 0.8)}; border-top-color: {rgba(mix(ACCENT, "#FFFFFF", 0.6), 0.9)}; color: {ON_ACCENT}; }}
 QPushButton[kind="primary"]:hover {{ background: {mix(ACCENT, "#FFFFFF", 0.12)}; border-color: {mix(ACCENT, "#FFFFFF", 0.12)}; }}
-QPushButton[kind="primary"]:disabled {{ background: {c["chip"]}; border-color: {c["chip"]}; color: {FAINT}; }}
+QPushButton[kind="primary"]:disabled {{ background: {v["field"]}; border: 1px solid {v["line"]}; color: {faint_text()}; }}
 QPushButton[kind="danger"] {{ color: {ERR}; }}
 QPushButton[kind="flat"] {{ background: transparent; border: 0; color: {DIM}; font-weight: 600; }}
 QPushButton[kind="flat"]:hover {{ background: transparent; color: {TEXT}; }}
@@ -882,7 +883,8 @@ QLineEdit[role="big"] {{ border-radius: {p(19)}px; padding: {p(11)}px {p(20)}px;
               border: 1px solid rgba({g}, 0.16); }}
 QPlainTextEdit[role="big"] {{ border-radius: {p(10)}px; }}
 QComboBox QAbstractItemView {{ border-radius: {p(12)}px; background: {rgba(ELEV, v["popup"] + 0.08)}; {v["rim"]} }}
-QCheckBox::indicator {{ border-radius: {p(4)}px; }}
+QCheckBox::indicator, QTreeView::indicator, QListView::indicator {{ border-radius: {p(4)}px; background: {v["field"]}; border: 1px solid {mix(BG, TEXT, 0.55)}; }}
+QCheckBox::indicator:checked, QTreeView::indicator:checked, QListView::indicator:checked, QTreeView::indicator:indeterminate {{ background: {ACCENT}; border-color: {accent_text()}; }}
 
 QTableView {{ background: {v["list"]}; {v["rim"]} border-radius: {p(12)}px; alternate-background-color: transparent; }}
 QTreeWidget, QListWidget {{ background: {v["list"]}; border: 0; border-radius: {p(12)}px; alternate-background-color: transparent;
@@ -924,6 +926,8 @@ QMenu {{ background: {rgba(ELEV, v["popup"])}; border-radius: {p(12)}px; {v["rim
 QMenu::item {{ border-radius: {p(8)}px; padding: {p(8)}px {p(20)}px {p(8)}px {p(12)}px; }}
 QMenu::item:selected {{ background: rgba({g}, 0.14); color: {TEXT}; }}
 QToolTip {{ border-radius: {p(10)}px; background: {rgba(ELEV, v["popup"] + 0.15)}; {v["rim"]} }}
+QStackedWidget QDialog {{ background: transparent; }}
+QTabBar {{ background: transparent; }}
 QDialog .QWidget, QDialog .QFrame, QDialog .QStackedWidget, QDialog .QScrollArea, QDialog .QSplitter {{ background: transparent; }}
 QTabWidget::pane {{ border: 0; border-radius: {p(10)}px; background: transparent; }}
 QTabBar::tab {{ background: {v["btn"]}; color: {TEXT}; border-radius: {pill}px; padding: {p(5)}px {p(14)}px; border: 0;
