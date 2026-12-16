@@ -91,7 +91,7 @@ def test_leaving_with_unsaved_cues_asks_first(demo_grid):  # noqa: F811
     assert ed.close() is False                                             # on demande
     dlg = app.findChildren(ConfirmDialog)[-1]
     assert app.grid_editor is ed
-    dlg._ok()                                                              # « Quitter sans enregistrer »
+    dlg._other()                                                           # « Quitter sans enregistrer »
     assert pump(app, 2, lambda: app.grid_editor is None)
     assert app.ctrl.library.track_cues(target.content_id) == [] or \
         all(not c.slot for c in app.ctrl.library.track_cues(target.content_id))

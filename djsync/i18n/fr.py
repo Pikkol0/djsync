@@ -2800,7 +2800,7 @@ STRINGS = {
     "check.done_on": "Dernière vérification le {date}. Choisissez ce que vous voulez régler.",
     "check.step": "Vérification {i} sur {n} : {what}…",
     "help.more": "En savoir plus",
-    "quality.short": "La qualité annoncée par chaque fichier, comparée à sa qualité réelle.",
+    "quality.short": "La qualité annoncée par chaque fichier, comparée à la qualité estimée d'après le son.",
     "uni.short": "Comparez avant et après, puis validez. Rien n'est écrit avant Enregistrer.",
     "uni.empty_value": "vide",
     "search.recent": "Dernières recherches",

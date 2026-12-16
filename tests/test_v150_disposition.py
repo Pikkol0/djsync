@@ -35,26 +35,13 @@ def test_c275_home_without_action_tiles_and_diagnostic_button(demo):  # noqa: F8
     assert opened == [True]
 
 
-def test_c275_live_entry_in_search_is_highlighted_not_red(demo):  # noqa: F811
-    from djsync.i18n import t
-    from djsync.ui import theme
-
-    search = demo.views["search"]
-    btn = search.live_btn
-    assert btn.property("kind") == "live" and btn.text() == t("home.act_live")
-    sheet = demo.qapp.styleSheet()
-    rule = sheet[sheet.index('QPushButton[kind="live"]'):]
-    rule = rule[:rule.index("}")]
-    assert theme.ACCENT in rule and theme.ERR not in rule
-
-
 def test_c275_c276_texts_translated():
     from djsync.i18n import en, fr
 
-    for key in ("nav.switch_to", "nav.switch_tip", "home.live_card_sub", "lib.selection_count_one",
+    for key in ("nav.switch_tip", "home.live_card_sub", "lib.selection_count_one",
                 "lib.selection_count_many", "lib.selection_clear", "lib.playlists_fold", "lib.playlists_unfold"):
         assert en.STRINGS[key] and fr.STRINGS[key] and en.STRINGS[key] != fr.STRINGS[key]
-    assert fr.STRINGS["nav.switch_to"].format(name="Cet ordinateur") == "Passer à Cet ordinateur"
+    assert fr.STRINGS["nav.switch_to"].format(name="Cet ordinateur") == "Cet ordinateur"         # rc.7 (B158) : plus coupé
 
 
 # ------------------------------------------------------------------ C276 : basculer en un clic

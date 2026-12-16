@@ -121,10 +121,11 @@ class DiagTabs(QWidget):
             self._apply()
 
     def _go(self, key: str) -> None:
-        self.buttons[key].setChecked(key == self.current)
         if key == self.current:
+            self.buttons[key].setChecked(True)
             return
-        self.buttons[key].setChecked(False)
+        if key in self.buttons:
+            self.buttons[key].setChecked(False)
         self.buttons[self.current].setChecked(True)
         app = self.page.window()
         if hasattr(app, "open_diagnostic"):

@@ -246,7 +246,7 @@ def test_c165_settings_reorganised(demo):  # noqa: F811
     # 1.4.4 (C225) : répartition de l'écran « Plan » (sauvegardes dans leur section, format en premier…)
     assert lib.index("card_watch") < lib.index("card_pdb") and names["storage"][0] == "card_backups"
     assert names["download"][:3] == ["card_format", "card_search", "card_youtube"]
-    assert names["djsync"] == ["card_updates", "card_install", "card_about"]
+    assert names["djsync"] [:4] == ["card_updates", "card_reports", "card_install", "card_about"]     # rc.7 (C348)
     assert any(view.latency_box in b.findChildren(type(view.latency_box)) for b in view.section_cards("general"))
     assert not any(view.light_menu in b.findChildren(type(view.light_menu))
                    for b in view.section_cards("general")[:1])           # pas dans la première carte

@@ -229,9 +229,7 @@ def test_diagnostic_reopens_on_the_last_tab(demo, monkeypatch):  # noqa: F811
     demo.open_diagnostic()
     assert opened[-1] == "missing"
     demo.open_diagnostic("dup")
-    assert demo.ctrl.settings.diag_tab == "dup"
-    demo.open_diagnostic()                                 # bouton « Diagnostic » : là où on était
-    assert opened[-1] == "dup"
+    assert demo.ctrl.settings.diag_tab == "missing"        # rc.7 (C347) : un outil ouvert par « Voir » n'est pas retenu
     demo.open_diagnostic("missing")                        # un lien précis garde son onglet
     assert opened[-1] == "missing"
 

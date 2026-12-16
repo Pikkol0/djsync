@@ -232,7 +232,7 @@ def test_c304_lists_of_every_page_scroll_under_the_player(quiet):  # noqa: F811
         pump(quiet, 0.4, lambda: False)
         sb.setValue(sb.maximum())
         assert last_bottom() <= quiet.player_bar.geometry().top(), h
-        assert (sb.maximum() > 0) == (h == 500), h
+        assert sb.maximum() == 0 or h == 500, h                 # rc.7 (C348) : 6 sections, souvent rien à défiler
     _use(quiet, "recoredbox")
     assert quiet.views["home"].scroll.widget().layout().contentsMargins().bottom() < space
     assert not quiet.errors

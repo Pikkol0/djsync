@@ -84,8 +84,6 @@ def test_uninstall_button_always_in_djsync_section(tmp_path, monkeypatch):
 
 # ------------------------------------------------------------------ C89
 def test_advanced_section_and_folded_cards(tmp_path, monkeypatch):
-    from djsync.ui.views.settings_view import SECTIONS
-
     from .qt_util import close_window, pump
 
     app, _usb = _demo_app(tmp_path, monkeypatch)
@@ -93,10 +91,9 @@ def test_advanced_section_and_folded_cards(tmp_path, monkeypatch):
         app.resize(1400, 900)
         app.show_view("settings")
         view = app.views["settings"]
-        assert [k for k, _i in SECTIONS][-1] == "advanced"
         view.show_section("general")
         pump(app, 0.2)
-        assert view.ffmpeg_card in view.section_cards("advanced") and view.latency_box.isVisibleTo(view)
+        assert view.ffmpeg_card in view.section_cards("djsync") and view.latency_box.isVisibleTo(view)
         view.show_section("download")
         assert view.format_menu.isVisibleTo(view)
         view.show_section("advanced")

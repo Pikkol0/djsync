@@ -671,7 +671,9 @@ def test_c212_grid_editor_scrolls_instead_of_overlapping(demo):  # noqa: F811
                 top = w.mapTo(inner, w.rect().topLeft()).y()
                 return top, top + w.height()
 
-            blocks = [box(ed.tabs_bar), box(ed.zones), box(ed.save_btn)]          # 1.4.4 (C237) : onglets
+            assert ed.header.geometry().bottom() < ed.page_area.geometry().top() + 1     # rc.7 (B157) : toujours visible
+            assert ed.header.isAncestorOf(ed.save_btn) and ed.header.isAncestorOf(ed.back_btn)
+            blocks = [box(ed.tabs_bar), box(ed.zones)]          # 1.4.4 (C237) : onglets
             for (_a_top, a_bottom), (b_top, _b_bottom) in zip(blocks, blocks[1:]):
                 assert a_bottom <= b_top, (height, blocks)                  # jamais l'un sur l'autre
             bar = ed.page_area.verticalScrollBar()

@@ -2800,7 +2800,7 @@ STRINGS = {
     "check.done_on": "Last checked on {date}. Choose what to fix.",
     "check.step": "Check {i} of {n}: {what}…",
     "help.more": "Learn more",
-    "quality.short": "The quality each file claims, compared with its real quality.",
+    "quality.short": "The quality each file claims, compared with the quality estimated from the sound.",
     "uni.short": "Compare before and after, then approve. Nothing is written before Save.",
     "uni.empty_value": "empty",
     "search.recent": "Recent searches",

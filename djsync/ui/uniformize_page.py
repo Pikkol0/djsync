@@ -524,7 +524,8 @@ class TrackBlock(QFrame):
 
     def set_current(self, on: bool) -> None:
         border = theme.ACCENT if on else theme.BORDER
-        self.setStyleSheet(f"#uniBlock {{ background: {theme.ELEV}; border: {2 if on else 1}px solid {border}; "
+        back = theme.glass_css()["card"] if theme.is_ios() else theme.ELEV        # C343 : en verre en Liquid
+        self.setStyleSheet(f"#uniBlock {{ background: {back}; border: {2 if on else 1}px solid {border}; "
                            f"border-radius: {theme.px(10)}px; }}")
 
     def mousePressEvent(self, e: Any) -> None:       # noqa: N802

@@ -113,7 +113,7 @@ def test_c332_liquid_player_is_lower_only_there(demo_grid):  # noqa: F811
         looks.switch(demo_grid.ctrl.settings, style)
         demo_grid.restyle()
         assert pump(demo_grid, 3, lambda: theme.CURRENT_STYLE == style)
-        return demo_grid.player_bar.sizeHint().height()
+        return demo_grid.player_bar.full_height()
 
     demo_grid.ctrl.settings.save = lambda *a, **k: None
     vibe, ios = height("vibe"), height("ios")

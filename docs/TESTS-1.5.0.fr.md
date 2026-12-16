@@ -396,3 +396,23 @@ Tests automatiques : `tests/test_v150_rc7.py`.
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
 | ACC-9 | Auteur | Windows | Ouvrir l'Accueil dans chacun des quatre styles ; puis réduire la fenêtre au minimum, et brancher deux clés en plus de l'ordinateur. | « Transférer et synchroniser », « Préparer les nouveaux sons » et « Mode live » sur une seule ligne, toujours visibles sans défiler. Bibliothèques côte à côte, tout l'Accueil tient sans défiler à une taille normale. Si la place manque, la ligne des trois panneaux passe au-dessus des bibliothèques. |
+
+### Analyse de l'app, propositions validées sur maquettes (B157, B158, C341 à C349)
+
+Dans les quatre styles (Pro, Classic, Liquid, Analog) ; maquettes : « DJSync : maquettes U1 à U15 ».
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| ACC-10 | Auteur | Windows | Accueil dans les quatre styles, une clé ouverte et l'ordinateur détecté ; puis réduire la largeur de la fenêtre. | Cartes l'une au-dessus de l'autre, nom en grand, infos en clair, boutons à droite (dessous si étroit) : Ouvrir, Analyser, Contrôler la clé, Éjecter. Rien à faire défiler à 1280 × 800. |
+| ACC-11 | Auteur, testeur platines | Windows, macOS | « Éjecter » depuis la carte de l'Accueil, puis (clé rebranchée) depuis la carte du volet. | Même résultat que l'ancienne icône : message de fin, clé retirable. Pas de bouton pour la bibliothèque de l'ordinateur. |
+| NAV-1 | Auteur | Windows | Volet : Mode live ; puis Transférer depuis l'Accueil ; puis Grille et cues ; puis Retour. | Mode live s'allume sur sa page. Sur Transférer et Grille et cues, rien n'est allumé. Au retour, la page d'avant l'est. |
+| LEC-1 | Auteur | Windows | Lancer DJSync sans rien écouter, puis écouter un son, puis Stop. | Une ligne « Aucune lecture » au départ ; lecteur complet dès la première écoute, et il reste. |
+| GRI-12 | Auteur | Windows | Grille et cues sur un écran de 1366 × 768 (ou Full HD à 150 %) ; faire défiler la page. | Retour, Grille juste et Enregistrer toujours visibles sur la ligne du titre. |
+| GRI-13 | Auteur | Windows | Déplacer un cue, puis Retour : essayer Rester, Enregistrer, puis Quitter sans enregistrer sur un autre son. | « Non enregistré » s'affiche ; chaque choix fait ce qu'il dit. Sans changement, Retour quitte tout de suite. |
+| GRI-14 | Auteur | Windows | Son avec plusieurs passages : panneau Passages. | Forme, BPM et origine lisibles en entier ; « → fin » seulement avec une rampe. |
+| DIA-1 | Auteur | Windows | Diagnostic ▸ Tout vérifier sur une vraie clé, puis Voir sur chaque ligne, puis Retour. | Trois nombres, mêmes chiffres que dans chaque outil ; Voir ouvre l'outil déjà calculé. |
+| DIA-2 | Auteur | Windows | En haut de Diagnostic, choisir la bibliothèque de l'ordinateur ; recommencer en changeant pendant une vérification. | La bibliothèque choisie s'ouvre, ses propres chiffres s'affichent ; la vérification en cours s'arrête proprement. |
+| DIA-3 | Auteur | Windows | Corriger les infos ▸ Commencer. | Pour chaque son : pochette, titre, artiste, album, année, genre, avant et après ; ce qui change en couleur. « Chercher autrement » montre le champ. |
+| RCH-1 | Auteur | Windows | Rechercher sans rien taper ; faire deux recherches ; revenir ; choisir un son. | Dernières recherches puis renvoi vers Lien ou playlist ; Écouter et Télécharger seulement avec un son choisi. |
+| PAR-8 | Auteur | Windows | Paramètres : parcourir les 6 sections, chercher « ffmpeg », ouvrir un lien vers un réglage (bulle export.pdb de l'Accueil). | Tous les réglages d'avant sont là ; couleurs dépliées dans Apparence ; les liens mènent à la bonne carte. |
+| TXT-1 | Auteur | Windows | Premier lancement (Revoir l'accueil), page des styles, en français puis en anglais. | Quatre descriptions sans Rekordbox ni iPad. « Contrôler la clé », « Corriger les infos », « Signaler / proposer » partout. |

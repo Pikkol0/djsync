@@ -235,6 +235,7 @@ class HomeView(View):
         self.cards_lay.setContentsMargins(0, 0, 0, 0)
         self.cards_lay.setSpacing(theme.px(8))
         self._cards_wide = True
+        self._wide_need = theme.px(820)                 # largeur à partir de laquelle les boutons tiennent à droite
         self.root.addWidget(self.cards)
 
         # 1.5.0 (C275) : « Que voulez-vous faire ? » retiré (chaque action a déjà sa place : recherche, cartes,
@@ -422,6 +423,7 @@ class HomeView(View):
             item = self.cards_lay.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
+        self._cards_wide = self._wide()
         unprepared = list(getattr(self.ctrl, "unprepared", []) or [])
         if not summaries and not unprepared:
             box = panel()
@@ -441,13 +443,18 @@ class HomeView(View):
 
     def _wide(self) -> bool:
         """1.5.0-rc.7 (C341) : boutons à droite de la carte quand la largeur le permet, sinon dessous."""
-        return self.scroll.viewport().width() >= theme.px(820)
+        return self.scroll.viewport().width() >= self._wide_need
 
     def _place_cards(self, boxes: List[QWidget]) -> None:
         """1.5.0-rc.7 (C341) : les bibliothèques l'une au-dessus de l'autre, sur toute la largeur."""
-        self._cards_wide = self._wide()
+        wide = self._cards_wide
         for i, box in enumerate(boxes):
             self.cards_lay.addWidget(box, i, 0)
+        need = max((b.minimumSizeHint().width() for b in boxes), default=0) + 2 * theme.px(18)
+        if wide and need > self.scroll.viewport().width() and self._summaries:
+            # noms, alertes ou boutons plus longs que prévu (langue, zoom, style) : boutons sous la carte
+            self._wide_need = need
+            self._show(self._summaries)
 
     def _rearrange_cards(self) -> None:
         if self._summaries and self._wide() != self._cards_wide:
