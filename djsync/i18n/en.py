@@ -2801,4 +2801,6 @@ STRINGS = {
     "prep.done_skipped": "{n} skipped.",
     "task.prep_cues": "Suggested cues",
     "set.do_prepare": "Check them",
+    "settings.count_usage": "Count this computer in the usage signal",
+    "settings.count_usage_tip": "Once a day, DJSync downloads a tiny file that says only the system and whether the last session closed normally. Switch off on a development or test computer.",
 }

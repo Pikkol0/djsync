@@ -91,6 +91,18 @@ def test_b156_no_console_on_windows(monkeypatch):
     assert platform._syscmd_ver() == ("", "", "") and platform._syscmd_ver is not real
 
 
+# ------------------------------------------------------------------ C335
+def test_c335_this_computer_can_stay_out_of_the_usage_signal(demo_grid, monkeypatch):  # noqa: F811
+    app = demo_grid
+    s = app.ctrl.settings
+    monkeypatch.setattr(s, "save", lambda *a, **k: None)
+    assert s.count_usage
+    app.show_view("settings")
+    view = app.views["settings"]
+    view.usage_var.setChecked(False)
+    assert pump(app, 3, lambda: not s.count_usage) and not app.errors
+
+
 # ------------------------------------------------------------------ C332
 def test_c332_liquid_player_is_lower_only_there(demo_grid):  # noqa: F811
     from djsync.ui import looks, theme

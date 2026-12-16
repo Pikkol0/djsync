@@ -128,7 +128,8 @@ def main() -> int:
     from .. import full_version
     from ..core.updates import REPO
 
-    usage.get().ping_later(full_version(), REPO)    # 1.4.5 (C243–C245) : signal du jour, sans donnée personnelle
+    if window.ctrl.settings.count_usage:            # 1.5.0-rc.7 (C335)
+        usage.get().ping_later(full_version(), REPO)    # 1.4.5 (C243–C245) : signal du jour, sans donnée personnelle
     try:
         return app.exec()
     finally:

@@ -853,6 +853,8 @@ class SettingsView(View):
         self.forced.setPlaceholderText(t("settings.forced_placeholder"))
         self.forced.setMaximumWidth(theme.px(120))
         self._row(card, t("settings.forced_drive_short"), self.forced, info=t("settings.forced_drive"))
+        # 1.5.0-rc.7 (C335) : ordinateur de développement ou de test : pas compté dans l'usage
+        self.usage_var = self._switch(card, t("settings.count_usage"), s.count_usage, info=t("settings.count_usage_tip"))
 
     # ------------------------------------------------ DJSync : version, mises à jour, à propos
     def _build_about(self, s: Any) -> None:
@@ -1975,6 +1977,7 @@ class SettingsView(View):
                 "light_mode": pick(self._light_labels, self.light_menu.currentText(), "auto"),
                 "audio_latency_ms": int(self.latency_box.value()),
                 "check_updates": self.update_var.isChecked(),
+                "count_usage": self.usage_var.isChecked(),
                 "update_channel": "test" if self.show_rc_var.isChecked() else "stable",
                 "error_reports": pick(self._report_labels, self.report_menu.currentText(), "ask"),
                 "key_notation": pick(self._notation_labels, self.notation.currentText(), "auto"),
@@ -2002,7 +2005,7 @@ class SettingsView(View):
                  "pdb_growth_var", "analyze_usb_var", "analyze_local_var", "cue_var", "diag_auto_var", "wave_style",
                  "format_menu", "sc_original_var", "sc_browser", "sc_token", "yt_browser", "watch_folder", "slsk_var",
                  "slsk_user", "slsk_password", "slsk_share_var", "player_format", "watch_playlist_var", "watch_target",
-                 "light_menu", "latency_box", "update_var", "show_rc_var", "report_menu", "notation", "local_db",
+                 "light_menu", "latency_box", "update_var", "usage_var", "show_rc_var", "report_menu", "notation", "local_db",
                  "local_music", "tags_var", "gain_var", "protect_var",      # 1.4.3 : S05, C109 (oubliés), A07
                  "tempo_grid", "energy_comment_var")                         # 1.4.3 (C16), 1.4.4 (C108)
         out = [getattr(self, n, None) for n in names]
@@ -2102,6 +2105,7 @@ class SettingsView(View):
         s.light_mode = next((k for k, v in self._light_labels.items() if v == self.light_menu.currentText()), "auto")
         s.audio_latency_ms = int(self.latency_box.value())
         s.check_updates = self.update_var.isChecked()
+        s.count_usage = self.usage_var.isChecked()
         s.update_channel = "test" if self.show_rc_var.isChecked() else "stable"      # C96
         s.error_reports = next((k for k, v in self._report_labels.items() if v == self.report_menu.currentText()), "ask")
         s.key_notation = next((k for k, v in self._notation_labels.items() if v == self.notation.currentText()), "auto")

@@ -333,7 +333,7 @@ rc précédentes mis à jour (62 couleurs, familles en rangées, aide en infobul
 
 ## rc.7 (retours de la rc.6 : préparer les sons, cues directs, Liquid)
 
-Fiches codées : B156, C331, C332, C333 (réunit C274), C336. Numéros du suivi : B152 et C324 à C327 créées dans le suivi
+Fiches codées : B156, C331, C332, C333 (réunit C274), C335 (réglage), C336. Numéros du suivi : B152 et C324 à C327 créées dans le suivi
 le 14 et le 15/12 sont renommées B156, C332 à C335 (numéros déjà pris par la rc.6).
 B156 : une sonde note chaque fenêtre créée pendant le démarrage dans les 4 styles. Elle trouve quatre fenêtres créées
 puis fermées aussitôt, une par miniature de style (Paramètres construits au lancement), jamais affichées sous Linux :
@@ -370,3 +370,9 @@ Tests automatiques : `tests/test_v150_rc7.py`.
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
 | STY-35 | Auteur | Windows | Style Liquid, zoom par défaut : lire un son, regarder la Bibliothèque ; puis Grille et cues. | Lecteur environ un quart moins haut, lignes un peu moins hautes, texte 9 pt ; bouton Lecture rond et icônes visibles dans Grille et cues. Autres styles inchangés. |
+
+### Paramètres (C335)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| PAR-7 | Auteur | Windows | Paramètres ▸ Avancé : couper « Compter cet ordinateur dans le signal d'usage », relancer DJSync. | Réglage gardé ; ce PC n'ajoute plus de signal au tableau de bord. |

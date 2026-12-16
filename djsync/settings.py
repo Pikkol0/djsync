@@ -119,6 +119,7 @@ class Settings:
     library_views: dict = field(default_factory=dict)
     local_hosts: list = field(default_factory=list)   # version portable : PC dont la bibliothèque a été acceptée
     diag_ignored: list = field(default_factory=list)  # V1.1.0 : problèmes du diagnostic marqués « ignorer »
+    count_usage: bool = True           # 1.5.0-rc.7 (C335) : signal d'usage quotidien (core/usage.py)
     check_updates: bool = True                        # V1.2.0 : nouvelle version de DJSync ? (une fois par jour)
     last_update_check: float = 0.0
     update_channel: str = "auto"       # 1.2.0-rc.4 : auto (version de test -> versions de test) | stable | test
