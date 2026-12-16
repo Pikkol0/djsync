@@ -36,6 +36,8 @@
   - Langue : #fr / #en dans l'adresse, sinon celle du navigateur ; chaque texte existe en .en et .fr.
   - Platine : piste originale de 88 mesures (clips/deck.m4a, tools/site/deck_track.py), 8 parties = 8 hot cues = 8 fonctions,
     chacune avec sa boucle vidéo (clips/, tirées de la visite par ffmpeg, durée = celle de la partie). Son coupé par défaut.
+  - Esthétique de logiciel DJ (C350) : bande de lecture en tête (#lane, canvas, site.js), listes façon navigateur de sons
+    (.sheet), repère de cue coloré devant chaque section (--q).
   - Défilement : les deux fenêtres vidéo se redressent un peu, les blocs .rise apparaissent ; onglets animés (site.js).
   - og.png : tools/site/make_og.py.
   - Vidéos longues et captures : copiées depuis docs/videos et docs/captures par .github/workflows/pages.yml.
@@ -88,6 +90,15 @@
 <main>
 <!-- ============================================================== EN-TÊTE&nbsp;: titre + la visite -->
 <div class="hero">
+  <div class="wrap">
+    <div class="lane sheet" id="lane" aria-hidden="true">
+      <div class="lane-info">
+        <b>Tidal Room (Live)</b><small>Sauvé</small>
+        <div class="lane-nums"><span class="big">125<i>.00</i></span><span class="k">8A</span><span class="tm" id="lane-time">-2:49</span></div>
+      </div>
+      <div class="lane-wave"><canvas id="lane-cv"></canvas><span class="lane-head"></span></div>
+    </div>
+  </div>
   <div>
     <div class="wrap hero-grid">
       <div>
@@ -143,7 +154,7 @@
     </div>
   </div>
   <div class="wrap">
-    <div class="facts">
+    <div class="facts sheet">
       <div class="fact rise">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="7" rx="1"/><path d="M5 9h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/></svg></span>
         <div><b><span class="en">250 MB on the drive</span><span class="fr" lang="fr">250 Mo sur la clé</span></b>
@@ -164,7 +175,7 @@
 </div>
 
 <!-- ============================================================== LA PLATINE&nbsp;: 8 FONCTIONS -->
-<section id="features">
+<section id="features" style="--q: var(--A)">
   <a id="fonctions"></a>
   <div class="wrap">
     <p class="kicker"><span class="en">Eight hot cues, eight features</span><span class="fr" lang="fr">Huit hot cues, huit fonctions</span></p>
@@ -269,21 +280,21 @@
         <div class="bars" id="deck-bars"></div>
       </div>
       <div class="pads" id="pads" role="group" aria-label="Hot cues">
-        <button class="pad" type="button" style="--c: var(--A)" aria-pressed="true"><small><span class="en">Music</span><span class="fr" lang="fr">Musique</span></small>A</button>
-        <button class="pad" type="button" style="--c: var(--B)" aria-pressed="false"><small><span class="en">Drive</span><span class="fr" lang="fr">Clé</span></small>B</button>
-        <button class="pad" type="button" style="--c: var(--C)" aria-pressed="false"><small>Analyse</small>C</button>
-        <button class="pad" type="button" style="--c: var(--D)" aria-pressed="false"><small><span class="en">Grid</span><span class="fr" lang="fr">Grille</span></small>D</button>
-        <button class="pad" type="button" style="--c: var(--E)" aria-pressed="false"><small><span class="en">Sync</span><span class="fr" lang="fr">Synchro</span></small>E</button>
-        <button class="pad" type="button" style="--c: var(--F)" aria-pressed="false"><small><span class="en">Clean</span><span class="fr" lang="fr">Ménage</span></small>F</button>
-        <button class="pad" type="button" style="--c: var(--G)" aria-pressed="false"><small>Set</small>G</button>
-        <button class="pad" type="button" style="--c: var(--H)" aria-pressed="false"><small><span class="en">Safe</span><span class="fr" lang="fr">Sûr</span></small>H</button>
+        <button class="pad" type="button" style="--c: var(--A)" aria-pressed="true"><b>A</b><span class="nm"><span class="en">Music</span><span class="fr" lang="fr">Musique</span></span><i>0:00</i></button>
+        <button class="pad" type="button" style="--c: var(--B)" aria-pressed="false"><b>B</b><span class="nm"><span class="en">Drive</span><span class="fr" lang="fr">Clé</span></span><i>0:17</i></button>
+        <button class="pad" type="button" style="--c: var(--C)" aria-pressed="false"><b>C</b><span class="nm">Analyse</span><i>0:33</i></button>
+        <button class="pad" type="button" style="--c: var(--D)" aria-pressed="false"><b>D</b><span class="nm"><span class="en">Grid</span><span class="fr" lang="fr">Grille</span></span><i>0:54</i></button>
+        <button class="pad" type="button" style="--c: var(--E)" aria-pressed="false"><b>E</b><span class="nm"><span class="en">Sync</span><span class="fr" lang="fr">Synchro</span></span><i>1:21</i></button>
+        <button class="pad" type="button" style="--c: var(--F)" aria-pressed="false"><b>F</b><span class="nm"><span class="en">Clean</span><span class="fr" lang="fr">Ménage</span></span><i>1:36</i></button>
+        <button class="pad" type="button" style="--c: var(--G)" aria-pressed="false"><b>G</b><span class="nm">Set</span><i>1:57</i></button>
+        <button class="pad" type="button" style="--c: var(--H)" aria-pressed="false"><b>H</b><span class="nm"><span class="en">Safe</span><span class="fr" lang="fr">Sûr</span></span><i>2:22</i></button>
       </div>
     </div>
   </div>
 </section>
 
 <!-- ============================================================== CAPTURES -->
-<section id="screens">
+<section id="screens" style="--q: var(--C)">
   <a id="captures"></a>
   <div class="wrap">
     <p class="kicker"><span class="en">Inside the app</span><span class="fr" lang="fr">Dans l'app</span></p>
@@ -332,37 +343,37 @@
 </section>
 
 <!-- ============================================================== COMPATIBILITÉ -->
-<section id="compat">
+<section id="compat" style="--q: var(--E)">
   <a id="compatibilite"></a>
   <div class="wrap">
     <p class="kicker"><span class="en">Compatibility</span><span class="fr" lang="fr">Compatibilité</span></p>
     <h2><span class="en">Works with your gear.</span><span class="fr" lang="fr">Marche avec votre matériel.</span></h2>
     <p class="intro"><span class="en">What DJSync needs, and what it writes for the players.</span><span class="fr" lang="fr">Ce dont DJSync a besoin, et ce qu'il écrit pour les platines.</span></p>
-    <div class="compat">
-      <div class="card rise">
+    <div class="compat sheet rise">
+      <div class="grp">
         <h3><span class="en">Players</span><span class="fr" lang="fr">Platines</span></h3>
         <ul>
-          <li><b><span class="en">Recent players</span><span class="fr" lang="fr">Platines récentes</span></b>CDJ-3000, XDJ-AZ, OPUS-QUAD… <span class="en">read</span><span class="fr" lang="fr">lisent</span> <code>exportLibrary.db</code></li>
-          <li><b><span class="en">Older players</span><span class="fr" lang="fr">Platines plus anciennes</span></b>CDJ-2000NXS2, XDJ-1000MK2, XDJ-RX2… <span class="en">read</span><span class="fr" lang="fr">lisent</span> <code>export.pdb</code></li>
-          <li><span class="en">DJSync writes both at every change. Checked on some players only: <a href="#testers">tell us about yours</a>.</span>
+          <li><b><span class="en">Recent players</span><span class="fr" lang="fr">Platines récentes</span></b><div>CDJ-3000, XDJ-AZ, OPUS-QUAD… <span class="en">read</span><span class="fr" lang="fr">lisent</span> <code>exportLibrary.db</code></div></li>
+          <li><b><span class="en">Older players</span><span class="fr" lang="fr">Platines plus anciennes</span></b><div>CDJ-2000NXS2, XDJ-1000MK2, XDJ-RX2… <span class="en">read</span><span class="fr" lang="fr">lisent</span> <code>export.pdb</code></div></li>
+          <li class="wide"><span class="en">DJSync writes both at every change. Checked on some players only: <a href="#testers">tell us about yours</a>.</span>
             <span class="fr" lang="fr">DJSync écrit les deux à chaque changement. Vérifié sur certaines platines seulement&nbsp;: <a href="#testers">parlez-nous des vôtres</a>.</span></li>
         </ul>
       </div>
-      <div class="card rise">
+      <div class="grp">
         <h3><span class="en">USB drive</span><span class="fr" lang="fr">Clé USB</span></h3>
         <ul>
-          <li><b>FAT32</b><span class="en">read by all players</span><span class="fr" lang="fr">lue par toutes les platines</span></li>
-          <li><b>exFAT</b><span class="en">recent players only</span><span class="fr" lang="fr">platines récentes seulement</span></li>
-          <li><b><span class="en">Blank or already exported</span><span class="fr" lang="fr">Vide ou déjà exportée</span></b><span class="en">a blank drive is prepared in one click; a drive from Rekordbox 6 or 7 opens as it is</span><span class="fr" lang="fr">une clé vide se prépare en un clic&nbsp;; une clé de Rekordbox 6 ou 7 s'ouvre telle quelle</span></li>
+          <li><b>FAT32</b><div><span class="en">read by all players</span><span class="fr" lang="fr">lue par toutes les platines</span></div></li>
+          <li><b>exFAT</b><div><span class="en">recent players only</span><span class="fr" lang="fr">platines récentes seulement</span></div></li>
+          <li><b><span class="en">Blank or already exported</span><span class="fr" lang="fr">Vide ou déjà exportée</span></b><div><span class="en">a blank drive is prepared in one click; a drive from Rekordbox 6 or 7 opens as it is</span><span class="fr" lang="fr">une clé vide se prépare en un clic&nbsp;; une clé de Rekordbox 6 ou 7 s'ouvre telle quelle</span></div></li>
         </ul>
       </div>
-      <div class="card rise">
+      <div class="grp">
         <h3><span class="en">Computer</span><span class="fr" lang="fr">Ordinateur</span></h3>
         <ul>
-          <li><b>Windows 10 / 11</b><span class="en">one file, DJSync.exe</span><span class="fr" lang="fr">un seul fichier, DJSync.exe</span></li>
-          <li><b>macOS 11+ <span class="badge">beta</span></b><span class="en">Apple silicon only</span><span class="fr" lang="fr">Apple silicon seulement</span></li>
-          <li><b>Linux x86-64 <span class="badge">beta</span></b><span class="en">a DJSync folder</span><span class="fr" lang="fr">un dossier DJSync</span></li>
-          <li><b><span class="en">Rekordbox on the computer</span><span class="fr" lang="fr">Rekordbox de l'ordinateur</span></b><span class="en">versions 6 and 7 (<code>master.db</code>), while Rekordbox is closed</span><span class="fr" lang="fr">versions 6 et 7 (<code>master.db</code>), Rekordbox fermé</span></li>
+          <li><b>Windows 10 / 11</b><div><span class="en">one file, DJSync.exe</span><span class="fr" lang="fr">un seul fichier, DJSync.exe</span></div></li>
+          <li><b>macOS 11+ <span class="badge">beta</span></b><div><span class="en">Apple silicon only</span><span class="fr" lang="fr">Apple silicon seulement</span></div></li>
+          <li><b>Linux x86-64 <span class="badge">beta</span></b><div><span class="en">a DJSync folder</span><span class="fr" lang="fr">un dossier DJSync</span></div></li>
+          <li><b><span class="en">Rekordbox on the computer</span><span class="fr" lang="fr">Rekordbox de l'ordinateur</span></b><div><span class="en">versions 6 and 7 (<code>master.db</code>), while Rekordbox is closed</span><span class="fr" lang="fr">versions 6 et 7 (<code>master.db</code>), Rekordbox fermé</span></div></li>
         </ul>
       </div>
     </div>
@@ -372,7 +383,7 @@
 </section>
 
 <!-- ============================================================== VIDÉOS -->
-<section id="videos">
+<section id="videos" style="--q: var(--B)">
   <a id="videos-fr"></a>
   <div class="wrap">
     <p class="kicker"><span class="en">Videos</span><span class="fr" lang="fr">Vidéos</span></p>
@@ -410,15 +421,15 @@
 </section>
 
 <!-- ============================================================== NOUVEAUTÉS -->
-<section id="news">
+<section id="news" style="--q: var(--D)">
   <a id="nouveautes"></a>
   <div class="wrap">
     <p class="kicker"><span class="en">What's new</span><span class="fr" lang="fr">Nouveautés</span></p>
     <h2><span class="en">Updated every few weeks.</span><span class="fr" lang="fr">Mis à jour régulièrement.</span></h2>
     <p class="intro"><span class="en">DJSync tells you when a version is out and updates itself, settings kept.</span>
       <span class="fr" lang="fr">DJSync prévient quand une version sort et se met à jour seul, réglages gardés.</span></p>
-    <div class="news">
-      <article class="card rise">
+    <div class="news sheet rise">
+      <article class="ver">
         <h3>1.4.5 <span class="badge ok">stable</span> <small><span class="en">December 2026</span><span class="fr" lang="fr">décembre 2026</span></small></h3>
         <ul>
           <li><span class="en">Video tour, short video and this website.</span><span class="fr" lang="fr">Visite vidéo, vidéo courte et ce site.</span></li>
@@ -427,7 +438,7 @@
           <li><span class="en">Spotify playlists of any size: copy the tracks in the Spotify app and paste them.</span><span class="fr" lang="fr">Playlists Spotify de toute taille&nbsp;: copiez les sons dans l'app Spotify et collez-les.</span></li>
         </ul>
       </article>
-      <article class="card rise">
+      <article class="ver">
         <h3>1.4.4 <span class="badge ok">stable</span> <small><span class="en">November 2026</span><span class="fr" lang="fr">novembre 2026</span></small></h3>
         <ul>
           <li><span class="en">Grid and cues on one screen; each tempo passage has its shape (steady, ramp, free).</span><span class="fr" lang="fr">Grille et cues sur un seul écran&nbsp;; chaque passage de tempo a sa forme (stable, rampe, libre).</span></li>
@@ -441,7 +452,7 @@
 </section>
 
 <!-- ============================================================== INSTALLATION -->
-<section id="install">
+<section id="install" style="--q: var(--A)">
   <a id="installation"></a>
   <div class="wrap">
     <p class="kicker">Installation</p>
@@ -491,7 +502,7 @@
 </section>
 
 <!-- ============================================================== TESTEURS -->
-<section id="testers">
+<section id="testers" style="--q: var(--H)">
   <a id="testeurs"></a>
   <div class="wrap">
     <div class="testers rise">
@@ -513,12 +524,12 @@
 </section>
 
 <!-- ============================================================== QUESTIONS -->
-<section id="faq">
+<section id="faq" style="--q: var(--F)">
   <a id="questions"></a>
   <div class="wrap">
     <p class="kicker">Questions</p>
     <h2><span class="en">Before you try it.</span><span class="fr" lang="fr">Avant d'essayer.</span></h2>
-    <div class="faq" style="margin-top: 28px">
+    <div class="faq sheet rise" style="margin-top: 28px">
       <details><summary><span class="en">How do I export music to a USB drive without Rekordbox?</span><span class="fr" lang="fr">Comment mettre de la musique sur une clé USB sans Rekordbox&nbsp;?</span></summary>
         <p><span class="en">Open DJSync from the drive and add tracks (download, paste a link, or your own files): DJSync writes the drive's library itself, ready for the players.</span>
           <span class="fr" lang="fr">Ouvrez DJSync depuis la clé et ajoutez des sons (téléchargement, lien, ou vos fichiers)&nbsp;: DJSync écrit lui-même la bibliothèque de la clé, prête pour les platines.</span></p></details>
@@ -546,6 +557,7 @@
       <a class="btn primary" id="dl-last" href="#install"><span class="en">Download DJSync</span><span class="fr" lang="fr">Télécharger DJSync</span></a>
       <a class="btn ghost glass" href="guide.html"><span class="en">Read the guide</span><span class="fr" lang="fr">Lire le guide</span></a>
     </div>
+    <svg class="last-wave" id="last-wave" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"></svg>
   </div>
 </div>
 </main>
