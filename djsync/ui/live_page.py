@@ -11,7 +11,7 @@ from typing import Any, List, Optional
 
 from PySide6.QtWidgets import QApplication, QCheckBox, QStackedWidget, QTreeWidget, QTreeWidgetItem, QWidget
 
-from ..i18n import t
+from ..i18n import date_text, t
 from . import theme
 from .dialogs import BaseDialog
 from .widgets import button, hbox, label, line_edit, panel, vbox
@@ -19,6 +19,16 @@ from .widgets import button, hbox, label, line_edit, panel, vbox
 log = logging.getLogger(__name__)
 
 STATE_ROLE = {"queued": "dim", "downloading": "accent", "analysing": "accent", "ready": "ok", "error": "err"}
+
+
+def _stretch_columns(tree: QTreeWidget, parts: Any) -> None:
+    """1.5.0-rc.7 (B158) : colonnes à la largeur de la page (0 : juste le contenu), au lieu de 100 px chacune."""
+    from PySide6.QtWidgets import QHeaderView
+
+    head = tree.header()
+    head.setStretchLastSection(False)
+    for i, part in enumerate(parts):
+        head.setSectionResizeMode(i, QHeaderView.Stretch if part else QHeaderView.ResizeToContents)
 
 
 class LiveGuide(BaseDialog):
@@ -92,7 +102,7 @@ class LivePage(BaseDialog):
         self.ctrl = controller
         self.results: List[Any] = []
         self.session = controller.live.ensure()
-        self.heading(t("live.title"), t("live.sub", date=self.session.date))
+        self.heading(t("live.title"), t("live.sub", date=date_text(self.session.date)))
         # champ unique : recherche ou lien
         row = hbox(spacing=theme.px(6))
         self.entry = line_edit(t("live.placeholder"), "search", big=True)
@@ -105,6 +115,7 @@ class LivePage(BaseDialog):
         self.found.setObjectName("live_found")
         self.found.setRootIsDecorated(False)
         self.found.setHeaderLabels([t("live.col_title"), t("live.col_artist"), t("live.col_length")])
+        _stretch_columns(self.found, (3, 2, 0))
         self.found.setMinimumHeight(theme.px(120))
         self.found.itemDoubleClicked.connect(lambda *_a: self.add_selected())
         self.body.addWidget(self.found, 1)
@@ -122,6 +133,7 @@ class LivePage(BaseDialog):
         self.tracks.setObjectName("live_tracks")
         self.tracks.setRootIsDecorated(False)
         self.tracks.setHeaderLabels([t("live.col_time"), t("live.col_title"), t("live.col_state")])
+        _stretch_columns(self.tracks, (0, 3, 2))
         self.tracks.setMinimumHeight(theme.px(120))
         cv.addWidget(self.tracks, 1)
         bottom = hbox(spacing=theme.px(6))

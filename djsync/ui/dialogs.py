@@ -57,7 +57,8 @@ class BaseDialog(QDialog):
         self._closed = False
 
     def heading(self, text: str, sub: str = "") -> None:
-        self.body.addWidget(label(text, "h2"))
+        # 1.5.0-rc.7 (C349) : même en-tête sur toutes les pages : Retour, grand titre, une phrase
+        self.body.addWidget(label(text, "title" if self._host is not None else "h2"))
         if sub:
             self.body.addWidget(label(sub, "dim", wrap=True))
 

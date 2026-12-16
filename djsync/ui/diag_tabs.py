@@ -1,5 +1,5 @@
-"""Diagnostic en onglets (1.3.1, C41/C43) : Un son (1.4.1, C140) · Fichiers introuvables · Doublons ·
-Qualité (1.4.1, C135) · Uniformiser.
+"""Diagnostic en onglets : Vérifier la bibliothèque (1.5.0, C347) · Fichiers introuvables · Doublons · Qualité ·
+Corriger les infos. Les trois du milieu ne se montrent que depuis l'un d'eux.
 
 1.4.1 (C140) : quand la largeur manque (zoom, fenêtre étroite), les onglets autres que celui ouvert ne gardent que
 leur icône et leur compteur, nom dans la bulle ; jamais de texte coupé.
@@ -25,8 +25,10 @@ log = logging.getLogger(__name__)
 
 # 1.4.1 (C140, D19) : premier onglet « Un son » (sans compteur) ; (C135) « Mauvaise qualité » et « Améliorer »
 # (1.4.0, C47) ne font plus qu'un onglet « Qualité »
-TABS = ("one", "missing", "dup", "quality", "uniformize")
-ICONS = {"one": "search", "missing": "warn", "dup": "duplicates", "quality": "wave", "uniformize": "tag"}
+# 1.5.0-rc.7 (C346, C347) : « Un son » retiré (tout est dans la Bibliothèque) ; « Vérifier la bibliothèque » en premier
+TABS = ("check", "missing", "dup", "quality", "uniformize")
+DETAILS = ("missing", "dup", "quality")     # ouverts par « Voir » : leurs onglets ne se montrent que sur ces pages
+ICONS = {"check": "diagnostic", "missing": "warn", "dup": "duplicates", "quality": "wave", "uniformize": "tag"}
 ALIASES = {"improve": "quality"}            # ancien onglet mémorisé (réglage diag_tab)
 
 
@@ -40,7 +42,8 @@ class DiagTabs(QWidget):
         self.page, self.ctrl, self.current = page, controller, current
         row = hbox(self, spacing=theme.px(4))
         self.buttons: Dict[str, QPushButton] = {}
-        for key in TABS:
+        shown = TABS if current in DETAILS else tuple(k for k in TABS if k not in DETAILS)
+        for key in shown:
             b = QPushButton()
             b.setCheckable(True)
             b.setChecked(key == current)
@@ -104,7 +107,8 @@ class DiagTabs(QWidget):
             if b.text() != text:
                 b.setText(text)
             b.setToolTip(self._full[key] if key in shorts else "")
-            b.setMinimumWidth(b.sizeHint().width())               # jamais écrasé (texte coupé)
+            # 1.5.0-rc.7 : l'onglet coché est en gras, plus large que ce que Qt annonce (dernière lettre coupée en Pro)
+            b.setMinimumWidth(b.sizeHint().width() + (theme.px(8) if key == self.current else 0))               # jamais écrasé (texte coupé)
 
     def resizeEvent(self, e: Any) -> None:  # noqa: N802 (API Qt)
         super().resizeEvent(e)
@@ -140,28 +144,49 @@ def idle_panel(page: Any, controller: Any, tab: str, start: Any) -> QWidget:
     """1.4.2 (B103) : onglet ouvert sans calcul : derniers chiffres et leur date, « Analyser maintenant »,
     et le rappel du réglage qui recalcule à chaque ouverture."""
     from ..i18n import date_text
-    from .widgets import button, label, panel, vbox
+    from .widgets import button, icon_label, label, panel, vbox
 
     box = panel()
-    lay = vbox(box, margins=theme.px(14), spacing=theme.px(8))
+    row = hbox(box, margins=theme.px(16), spacing=theme.px(14))          # 1.5.0-rc.7 (B158) : compact, sur une ligne
+    row.addWidget(icon_label(ICONS.get(tab, "diagnostic"), 28, theme.ACCENT))
+    text = vbox(spacing=theme.px(2))
     last = controller.diag_last(tab)
     if last is not None:
-        lay.addWidget(label(t("diag.idle_last", n=last[0], date=date_text(last[1])), "h2"))
+        text.addWidget(label(t("diag.idle_last", n=last[0], date=date_text(last[1])), "h2"))
     else:
-        lay.addWidget(label(t("diag.idle_never"), "h2"))
-    lay.addWidget(label(t("diag.idle_why"), "dim", wrap=True))
-    go = button(t("diag.analyse_now"), start, kind="primary", icon="refresh")
-    go.setObjectName("diag_analyse_now")
-    lay.addWidget(go, 0, Qt.AlignLeft)
+        text.addWidget(label(t("diag.idle_never"), "h2"))
+    text.addWidget(label(t("diag.idle_why"), "dim", wrap=True))
 
     def open_setting() -> None:
         win = page.window()
         if hasattr(win, "_open_settings_section"):
             win._open_settings_section("diag_auto")           # 1.4.4 (C225) : réglage dans Avancé
 
-    lay.addWidget(button(t("diag.idle_setting"), open_setting, kind="flat", icon="settings"), 0, Qt.AlignLeft)
+    text.addWidget(button(t("diag.idle_setting"), open_setting, kind="flat", icon="settings"), 0, Qt.AlignLeft)
+    row.addLayout(text, 1)
+    go = button(t("diag.analyse_now"), start, kind="primary", icon="check")
+    go.setObjectName("diag_analyse_now")
+    row.addWidget(go)
     page.analyse_now_btn = go
     return box
+
+
+def show_idle(page: Any, box: Optional[QWidget], tools: Any) -> None:
+    """1.5.0-rc.7 (B158) : avant la vérification, seulement le panneau `box`, en haut de la page ; `tools` (listes,
+    détail, boutons) revient avec `box=None`."""
+    old, page._idle_box = getattr(page, "_idle_box", None), box
+    if old is not None:
+        old.hide()
+        old.deleteLater()
+    end = getattr(page, "_idle_end", None)
+    if end is None:
+        end = page._idle_end = QWidget()
+        page.body.addWidget(end, 1)
+    for w in tools:
+        w.setVisible(box is None)
+    end.setVisible(box is not None)
+    if box is not None:
+        page.body.insertWidget(page.body.indexOf(end), box)
 
 
 def watch_library(page: Any, controller: Any, tab: str) -> None:

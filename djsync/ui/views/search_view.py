@@ -5,21 +5,80 @@ sélection. Double-clic / Entrée : préécoute ; la file d'écoute suit les ré
 """
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 from typing import Any, Dict, List, Optional
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QWidget
 
 from ...i18n import plural, t
 from ...models import SEARCH_MODE_LABELS, SearchMode, TrackResult
 from ..dialogs import FiltersPopup
 from .. import theme
 from ..icons import qicon
-from ..widgets import TrackTable, button, hbox, label, line_edit, restyle
+from ..widgets import FlowLayout, TrackTable, button, drop_layout, hbox, label, line_edit, restyle, vbox
 from .common import focus_list, View, ask_and_download, result_columns, result_row
+
+log = logging.getLogger(__name__)
 
 DEBOUNCE_MS = 450      # pause de frappe avant de lancer la recherche
 MIN_CHARS = 2
+
+
+RECENT_MAX = 6                 # 1.5.0-rc.7 (C344) : dernières recherches gardées (sur cet ordinateur seulement)
+
+
+def remember_search(settings: Any, query: str) -> None:
+    """Garde `query` en tête des dernières recherches ; enregistré avec les autres réglages."""
+    recent = [q for q in list(getattr(settings, "recent_searches", []) or [])
+              # la frappe en cours (« kali », « kalimba ») ne remplit pas la liste : seul le texte le plus long reste
+              if q.casefold() != query.casefold() and not query.casefold().startswith(q.casefold())]
+    settings.recent_searches = [query] + recent[:RECENT_MAX - 1]
+    try:
+        settings.save()
+    except Exception:  # noqa: BLE001 - jamais bloquer une recherche pour ça
+        log.debug("recent searches not saved", exc_info=True)
+
+
+class SearchStart(QWidget):
+    """1.5.0-rc.7 (C344) : page Rechercher avant la première recherche : dernières recherches (un clic les relance)
+    et renvoi vers « Lien ou playlist »."""
+
+    def __init__(self, ctrl: Any, search: Any, open_links: Any) -> None:
+        super().__init__()
+        self.ctrl, self._search = ctrl, search
+        col = vbox(self, spacing=theme.px(10))
+        col.addSpacing(theme.px(6))
+        self.recent_box = QWidget()
+        rv = vbox(self.recent_box, spacing=theme.px(8))
+        head = hbox(spacing=theme.px(8))
+        head.addWidget(label(t("search.recent"), "h2"))
+        head.addWidget(button(t("search.recent_clear"), self.clear, kind="flat"))
+        head.addStretch(1)
+        rv.addLayout(head)
+        holder = QWidget()
+        self.flow = FlowLayout(holder, spacing=theme.px(8))
+        rv.addWidget(holder)
+        col.addWidget(self.recent_box)
+        col.addSpacing(theme.px(6))
+        col.addWidget(label(t("search.link_title"), "h2"))
+        col.addWidget(label(t("search.link_hint"), "dim", wrap=True))
+        col.addWidget(button(t("tab.import"), open_links, icon="import"), 0, Qt.AlignLeft)
+        col.addStretch(1)
+        self.refresh()
+
+    def refresh(self) -> None:
+        drop_layout(self.flow)
+        recent = list(getattr(self.ctrl.settings, "recent_searches", []) or [])[:RECENT_MAX]
+        for q in recent:
+            self.flow.addWidget(button(q.replace("&", "&&"), lambda x=q: self._search(x), icon="search"))
+        self.recent_box.setVisible(bool(recent))
+
+    def clear(self) -> None:
+        self.ctrl.settings.recent_searches = []
+        self.ctrl.settings.save()
+        self.refresh()
 
 
 class SearchView(View):
@@ -51,12 +110,7 @@ class SearchView(View):
                                  tooltip=t("search.filters"))
         self.filter_btn.setMinimumHeight(self.entry.sizeHint().height())
         bar.addWidget(self.filter_btn)
-        # 1.4.4 (C15) : mode live (son demandé pendant un set, Rekordbox ouvert) ; 1.5.0 (C275) : en évidence
-        from ..library_switch import live_button
-
-        self.live_btn = live_button(self._open_live, t("home.act_live"))
-        self.live_btn.setMinimumHeight(self.entry.sizeHint().height())
-        bar.addWidget(self.live_btn)
+        # 1.5.0-rc.7 (C341, C344) : « Mode live » est dans le volet, plus de bouton ici
         # 1.4.2 (C182) : le menu de mode (Classique / Haute qualité) est remplacé par l'onglet Haute qualité
         self.root.addLayout(bar)
         info_row = hbox(spacing=theme.px(8))
@@ -82,14 +136,23 @@ class SearchView(View):
         self.table.on_cell_click = self._cell_click
         self.table.menu_builder = self._menu
         self.root.addWidget(self.table, 1)
+        # 1.5.0-rc.7 (C344) : rien de tapé : dernières recherches et liens acceptés, pas un tableau vide ni ses boutons
+        self.start_box = SearchStart(self.ctrl, self.search_for, self._open_links)
+        self.root.addWidget(self.start_box, 1)
+        self.table.hide()
 
-        actions = hbox()
+        self.sel_bar = QWidget()
+        self.sel_bar.setProperty("role", "row")
+        self.sel_bar.hide()
+        actions = hbox(self.sel_bar)
         self.preview_btn = button(t("action.listen"), self._preview, icon="play")
-        actions.addWidget(self.preview_btn)
+        self.sel_lbl = label("", "dim")
+        actions.addWidget(self.sel_lbl)
         actions.addStretch(1)
+        actions.addWidget(self.preview_btn)
         self.dl_btn = button(t("action.download"), self._download, kind="primary", icon="download")
         actions.addWidget(self.dl_btn)
-        self.root.addLayout(actions)
+        self.root.addWidget(self.sel_bar)
         self._refresh_filter_label()
         self._refresh_buttons()
 
@@ -100,6 +163,12 @@ class SearchView(View):
 
     def on_show(self) -> None:
         self.entry.setFocus()
+        self.start_box.refresh()
+
+    def _open_links(self) -> None:
+        win = self.window()
+        if hasattr(win, "show_view"):
+            win.show_view("import")
 
     def search_for(self, query: str) -> None:
         """Depuis l'omnibar de l'Accueil."""
@@ -149,11 +218,6 @@ class SearchView(View):
         self.filter_btn.setIcon(qicon("filter", 16, theme.ON_ACCENT if active else theme.TEXT))
         restyle(self.filter_btn)
 
-    def _open_live(self) -> None:
-        win = self.window()
-        if hasattr(win, "open_live"):
-            win.open_live()
-
     def _open_filters(self) -> None:
         s = self.ctrl.settings
 
@@ -200,6 +264,9 @@ class SearchView(View):
         if not query or (query == self._last_query and not force and self.table.total):
             return
         self._last_query = query
+        remember_search(self.ctrl.settings, query)
+        self.start_box.hide()
+        self.table.show()
         self._token += 1
         token = self._token
         self.info.setText(t("search.running"))
@@ -318,6 +385,8 @@ class SearchView(View):
         slsk = bool(sel) and sel[0] is not None and sel[0].slsk is not None
         self.preview_btn.setEnabled(bool(sel) and not slsk)
         self.preview_btn.setToolTip(t("slsk.no_preview") if slsk else "")
+        self.sel_bar.setVisible(bool(sel))                       # 1.5.0-rc.7 (C344) : actions avec un son choisi
+        self.sel_lbl.setText(plural("search.selected_one", "search.selected_many", n) if n else "")
 
     def _play(self, iid: str) -> None:
         target = self._tracks.get(iid)

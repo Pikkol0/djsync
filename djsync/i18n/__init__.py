@@ -16,6 +16,7 @@ Règles :
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any, Callable, Dict, Iterator, Mapping
 
 from . import en, fr
@@ -52,10 +53,33 @@ def t(key: str, **params: Any) -> str:
         text = _CATALOGS[DEFAULT_LANGUAGE].get(key, key)
     if params:
         try:
-            return text.format(**params)
+            text = text.format(**params)
+            return _agree(text) if "(s)" in text else text
         except (KeyError, IndexError, ValueError):
             log.warning("Wrong parameters for i18n key %r: %r", key, params)
     return text
+
+
+_NUM_OR_S = re.compile(r"\d[\d\u202f\u00a0.,]*|\(s\)")
+
+
+def _agree(text: str) -> str:
+    """1.5.0-rc.7 (B158) : « 1 playlist(s) cochée(s) » -> « 1 playlist cochée », « 3 playlist(s) » -> « 3 playlists » :
+    chaque « (s) » s'accorde avec le dernier nombre écrit avant lui (pluriel s'il n'y en a pas)."""
+    many = True
+
+    def one(m: Any) -> str:
+        nonlocal many
+        found = m.group(0)
+        if found != "(s)":
+            digits = re.sub(r"\D", "", found)
+            if digits:
+                n = int(digits)
+                many = n > 1 or (n == 0 and _current != "fr")
+            return str(found)
+        return "s" if many else ""
+
+    return _NUM_OR_S.sub(one, text)
 
 
 def plural(key_one: str, key_many: str, n: int, **params: Any) -> str:

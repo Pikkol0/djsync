@@ -49,7 +49,7 @@ class MissingFilesDialog(BaseDialog):
         add_tabs(self, controller, "missing")
 
         head = hbox()
-        head.addWidget(label(t("missing.title"), "h2"))
+        head.addWidget(label(t("missing.title"), "title"))
         head.addStretch(1)
         self.count = label(t("missing.searching"), "dim")
         head.addWidget(self.count)
@@ -96,7 +96,6 @@ class MissingFilesDialog(BaseDialog):
         self.apply_btn = button(t("missing.apply"), self._apply, kind="primary", icon="check")
         bar.addWidget(self.skip_btn)
         bar.addWidget(self.apply_btn)
-        bar.addWidget(button(t("action.close"), self.close))
         self.body.addLayout(bar)
         self._refresh_actions()
         self.show_dialog()
@@ -109,18 +108,20 @@ class MissingFilesDialog(BaseDialog):
             self._idle()
 
     def _idle(self) -> None:
-        from .diag_tabs import idle_panel
+        from .diag_tabs import idle_panel, show_idle
 
         self._is_idle = True
         self.count.setText("")
         self._clear_detail()
-        self.detail_lay.addWidget(idle_panel(self, self.ctrl, "missing", self.analyse_now))
-        self.detail_lay.addStretch(1)
         self._show_empty(True)
+        show_idle(self, idle_panel(self, self.ctrl, "missing", self.analyse_now), [self.detail_scroll])
 
     def analyse_now(self) -> None:
         """1.4.2 (B103) : « Analyser maintenant » (ou ouverture avec le réglage coché)."""
+        from .diag_tabs import show_idle
+
         self._is_idle = False
+        show_idle(self, None, [self.detail_scroll])
         self.ctrl.diag_mark_run("missing")
         self.count.setText(t("missing.searching"))
         self._clear_detail()

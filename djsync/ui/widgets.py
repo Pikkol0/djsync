@@ -1104,3 +1104,43 @@ def set_tooltips_enabled(on: bool) -> None:
 
 def tooltips_enabled() -> bool:
     return _TIP_FILTER is None or _TIP_FILTER.enabled
+
+
+def breakable(path: str) -> str:
+    """Chemin qui peut passer à la ligne après chaque « / » ou « \\ » (espace de largeur nulle)."""
+    return path.replace("/", "/\u200b").replace("\\", "\\\u200b")
+
+
+def drop_layout(lay: Any) -> None:
+    """Vide un bloc (et ses sous-blocs) ; rien ne reste affiché en attendant `deleteLater`."""
+    while lay.count():
+        item = lay.takeAt(0)
+        w = item.widget()
+        if w is not None:
+            w.hide()
+            w.deleteLater()
+        elif item.layout() is not None:
+            drop_layout(item.layout())
+
+
+def more_help(short: str, full: str) -> QWidget:
+    """1.5.0-rc.7 (C343) : une phrase, puis « En savoir plus » qui déplie l'explication complète."""
+    from ..i18n import t
+
+    box = QWidget()
+    box.setProperty("role", "row")
+    col = vbox(box, spacing=theme.px(4))
+    row = hbox(spacing=theme.px(4))
+    first = label(short, "dim")
+    row.addWidget(first)
+    more = button(t("help.more"), None, kind="flat", icon="help")
+    more.setCheckable(True)
+    row.addWidget(more)
+    row.addStretch(1)
+    col.addLayout(row)
+    text = label(full, "dim", wrap=True)
+    text.hide()
+    col.addWidget(text)
+    more.toggled.connect(text.setVisible)
+    box.more_btn, box.full_lbl = more, text  # type: ignore[attr-defined]
+    return box

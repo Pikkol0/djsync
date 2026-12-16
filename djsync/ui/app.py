@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import i18n
-from ..i18n import t
+from ..i18n import date_text, t
 from ..settings import Settings
 from . import theme
 from .controller import AppController
@@ -148,7 +148,7 @@ def qt_app() -> QApplication:
     return app  # type: ignore[return-value]
 
 
-DIAG_PAGE_TYPES = ("QualityPage", "DuplicatesDialog", "MissingFilesDialog", "OneTrackPage")   # 1.3.1 (C41), B58
+DIAG_PAGE_TYPES = ("QualityPage", "DuplicatesDialog", "MissingFilesDialog", "CheckPage")   # 1.3.1 (C41), B58
 
 
 class _ClickFilter(QObject):
@@ -1561,7 +1561,7 @@ class DJSyncApp(QMainWindow):
         from .dialogs import ConfirmDialog
 
         live.session = s
-        ConfirmDialog(self, t("live.finish"), t("live.pending", date=s.date), lambda: live.finish(),
+        ConfirmDialog(self, t("live.finish"), t("live.pending", date=date_text(s.date)), lambda: live.finish(),
                       confirm_text=t("live.finish"), detail=t("live.finish_detail"))
 
     def open_transfer(self, precheck: tuple = (), sync_from: Optional[str] = None) -> None:
@@ -1580,20 +1580,6 @@ class DJSyncApp(QMainWindow):
 
         BackupsDialog(self, self.ctrl)
 
-    def open_track_diagnostic(self, content_id: int) -> None:
-        """« Diagnostic de ce son » (menu d'un son) : onglet « Un son », ce son choisi."""
-        from .one_track_page import OneTrackPage
-
-        self._one_track_id = content_id
-        current = self.stack.currentWidget()
-        if isinstance(current, OneTrackPage):
-            current.select_track(content_id)
-            return
-        self.open_diagnostic("one", from_page=current if current in self._diag_pages() else None)
-        page = next((w for w in self._diag_pages() if isinstance(w, OneTrackPage)), None)
-        if page is not None:
-            page.select_track(content_id)
-
     def open_diagnostic(self, tab: Optional[str] = None, from_page: Optional[QWidget] = None) -> None:
         """Ouvre un onglet du Diagnostic. `from_page` : l'onglet quitté (fermé sans revenir à la vue
         d'origine ; le bouton Retour du nouvel onglet y ramène). 1.3.2-rc.3 (C127) : sans onglet précis
@@ -1603,13 +1589,14 @@ class DJSyncApp(QMainWindow):
             return
         s = self.ctrl.settings
         if tab is None:
-            tab = getattr(s, "diag_tab", "") or "one"
-        from .diag_tabs import ALIASES, TABS
+            tab = getattr(s, "diag_tab", "") or "check"
+        from .diag_tabs import ALIASES, DETAILS, TABS
 
         tab = ALIASES.get(tab, tab)                 # 1.4.1 (C135) : « improve » -> « quality »
         if tab not in TABS:                 # 1.4.0-rc.2 (B58) : une seule liste, « improve » compris
-            tab = "one"
-        if getattr(s, "diag_tab", None) != tab:
+            tab = "check"
+        # 1.5.0-rc.7 (C347) : un outil ouvert par « Voir » n'est pas retenu : le volet rouvre le résultat d'ensemble
+        if tab not in DETAILS and getattr(s, "diag_tab", None) != tab:
             s.diag_tab = tab
             self.ctrl.save_settings_quiet()
 
@@ -1623,8 +1610,8 @@ class DJSyncApp(QMainWindow):
                 from .duplicates_dialog import DuplicatesDialog as page_cls
             elif tab == "quality":                          # 1.4.1 (C135) : onglet « Qualité » unique
                 from .quality_page import QualityPage as page_cls
-            elif tab == "one":                              # 1.4.1 (C140) : « Un son »
-                from .one_track_page import OneTrackPage as page_cls
+            elif tab == "check":                            # 1.5.0-rc.7 (C347)
+                from .check_page import CheckPage as page_cls
             else:
                 from .missing_dialog import MissingFilesDialog as page_cls
             # 1.3.2 (C95), étendu à tous les onglets en 1.4.0-rc.2 (B63) : une page encore ouverte revient
@@ -1679,10 +1666,10 @@ class DJSyncApp(QMainWindow):
     def _diag_pages(self) -> List[QWidget]:
         from .duplicates_dialog import DuplicatesDialog
         from .missing_dialog import MissingFilesDialog
-        from .one_track_page import OneTrackPage
+        from .check_page import CheckPage
         from .quality_page import QualityPage
 
-        kinds = (QualityPage, DuplicatesDialog, MissingFilesDialog, OneTrackPage)   # B58, C140, C135
+        kinds = (QualityPage, DuplicatesDialog, MissingFilesDialog, CheckPage)   # B58, C135, C347
         return [w for w in (self.stack.widget(i) for i in range(self.stack.count())) if isinstance(w, kinds)]
 
     # ------------------------------------------------- 1.2.3 : Doublons, Diagnostic, Analyse en pages

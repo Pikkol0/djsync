@@ -530,7 +530,7 @@ class SegmentTools:
         head = self.table.header()
         head.setStretchLastSection(True)
         head.setMinimumSectionSize(theme.px(28))
-        for col, w in ((0, 30), (1, 76), (2, 92), (3, 60), (4, 60)):
+        for col, w in ((0, 32), (1, 78), (2, 96), (3, 66), (4, 66)):
             self.table.setColumnWidth(col, theme.px(w))
         self.table.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarAlwaysOff)
         v.addWidget(self.table)
@@ -553,12 +553,12 @@ class SegmentTools:
         self.cur_lbl = label("", "dim")
         row2.addWidget(self.cur_lbl)
         self.bpm_entry = QtWidgets.QLineEdit()
-        self.bpm_entry.setFixedWidth(theme.px(70))
+        self.bpm_entry.setFixedWidth(theme.px(84))
         self.bpm_entry.setToolTip(t("grid.seg_bpm_tip"))
         self.bpm_entry.returnPressed.connect(self.apply_bpm)
         self.end_lbl = label("→", "dim")
         self.end_entry = QtWidgets.QLineEdit()
-        self.end_entry.setFixedWidth(theme.px(70))
+        self.end_entry.setFixedWidth(theme.px(84))
         self.end_entry.setToolTip(t("grid.seg_end_tip"))
         self.end_entry.returnPressed.connect(self.apply_bpm)
         self.bpm_btn = icon_button("check", self.apply_bpm, t("grid.seg_bpm_tip"))
@@ -1038,6 +1038,7 @@ class SegmentTools:
         """1.4.4 (C242) : une ligne par passage ; la forme se choisit dans la ligne (palier, rampe, libre)."""
         from ..i18n import t
         _c, QtGui, QtWidgets = _qt()
+        from . import theme
         from .widgets import ShrinkCombo
 
         def clock(ms: float) -> str:
@@ -1055,6 +1056,7 @@ class SegmentTools:
         self.table.clear()
         self._shape_combos = []
         self._filling = True
+        fm_h = self.table.fontMetrics().height()
         try:
             for k, r in enumerate(rows):
                 it = QtWidgets.QTreeWidgetItem([r[0], r[1], "", r[3], r[4], r[5]])
@@ -1064,6 +1066,7 @@ class SegmentTools:
                 combo = ShrinkCombo()
                 for key in SHAPES:
                     combo.addItem(t(f"grid.shape_{key}"), key)
+                combo.setMinimumHeight(fm_h + theme.px(12))            # 1.5.0-rc.7 (B158) : texte entier, pas rogné
                 combo.setToolTip(t("grid.shape_tip"))
                 combo.setCurrentIndex(max(0, combo.findData(r[2])))
                 combo.currentIndexChanged.connect(
@@ -1072,9 +1075,18 @@ class SegmentTools:
                 self._shape_combos.append(combo)
         finally:
             self._filling = False
+        # 1.5.0-rc.7 (B158) : « → fin » seulement s'il y a une rampe, et colonnes à la largeur de leur texte : plus de
+        # « 124.… » ni d'origine coupée
+        self.table.setColumnHidden(4, not any(r[4] for r in rows))
+        fm = self.table.fontMetrics()
+        head_item = self.table.headerItem()
+        for col in (0, 1, 3, 4):
+            texts = [head_item.text(col)] + [r[col] for r in rows]
+            self.table.setColumnWidth(col, max(fm.horizontalAdvance(x) for x in texts) + theme.px(24))
+        if self._shape_combos:
+            widest = max(fm.horizontalAdvance(t(f"grid.shape_{k}")) for k in SHAPES)
+            self.table.setColumnWidth(2, widest + theme.px(72))
         # hauteur ajustée au nombre de passages (6 lignes au plus, défilement au-delà)
-        from . import theme
-
         combo_h = self._shape_combos[0].sizeHint().height() + theme.px(4) if self._shape_combos else 0
         row_h = max(self.table.sizeHintForRow(0) if rows else 0, combo_h, theme.px(28))
         for k in range(self.table.topLevelItemCount()):

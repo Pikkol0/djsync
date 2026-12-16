@@ -1505,6 +1505,8 @@ class TrackTable(QTableView):
         self._empty.set(icon, title, sub, actions)
         self._empty.show()
         self._place_empty()
+        # 1.5.0-rc.7 (B158) : tableau tout juste montré : hauteur des boutons connue au tour suivant
+        QTimer.singleShot(0, self, self._place_empty)
 
     def _update_empty(self) -> None:
         if self._shown:
