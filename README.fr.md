@@ -25,6 +25,8 @@
   <img alt="Systèmes" src="https://img.shields.io/badge/syst%C3%A8mes-Windows%20%7C%20macOS%20%7C%20Linux-555">
 </p>
 
+<p align="center"><sub>Gratuit, et le reste · <a href="https://github.com/sponsors/Pikkol0">Soutenir DJSync</a></sub></p>
+
 <p align="center"><sub>Merci à Tazyh pour son aide aux tests</sub></p>
 
 ---

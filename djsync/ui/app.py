@@ -652,14 +652,15 @@ class DJSyncApp(QMainWindow):
 
         bar = self.player_bar
         bar.layout().setContentsMargins(0, 0, 0, 0)
-        bar.box.set_source(self.stack, radius=theme.px(18))        # 1.5.0-rc.5 (C314) : capsule de la maquette
+        bar.box.set_source(self.stack, radius=theme.px(26))        # 1.5.0-rc.5 (C314) : capsule de la maquette
         dark = theme.luminance(theme.BG) < 0.5
         from PySide6.QtGui import QColor
 
         bar.box.tint_top = QColor(theme.mix(theme.BG, theme.TEXT, 0.10 if dark else 0.02))
         bar.box.tint_bottom = QColor(theme.mix(theme.BG, theme.TEXT, 0.06 if dark else 0.08))
-        bar.box.tint_top.setAlpha(105 if dark else 135)          # 1.5.0-rc.6 (C327) : verre plus transparent
-        bar.box.tint_bottom.setAlpha(135 if dark else 165)
+        bar.box.tint_top.setAlpha(34 if dark else 70)            # 1.5.0-rc.7 (C339) : presque sans teinte
+        bar.box.tint_bottom.setAlpha(62 if dark else 105)
+        bar.box.lens = theme.px(16)                              # C339 : fond déformé près du bord, reflets
         bar.box.rim = QColor(255, 255, 255, 36) if dark else QColor(0, 0, 0, 30)
         bar.box.sheen = QColor(255, 255, 255, 56) if dark else QColor(255, 255, 255, 200)     # C314 : reflet du verre
         bar.box.base_tints = (QColor(bar.box.tint_top), QColor(bar.box.tint_bottom))   # C320 : teinte de la pochette

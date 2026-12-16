@@ -936,7 +936,7 @@ class SettingsView(View):
         copyright_lbl.setObjectName("about_copyright")
         card.addWidget(copyright_lbl)
         # 1.3.1 (C55) : remerciements
-        from ...credits import thanks_text
+        from ...credits import SPONSOR_URL, thanks_text
         from ...i18n import get_language
 
         thanks = label(thanks_text(get_language()), "faint", wrap=True)   # 1.4.5 : discret, sans emoji
@@ -945,6 +945,8 @@ class SettingsView(View):
         links = []                                       # 1.4.2 (A2-1) : passent à la ligne si besoin
         links.append(button(t("about.github"), lambda: self.ctrl._emit("open_url", "https://github.com/Pikkol0/djsync"),
                              icon="go"))
+        links.append(button(t("about.support"), lambda: self.ctrl._emit("open_url", SPONSOR_URL), icon="go",
+                            tooltip=t("about.support_tip")))                    # 1.5.0-rc.7 (C270) : dons
         links.append(button(t("about.license"), lambda: self._show_text("LICENSE", t("about.license")), icon="info"))
         links.append(button(t("about.third_party"),
                              lambda: self._show_text("THIRD_PARTY_NOTICES.md", t("about.third_party")), icon="info"))

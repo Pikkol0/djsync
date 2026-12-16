@@ -13,6 +13,8 @@ from PySide6.QtWidgets import QApplication, QWidget
 from .demo_fixture import make_demo_usb
 from .qt_util import close_window, make_window, pump
 from .test_ui_v024 import demo_grid  # noqa: F401  (fixture)
+from .test_v122 import demo, usb  # noqa: F401  (fixtures)
+from .test_v150_rc3 import _library, _use, quiet  # noqa: F401  (fixture)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -251,3 +253,98 @@ def test_c331_cues_on_all_remaining_tracks(demo_grid, monkeypatch):  # noqa: F81
     cue_all(app.ctrl, [track.content_id])                        # déjà des hot cues : rien
     pump(app, 2, lambda: False)
     assert [(c.slot, c.ms) for c in lib.track_cues(track.content_id)] == before and not app.errors
+
+
+# ------------------------------------------------------------------ C339 : verre très transparent (Liquid)
+def test_c339_clear_glass_everywhere_in_liquid(quiet):  # noqa: F811
+    from djsync.ui import liquid, theme
+
+    quiet.resize(1280, 760)
+    _use(quiet, "ios")
+    box = quiet.player_bar.box
+    assert box.tint_top.alpha() <= 40 and box.tint_bottom.alpha() <= 70 and box.lens > 0
+    quiet.show_view("home")
+    assert pump(quiet, 3, lambda: box._backdrop is not None)
+    pump(quiet, 0.3, lambda: False)
+    box.grab()
+    first = box._comp
+    assert first is not None
+    box.repaint()
+    assert box._comp is first                                   # image du verre gardée tant que rien ne bouge
+    # le fond est le même sous le volet et sous les pages : pas de raccord, et jamais le fond uni
+    img = quiet.centralWidget().grab().toImage()
+    assert img.pixelColor(2, 400).name().upper() != theme.BG.upper()
+    assert quiet.sidebar.property("liquidWatched")
+    css = theme.stylesheet()
+    panel = css.rsplit('QFrame[role="panel"], QFrame[role="tile"] {', 1)[1].split("}", 1)[0]
+    assert "rgba(" in panel and "border-top-color" in panel
+    assert theme.contrast(theme.accent_text(), theme.mix(theme.BG, theme.ACCENT, 0.45)) >= 3
+    assert liquid.wallpaper(300, 200) is liquid.wallpaper(300, 200)
+    _use(quiet, "vibe")
+    assert theme.accent_text() == theme.ACCENT and quiet.player_bar.box.source is None
+    assert not quiet.errors
+
+
+def test_c339_menu_shows_the_blurred_window_behind(quiet):  # noqa: F811
+    from PySide6.QtCore import QPoint
+    from PySide6.QtWidgets import QMenu
+
+    quiet.resize(1280, 760)
+    _use(quiet, "ios")
+    quiet.show()
+    menu = QMenu(quiet)
+    menu.addAction("Lire")
+    sub = menu.addMenu("Playlists")
+    sub.addAction("Warm-up")
+    menu.popup(quiet.mapToGlobal(QPoint(500, 300)))
+    pump(quiet, 0.3, lambda: False)
+    try:
+        assert menu._djsync_behind is not None and menu._djsync_behind.size() == menu.size()
+        sub.popup(quiet.mapToGlobal(QPoint(700, 320)))
+        pump(quiet, 0.2, lambda: False)
+        assert sub._djsync_behind is not None
+        menu.grab()
+    finally:
+        sub.close()
+        menu.close()
+    assert not quiet.errors
+
+
+def test_c339_scrolling_stays_smooth(quiet):  # noqa: F811
+    """Une image complète de la Bibliothèque en Liquid (fond, verre, 1 écran de lignes) : marge large pour la CI."""
+    import time
+
+    quiet.resize(1600, 900)
+    _use(quiet, "ios")
+    lib = _library(quiet)
+    pump(quiet, 0.5, lambda: False)
+    lib.table.viewport().repaint()
+    t0 = time.perf_counter()
+    for _ in range(10):
+        lib.table.viewport().repaint()
+        quiet.player_bar.box.repaint()
+    ms = (time.perf_counter() - t0) * 100
+    print(f"C339 {ms:.1f} ms / image")
+    assert ms < 80
+
+
+# ------------------------------------------------------------------ C270 : soutenir le projet
+def test_c270_support_link_in_settings_help_and_repository(quiet, monkeypatch):  # noqa: F811
+    from PySide6.QtWidgets import QPushButton
+
+    from djsync.credits import SPONSOR_URL
+    from djsync.i18n import t
+
+    assert "github: Pikkol0" in (ROOT / ".github" / "FUNDING.yml").read_text("utf-8")
+    for name in ("README.md", "README.fr.md"):
+        assert SPONSOR_URL in (ROOT / name).read_text("utf-8")
+    from PySide6.QtGui import QDesktopServices
+
+    monkeypatch.setattr(QDesktopServices, "openUrl", lambda *a: True)
+    opened = []
+    quiet.ctrl.on("open_url", opened.append)
+    quiet.show_view("settings")
+    view = quiet.views["settings"]
+    b = next(b for b in view.findChildren(QPushButton) if b.text() == t("about.support"))
+    b.click()
+    assert opened == [SPONSOR_URL]

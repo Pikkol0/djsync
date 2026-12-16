@@ -3,6 +3,8 @@
 phrases sont dans les catalogues (clé « about.thanks »)."""
 from __future__ import annotations
 
+SPONSOR_URL = "https://github.com/sponsors/Pikkol0"          # 1.5.0-rc.7 (C270) : dons, jamais demandés dans l'app
+
 from typing import List
 
 THANKS: List[str] = ["Tazyh"]          # 1.3.2-rc.2 (C119) : seul nom gardé, pour son aide aux tests

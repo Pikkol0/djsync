@@ -2803,4 +2803,8 @@ STRINGS = {
     "set.do_prepare": "Check them",
     "settings.count_usage": "Count this computer in the usage signal",
     "settings.count_usage_tip": "Once a day, DJSync downloads a tiny file that says only the system and whether the last session closed normally. Switch off on a development or test computer.",
+    "about.support": "Support DJSync",
+    "about.support_tip": "Donations through GitHub Sponsors. DJSync stays free, with or without them.",
+    "help.support_title": "Support the project",
+    "help.support": "DJSync is free and stays free: no paid feature, no reminder. If it helps you, you can support it through GitHub Sponsors, once or every month.",
 }

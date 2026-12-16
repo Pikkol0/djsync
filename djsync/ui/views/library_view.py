@@ -944,7 +944,7 @@ class LibraryView(View):
             it.setData(0, Qt.UserRole, iid)
             it.setIcon(0, qicon(icon, 16, color or theme.DIM))
             it.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
-            it.setForeground(1, _qcolor(theme.FAINT))
+            it.setForeground(1, _qcolor(theme.faint_text()))
             if color:
                 it.setForeground(0, _qcolor(color))
             (parent.addChild(it) if isinstance(parent, QTreeWidgetItem) else self.nav.addTopLevelItem(it))

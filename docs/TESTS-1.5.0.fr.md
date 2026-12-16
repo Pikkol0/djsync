@@ -333,7 +333,7 @@ rc précédentes mis à jour (62 couleurs, familles en rangées, aide en infobul
 
 ## rc.7 (retours de la rc.6 : préparer les sons, cues directs, Liquid)
 
-Fiches codées : B156, C331, C332, C333 (réunit C274), C335 (réglage), C336. Numéros du suivi : B152 et C324 à C327 créées dans le suivi
+Fiches codées : B156, C270, C331, C332, C333 (réunit C274), C335 (réglage), C336, C339. Numéros du suivi : B152 et C324 à C327 créées dans le suivi
 le 14 et le 15/12 sont renommées B156, C332 à C335 (numéros déjà pris par la rc.6).
 B156 : une sonde note chaque fenêtre créée pendant le démarrage dans les 4 styles. Elle trouve quatre fenêtres créées
 puis fermées aussitôt, une par miniature de style (Paramètres construits au lancement), jamais affichées sous Linux :
@@ -376,3 +376,17 @@ Tests automatiques : `tests/test_v150_rc7.py`.
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
 | PAR-7 | Auteur | Windows | Paramètres ▸ Avancé : couper « Compter cet ordinateur dans le signal d'usage », relancer DJSync. | Réglage gardé ; ce PC n'ajoute plus de signal au tableau de bord. |
+
+### Verre très transparent en Liquid (C339)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| STY-36 | Auteur | Windows | Style Liquid, sombre puis clair : Accueil, Bibliothèque, Grille et cues, Paramètres. | Fond doux de la couleur choisie sur toute la fenêtre ; volet, panneau des playlists, cartes, boutons, champs et listes en verre, liseré clair en haut. Rien ne change de place, tout reste lisible. |
+| STY-37 | Auteur | Windows | Bibliothèque : faire défiler une longue playlist sous le lecteur ; ouvrir un clic droit, un sous-menu, une liste déroulante. | Le lecteur laisse voir les lignes floutées, déformées près de son bord ; menus en verre avec ce qu'il y a derrière ; défilement fluide. |
+| STY-38 | Auteur | Windows | Luminosité « Noir pur », puis autre couleur d'accent, puis styles Classic, Pro et Analog. | Noir pur : fond noir, halos discrets. Le verre prend la couleur choisie. Les trois autres styles n'ont pas changé. |
+
+### Soutenir le projet (C270)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| SUP-11 | Auteur | Windows | Après l'ouverture du profil GitHub Sponsors : Paramètres ▸ DJSync ▸ « Soutenir DJSync » ; même bouton dans l'Aide (?), onglet Pour commencer. | La page GitHub Sponsors s'ouvre. Aucune relance ailleurs dans l'app. |

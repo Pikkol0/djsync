@@ -220,7 +220,7 @@ def test_c299_liquidj_floating_glass_player_and_lists(quiet):
     bottom = lib.table.viewport().mapTo(central, rect.bottomLeft()).y()
     assert last is not None and bottom <= g.top()
     hover, sel, alt, grid = _cell_colors()
-    assert grid is None and alt.name().upper() == theme.BG.upper()                  # pas de traits ni d'alternance
+    assert grid is None and alt.alpha() == 0                 # pas de traits ni d’alternance ; rc.7 (C339) : verre
     assert _cell_extras()[1] is None                    # 1.5.0-rc.5 (C314) : lignes éclairées au survol, sans séparateurs
     _use(quiet, "recoredbox")
     assert quiet._outer.indexOf(quiet.player_bar) >= 0 and quiet.player_bar.box.source is None

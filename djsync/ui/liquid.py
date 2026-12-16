@@ -24,7 +24,7 @@ from typing import Any, Dict, List, Optional
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QAbstractItemView, QAbstractScrollArea, QScrollArea, QWidget
+from PySide6.QtWidgets import QAbstractItemView, QAbstractScrollArea, QFrame, QScrollArea, QWidget
 
 from . import theme
 
@@ -176,32 +176,111 @@ def clear_backgrounds(root: QWidget) -> int:
 
 
 class Fade(QObject):
-    """Fondu de la couleur choisie en haut des pages (dessiné par la pile des pages, sous les pages)."""
+    """Fond du style Liquid (C314 ; 1.5.0-rc.7, C339 : toute la fenêtre) : dessiné par la zone centrale, la pile des
+    pages et les fenêtres de dialogue, sous leur contenu ; panneaux de verre des volets."""
 
     def __init__(self, stack: QWidget) -> None:
         super().__init__(stack)
         self.stack = stack
         stack.installEventFilter(self)
 
+    def watch(self, widget: QWidget) -> None:
+        if not widget.property("liquidWatched"):
+            widget.setProperty("liquidWatched", True)
+            widget.installEventFilter(self)
+            widget.update()
+
     def eventFilter(self, obj: Any, e: Any) -> bool:  # noqa: N802 (API Qt)
         if e.type() == QEvent.Paint and theme.is_ios():
-            paint_fade(obj, e.rect())
+            if obj.property("role") == "sidebar":
+                paint_side(obj)
+            else:
+                paint_fade(obj, e.rect())
         return False
 
 
+_WALL: Dict[Any, Any] = {}
+
+
+def wallpaper(w: int, h: int, ratio: float = 1.0) -> Any:
+    """1.5.0-rc.7 (C339) : fond de la fenêtre : fondu de la couleur choisie en haut, puis des halos doux de la même
+    couleur ; c'est ce que le verre laisse voir. Image gardée tant que la taille et les couleurs ne changent pas."""
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QLinearGradient, QPainter, QPixmap, QRadialGradient
+
+    c = theme.liquid_colors()
+    key = (w, h, theme.CURRENT_BRIGHTNESS, round(ratio, 2), theme.BG, theme.ACCENT, theme.fade_height())
+    pm = _WALL.get(key)
+    if pm is not None:
+        return pm
+    if len(_WALL) > 3:                                   # fenêtre, pile et un dialogue au plus
+        _WALL.clear()
+    pm = QPixmap(max(1, int(w * ratio)), max(1, int(h * ratio)))
+    pm.setDevicePixelRatio(ratio)
+    pure = theme.CURRENT_BRIGHTNESS == "oled"                      # noir pur choisi : halos plus faibles, fond noir
+    base = theme.BG if pure else theme.mix(theme.BG, theme.ACCENT, 0.16 if c["dark"] else 0.06)
+    pm.fill(QColor(base))
+    p = QPainter(pm)
+    fh = min(theme.fade_height(), h)
+    g = QLinearGradient(0, 0, 0, fh)
+    g.setColorAt(0, QColor(c["fade"]))
+    g.setColorAt(1, QColor(base))
+    p.fillRect(0, 0, w, fh, g)
+    deep = theme.mix(theme.ACCENT, "#000000", 0.25) if c["dark"] else theme.ACCENT
+    for x, y, r, color, alpha in ((0.10, 0.62, 0.62, theme.ACCENT, 74), (0.96, 0.46, 0.56, deep, 78),
+                                  (0.52, 1.08, 0.50, theme.ACCENT, 58)):
+        center, radius = QPointF(w * x, h * y), max(w, h) * r
+        halo = QRadialGradient(center, radius)
+        for at, k in ((0.0, 1.0), (0.35, 0.62), (0.7, 0.18), (1.0, 0.0)):       # bord très doux
+            col = QColor(color)
+            col.setAlpha(int((alpha * (0.5 if pure else 1.0) if c["dark"] else alpha * 0.6) * k))
+            halo.setColorAt(at, col)
+        p.fillRect(0, 0, w, h, halo)
+    p.end()
+    _WALL[key] = pm
+    return pm
+
+
 def paint_fade(widget: QWidget, rect: Any = None) -> None:
+    """La partie du fond située derrière `widget` (même image pour la zone centrale et les pages : pas de raccord)."""
+    from PySide6.QtCore import QPoint
+    from PySide6.QtGui import QPainter
+
+    win = widget.window()
+    root = win.centralWidget() if hasattr(win, "centralWidget") and win.centralWidget() is not None else win
+    at = widget.mapTo(root, QPoint(0, 0)) if widget is not root and root.isAncestorOf(widget) else QPoint(0, 0)
+    if root is not widget and not root.isAncestorOf(widget):
+        root = widget
+    pm = wallpaper(root.width(), root.height(), widget.devicePixelRatioF())
+    p = QPainter(widget)
+    if rect is not None:
+        p.setClipRect(rect)
+    p.drawPixmap(-at.x(), -at.y(), pm)
+    p.end()
+
+
+def paint_side(side: QWidget) -> None:
+    """1.5.0-rc.7 (C339) : volet en panneau de verre détaché des bords (rien ne change de place : il tient dans la
+    marge du volet)."""
+    from PySide6.QtCore import QRectF
     from PySide6.QtGui import QLinearGradient, QPainter
 
-    h = min(theme.fade_height(), widget.height())
-    if rect is not None and rect.top() > h:
+    from .glass import draw_rim
+
+    m = theme.px(4) if side.parentWidget() is getattr(side.window(), "centralWidget", lambda: None)() else 0
+    r = QRectF(side.rect()).adjusted(m + 0.5, m + 0.5, -m - 0.5, -m - 0.5)
+    if r.width() < 10 or r.height() < 10:
         return
-    p = QPainter(widget)
-    g = QLinearGradient(0, 0, 0, h)
-    top = QColor(theme.liquid_colors()["fade"])
-    g.setColorAt(0, top)
-    end = QColor(theme.BG)
-    g.setColorAt(1, end)
-    p.fillRect(0, 0, widget.width(), h, g)
+    dark = theme.luminance(theme.BG) < 0.5
+    p = QPainter(side)
+    p.setRenderHint(QPainter.Antialiasing)
+    g = QLinearGradient(0, 0, 0, side.height())
+    g.setColorAt(0, QColor(255, 255, 255, 24 if dark else 150))
+    g.setColorAt(1, QColor(255, 255, 255, 9 if dark else 85))
+    p.setPen(Qt.NoPen)
+    p.setBrush(g)
+    p.drawRoundedRect(r, theme.px(16), theme.px(16))
+    draw_rim(p, r, theme.px(16), dark)
     p.end()
 
 
@@ -219,6 +298,10 @@ class StickyTops(QObject):
         central.installEventFilter(self)
         stack.installEventFilter(self)
         self.fade = Fade(stack)                                   # 1.5.0-rc.5 (C314)
+        self.fade.watch(central)                                  # 1.5.0-rc.7 (C339) : fond sous le volet aussi
+        side = getattr(window, "sidebar", None)
+        if side is not None:
+            self.fade.watch(side)
         QTimer.singleShot(0, self.clear_current)
 
     def clear_current(self) -> None:
@@ -229,6 +312,9 @@ class StickyTops(QObject):
             return
         if page is not None:
             clear_backgrounds(page)
+            for f in page.findChildren(QFrame):                   # 1.5.0-rc.7 (C339) : volet des playlists
+                if f.property("role") == "sidebar":
+                    self.fade.watch(f)
 
     def eventFilter(self, obj: Any, e: Any) -> bool:  # noqa: N802 (API Qt)
         if e.type() == QEvent.Resize:
@@ -267,8 +353,8 @@ class StickyTops(QObject):
         # 1.5.0-rc.5 (C314) : verre léger (maquette : voile de 18 %), la couleur du haut de page passe à travers
         bar.tint_top = QColor(theme.mix(theme.BG, theme.TEXT, 0.05 if dark else 0.02))
         bar.tint_bottom = QColor(theme.BG)
-        bar.tint_top.setAlpha(50 if dark else 115)               # 1.5.0-rc.6 (C327) : verre plus transparent
-        bar.tint_bottom.setAlpha(70 if dark else 140)
+        bar.tint_top.setAlpha(16 if dark else 60)                # 1.5.0-rc.7 (C339) : presque sans teinte
+        bar.tint_bottom.setAlpha(30 if dark else 80)
         bar.rim = QColor(255, 255, 255, 30) if dark else QColor(0, 0, 0, 20)
         bar._page = page                                           # type: ignore[attr-defined]
         bar._area = area                                           # type: ignore[attr-defined]

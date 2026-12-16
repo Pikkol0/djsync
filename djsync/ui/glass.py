@@ -211,6 +211,28 @@ def mark_painted(obj: Any, event: Any = None) -> None:
             pass
 
 
+def draw_rim(p: Any, r: Any, radius: float, dark: bool, strong: bool = False) -> None:
+    """1.5.0-rc.7 (C339) : arête du verre : reflet vif en haut à gauche, rappel en bas à droite, presque rien entre."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPen
+
+    g = QLinearGradient(r.topLeft(), r.bottomRight())
+    k = 1.0 if strong else 0.62
+    if dark:
+        stops = ((0.0, 190), (0.25, 70), (0.55, 28), (0.8, 60), (1.0, 130))
+    else:
+        stops = ((0.0, 255), (0.3, 210), (0.55, 150), (1.0, 255))
+    for at, a in stops:
+        g.setColorAt(at, QColor(255, 255, 255, int(a * k)))
+    p.setBrush(Qt.NoBrush)
+    if not dark:                                        # en clair, un trait sombre très léger détache le verre
+        p.setPen(QPen(QColor(0, 0, 0, 26), 1))
+        p.drawRoundedRect(r, radius, radius)
+        r = r.adjusted(1, 1, -1, -1)
+    p.setPen(QPen(QBrush(g), 1.2 if strong else 1))
+    p.drawRoundedRect(r, radius, radius)
+
+
 def _make_glass_frame() -> Any:
     from PySide6.QtCore import QPoint, QPointF, QRectF, Qt
     from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
@@ -229,6 +251,9 @@ def _make_glass_frame() -> Any:
             self.tint_top = QColor(58, 58, 60, 150)
             self.tint_bottom = QColor(36, 36, 38, 175)
             self.rim = QColor(255, 255, 255, 60)
+            self.lens = 0                          # 1.5.0-rc.7 (C339) : largeur du bord déformé (0 : sans)
+            self._comp: Any = None
+            self._comp_key: Any = None
 
         @property
         def _backdrop(self) -> Any:
@@ -255,6 +280,35 @@ def _make_glass_frame() -> Any:
                 self.shared.invalidate()
                 self.shared.refresh(force=True)
 
+        def _lensed(self, pm: Any, at: Any, k: float) -> Any:
+            """1.5.0-rc.7 (C339) : le fond vu à travers une lentille : intact au centre, tiré vers l'intérieur près du
+            bord. Couches emboîtées, gardées en image tant que le fond et la place du cadre ne changent pas."""
+            from PySide6.QtGui import QPixmap
+
+            ratio = self.devicePixelRatioF()
+            key = (pm.cacheKey(), at.x(), at.y(), self.width(), self.height(), self.lens, self.radius, ratio)
+            if key == self._comp_key:
+                return self._comp
+            w, h = self.width(), self.height()
+            out = QPixmap(max(1, int(w * ratio)), max(1, int(h * ratio)))
+            out.setDevicePixelRatio(ratio)
+            out.fill(Qt.transparent)
+            q = QPainter(out)
+            q.setRenderHint(QPainter.Antialiasing)
+            q.setRenderHint(QPainter.SmoothPixmapTransform)
+            steps = 8
+            for i in range(steps):
+                f = (1 - i / (steps - 1)) ** 2
+                d, pull = self.lens * i / steps, min(self.lens * 1.4, h * 0.36) * f
+                clip = QPainterPath()
+                clip.addRoundedRect(QRectF(d, d, w - 2 * d, h - 2 * d), max(1, self.radius - d), max(1, self.radius - d))
+                q.setClipPath(clip)
+                q.drawPixmap(QRectF(0, 0, w, h), pm, QRectF((at.x() + pull) * k, (at.y() + pull) * k,
+                                                            (w - 2 * pull) * k, (h - 2 * pull) * k))
+            q.end()
+            self._comp, self._comp_key = out, key
+            return out
+
         def paintEvent(self, e: Any) -> None:            # noqa: N802
             if self.source is None:
                 super().paintEvent(e)
@@ -272,8 +326,11 @@ def _make_glass_frame() -> Any:
                     at = self.source.mapFrom(win, self.mapTo(win, QPoint(0, 0)))
                     k = pm.width() / max(1, self.source.width())
                     p.setRenderHint(QPainter.SmoothPixmapTransform)
-                    p.drawPixmap(QRectF(self.rect()), pm, QRectF(at.x() * k, at.y() * k, self.width() * k,
-                                                                 self.height() * k))
+                    if self.lens:
+                        p.drawPixmap(0, 0, self._lensed(pm, at, k))
+                    else:
+                        p.drawPixmap(QRectF(self.rect()), pm, QRectF(at.x() * k, at.y() * k, self.width() * k,
+                                                                     self.height() * k))
                 except RuntimeError:
                     pass
             g = QLinearGradient(0, 0, 0, self.height())
@@ -286,6 +343,12 @@ def _make_glass_frame() -> Any:
                 p.drawLine(QPointF(r.left() + self.radius * 0.6, r.top() + 1), QPointF(r.right() - self.radius * 0.6,
                                                                                      r.top() + 1))
             p.setClipping(False)
+            if self.lens:                           # 1.5.0-rc.7 (C339) : reflets sur l'arête, comme sur iPhone
+                from . import theme
+
+                draw_rim(p, r, self.radius, theme.luminance(theme.BG) < 0.5, strong=True)
+                p.end()
+                return
             if getattr(self, "hairline", False):    # 1.5.0-rc.5 (C314) : haut de page : un trait en bas seulement
                 p.setPen(QPen(self.rim, 1))
                 p.drawLine(QPointF(0, self.height() - 0.5), QPointF(self.width(), self.height() - 0.5))
@@ -307,6 +370,60 @@ def glass_frame(parent: Any = None) -> Any:
     if _GLASS_FRAME is None:
         _GLASS_FRAME = _make_glass_frame()
     return _GLASS_FRAME(parent)
+
+
+def popup_backdrop_image(popup: Any) -> Any:
+    """1.5.0-rc.7 (C339) : ce qu'il y a dans la fenêtre de l'app sous un menu ou une bulle, flouté (image à la taille du
+    menu) : le même verre sur Windows, Mac et Linux. None hors de la fenêtre."""
+    from PySide6.QtCore import QPoint, QRect
+    from PySide6.QtGui import QColor, QPainter, QPixmap
+
+    from . import theme
+
+    parent = popup.parentWidget()
+    win = parent.window() if parent is not None else None
+    while win is not None and win.windowFlags() & _POPUP_FLAG() == _POPUP_FLAG() and win.parentWidget() is not None:
+        win = win.parentWidget().window()                   # sous-menu : la fenêtre, pas le menu
+    if win is None or win is popup or not win.isVisible():
+        return None
+    box = QRect(win.mapFromGlobal(popup.mapToGlobal(QPoint(0, 0))), popup.size())
+    seen = box.intersected(win.rect())
+    if seen.isEmpty():
+        return None
+    out = QPixmap(popup.size())
+    out.fill(QColor(theme.BG))
+    p = QPainter(out)
+    p.drawPixmap(seen.topLeft() - box.topLeft(), win.grab(seen))
+    p.end()
+    return blurred(out, 5)
+
+
+def _POPUP_FLAG() -> Any:
+    from PySide6.QtCore import Qt
+
+    return Qt.Popup
+
+
+def paint_popup(popup: Any) -> None:
+    from PySide6.QtCore import QRectF
+    from PySide6.QtGui import QPainter, QPainterPath
+
+    from . import theme
+
+    pm = getattr(popup, "_djsync_behind", None)
+    p = QPainter(popup)
+    p.setRenderHint(QPainter.Antialiasing)
+    path = QPainterPath()
+    rad = theme.px(10 if popup.metaObject().className() == "QTipLabel" else 12)
+    path.addRoundedRect(QRectF(popup.rect()).adjusted(0.5, 0.5, -0.5, -0.5), rad, rad)
+    if pm is None or pm.size() != popup.size():             # rien derrière : fond presque plein, texte lisible
+        from PySide6.QtGui import QColor
+
+        p.fillPath(path, QColor(theme.ELEV))
+    else:
+        p.setClipPath(path)
+        p.drawPixmap(0, 0, pm)
+    p.end()
 
 
 POPUP_CLASSES = ("QMenu", "QTipLabel", "QComboBoxPrivateContainer")
@@ -346,6 +463,13 @@ def make_popup_filter(is_glass: Any, parent: Any = None) -> Any:
             if kind is paint:                         # 1.5.0-rc.4 (C305) : image floutée à refaire
                 if _SHARED and obj.isWidgetType():
                     mark_painted(obj, e)
+                if obj.isWidgetType() and obj.isWindow():          # 1.5.0-rc.7 (C339)
+                    if obj.property("djsyncGlass") and is_glass():
+                        paint_popup(obj)
+                    elif obj.inherits("QDialog") and is_glass():
+                        from .liquid import paint_fade
+
+                        paint_fade(obj, e.rect())
                 return False
             if kind is not polish and kind is not show:
                 return False
@@ -362,9 +486,14 @@ def make_popup_filter(is_glass: Any, parent: Any = None) -> Any:
                 if not obj.testAttribute(Qt.WA_WState_Created):
                     obj.setAttribute(Qt.WA_TranslucentBackground, True)
                     obj.setWindowFlag(Qt.NoDropShadowWindowHint, True)
-            elif kind is show and obj.property("djsyncGlass") and not obj.property("djsyncBackdrop"):
-                obj.setProperty("djsyncBackdrop", True)
-                _popup_backdrop(obj)
+            elif kind is show and obj.property("djsyncGlass"):
+                if not obj.property("djsyncBackdrop"):
+                    obj.setProperty("djsyncBackdrop", True)
+                    _popup_backdrop(obj)
+                try:                                             # 1.5.0-rc.7 (C339) : fond flouté du menu
+                    obj._djsync_behind = popup_backdrop_image(obj)
+                except (RuntimeError, AttributeError):
+                    log.debug("popup backdrop", exc_info=True)
             return False
 
     return PopupGlass(parent)          # 1.5.0-rc.4 : détruit avec la fenêtre (retiré de l'application avec elle)
