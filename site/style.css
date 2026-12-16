@@ -58,7 +58,7 @@ html:not(.is-fr) .fr, html.is-fr .en { display: none !important; }
 /* ---------------------------------------------------------------- barre flottante */
 .bar { position: sticky; top: 0; z-index: 60; height: calc(68px + env(safe-area-inset-top)); padding: calc(10px + env(safe-area-inset-top)) var(--gut) 0; }   /* hauteur fixe : la barre se resserre sans décaler la page */
 /* voile : le contenu s'efface sous la barre, le texte de la barre reste lisible */
-.bar::before { content: ""; position: absolute; inset: 0 0 -26px; z-index: -1; pointer-events: none; background: linear-gradient(color-mix(in srgb, var(--bg) 78%, transparent), color-mix(in srgb, var(--bg) 42%, transparent) 55%, transparent); }
+.bar::before { content: ""; position: absolute; inset: 0 0 -26px; z-index: -1; pointer-events: none; background: linear-gradient(color-mix(in srgb, var(--bg) 55%, transparent), color-mix(in srgb, var(--bg) 26%, transparent) 55%, transparent); }
 .bar-in { position: relative; isolation: isolate; max-width: var(--wrap); margin: 0 auto; display: flex; align-items: center; gap: 8px; height: 58px; padding: 0 9px 0 18px; border-radius: 29px;
   transition: max-width .6s var(--spring), height .6s var(--spring); }
 .scrolled .bar-in { height: 52px; max-width: calc(var(--wrap) - 60px); }
@@ -445,13 +445,13 @@ footer p { margin: 0; max-width: 90ch; }
    Très transparent : presque pas de teinte, un reflet sur l'arête, le fond déformé au bord (site.js, navigateurs Chromium ;
    ailleurs : léger flou). --gx : place du reflet, suit la souris. */
 .glass { --gx: 30%; position: relative; background: var(--g-fill); border: 0; isolation: isolate;
-  -webkit-backdrop-filter: blur(5px) saturate(1.6); backdrop-filter: var(--lens, ) blur(var(--g-blur, 3px)) saturate(1.6) brightness(var(--g-bright, 1.06));
+  -webkit-backdrop-filter: blur(var(--g-blur, 2px)) saturate(1.6); backdrop-filter: var(--lens, ) blur(var(--g-blur, 1.5px)) saturate(1.6) brightness(var(--g-bright, 1.06));
   box-shadow: inset 0 0 0 1px var(--g-edge), inset 0 1px 1px -.5px var(--g-hi), inset 0 -1px 1px -.5px var(--g-lo), inset 0 0 14px -4px var(--g-lo), 0 8px 28px rgba(0, 0, 0, .2); }
 .glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1.5px;
   background: radial-gradient(140px 60px at var(--gx) 0, var(--g-hi), transparent 75%), radial-gradient(120px 50px at calc(100% - var(--gx)) 100%, var(--g-lo), transparent 75%);
   -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 /* verre de la barre à part, derrière : un verre dans un autre (le menu) ne flouterait plus rien */
-.bar-glass.glass { position: absolute; inset: 0; z-index: -1; border-radius: inherit; --g-blur: 7px; }
+.bar-glass.glass { background: color-mix(in srgb, var(--bg) 34%, transparent); position: absolute; inset: 0; z-index: -1; border-radius: inherit; --g-blur: 2.5px; }
 .bar .links a { color: var(--text); }
 .bar .icon-btn, .bar .star-btn { border-color: transparent; background: none; border-radius: 20px; }
 .bar .icon-btn:hover, .bar .star-btn:hover, .bar .links a:hover { background: var(--g-edge); border-color: transparent; }
@@ -478,10 +478,10 @@ footer p { margin: 0; max-width: 90ch; }
   transition: transform .6s var(--spring), width .6s var(--spring); }
 .tabs .ind.drop { animation: drop .6s var(--ease); }
 @keyframes drop { 35% { scale: 1.14 .8; } 70% { scale: .97 1.06; } }
-.menu nav.glass { position: absolute; --g-blur: 14px; background: color-mix(in srgb, var(--bg) 38%, transparent); border-radius: 26px; animation: pour .5s var(--spring); transform-origin: 90% 0; }
+.menu nav.glass { position: absolute; --g-blur: 6px; background: color-mix(in srgb, var(--bg) 42%, transparent); border-radius: 26px; animation: pour .5s var(--spring); transform-origin: 90% 0; }
 .menu nav.glass a { border-radius: 18px; }
 @keyframes pour { from { opacity: 0; scale: .6 .4; } }
-.star-toast.glass { position: fixed; --g-blur: 12px; background: color-mix(in srgb, var(--bg) 45%, transparent); border-radius: 26px; }
+.star-toast.glass { position: fixed; --g-blur: 6px; background: color-mix(in srgb, var(--bg) 45%, transparent); border-radius: 26px; }
 .last .btn.ghost.glass { background: var(--g-fill); }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--tile-solid) !important; backdrop-filter: none; -webkit-backdrop-filter: none; } }
 /* ---- panneaux en verre : le fond (halos violets, fixe) est déjà doux, pas besoin de flouter : léger à afficher */
@@ -491,8 +491,8 @@ body::before { content: ""; position: fixed; inset: -10%; z-index: -2; pointer-e
   radial-gradient(44vmax 38vmax at 30% 108%, color-mix(in srgb, var(--brand) calc(var(--halo) * .75), transparent), transparent 72%);
   animation: drift 26s ease-in-out infinite alternate; }
 @keyframes drift { to { transform: translate3d(3%, -3%, 0) scale(1.06); } }
-[data-theme="dark"] { --halo: 46%; --p-top: rgba(255, 255, 255, .075); --p-bot: rgba(255, 255, 255, .02); }
-[data-theme="light"] { --halo: 34%; --p-top: rgba(255, 255, 255, .62); --p-bot: rgba(255, 255, 255, .3); }
+[data-theme="dark"] { --halo: 58%; --p-top: rgba(255, 255, 255, .045); --p-bot: rgba(255, 255, 255, .008); }
+[data-theme="light"] { --halo: 34%; --p-top: rgba(255, 255, 255, .42); --p-bot: rgba(255, 255, 255, .14); }
 .fact, .card, .os article, .faq details, .testers, .testers .links-list a, .star-card, .last-in, .deckbox, .window, .note, .table-wrap, .doc ol.steps li, .pill, .toc a { position: relative; border: 0;
   background: linear-gradient(180deg, var(--p-top), var(--p-bot)); box-shadow: inset 0 1px 22px -10px var(--g-hi), 0 14px 40px -18px rgba(0, 0, 0, .45); }
 .fact::after, .card::after, .os article::after, .faq details::after, .testers::after, .testers .links-list a::after, .star-card::after, .last-in::after, .deckbox::after, .window::after, .note::after, .table-wrap::after, .doc ol.steps li::after, .pill::after, .toc a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; z-index: 4;

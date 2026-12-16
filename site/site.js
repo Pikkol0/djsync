@@ -317,7 +317,7 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
   els.forEach(function (g, n) {
     var f = make("filter", { id: "lens" + n, x: 0, y: 0, filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse", "color-interpolation-filters": "sRGB" }, holder);
     var img = make("feImage", { x: 0, y: 0, result: "m", preserveAspectRatio: "none" }, f), timer = 0, was = "";
-    make("feDisplacementMap", { "in": "SourceGraphic", in2: "m", scale: 46, xChannelSelector: "R", yChannelSelector: "G" }, f);
+    make("feDisplacementMap", { "in": "SourceGraphic", in2: "m", scale: 70, xChannelSelector: "R", yChannelSelector: "G" }, f);
     function size() {
       var w = g.offsetWidth, h = g.offsetHeight; if (!w || !h || was === w + "x" + h) return;
       was = w + "x" + h;
