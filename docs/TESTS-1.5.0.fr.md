@@ -330,3 +330,43 @@ rc précédentes mis à jour (62 couleurs, familles en rangées, aide en infobul
 | PAR-5 | Auteur | Windows | Apparence : regarder le choix du style. | 4 petites miniatures sur une ligne (nom seul, description en infobulle), bien moins de place qu'en rc.5. |
 | PAR-6 | Auteur | Windows | Apparence : couleur d'accent et fond, en Sombre puis en Clair. | Toutes les couleurs affichées d'office par famille (Néon en tête, puis Vives, Profondes, Pastel, Styles) ; tous les fonds affichés d'office, chacun en mini-fenêtre (volet teinté, carte, trait de couleur) bien distincte en sombre comme en clair ; le fond choisi est entouré de la couleur d'accent. |
 | PRE-20 | Auteur | Windows | Premier accueil, page Couleurs (1280 × 720). | « Star DJSync on GitHub » entier (page Langue) ; la page Couleurs tient toujours sans défiler (couleurs repliées derrière « Toutes les couleurs »). |
+
+## rc.7 (retours de la rc.6 : préparer les sons, cues directs, Liquid)
+
+Fiches codées : B156, C331, C332, C333 (réunit C274), C336. Numéros du suivi : B152 et C324 à C327 créées dans le suivi
+le 14 et le 15/12 sont renommées B156, C332 à C335 (numéros déjà pris par la rc.6).
+B156 : une sonde note chaque fenêtre créée pendant le démarrage dans les 4 styles. Elle trouve quatre fenêtres créées
+puis fermées aussitôt, une par miniature de style (Paramètres construits au lancement), jamais affichées sous Linux :
+les miniatures sont maintenant faites sans fenêtre (image identique). Deux autres causes possibles sous Windows
+retirées : la commande « ver » que Python peut lancer pour lire la version du système, et deux appels de FFmpeg sans
+« pas de console ». Cause non confirmée sur un vrai PC : si une fenêtre revient, mesure dans une prochaine version.
+Tests automatiques : `tests/test_v150_rc7.py`.
+
+### Démarrage (B156)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| FEN-3 | Auteur | Windows | Fermer puis relancer DJSync trois fois, en regardant entre l'écran de lancement et la fenêtre. | Aucune petite fenêtre, même un instant. |
+
+### Grille et cues (C336)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| GRI-10 | Auteur | Windows | Grille et cues ▸ Cues, sur un son sans cue : « Proposer des cues », écouter chaque pad, décaler la grille de 10 ms, puis « Retirer les cues proposés ». | Plus de fenêtre : les cues se posent sur les pads libres ; ils suivent la grille ; un clic les retire, les vôtres restent. Rien n'est écrit avant Enregistrer. |
+| GRI-11 | Auteur | Windows | Ouvrir un son marqué « 1er temps : à vérifier ». | Un simple rappel, plus de boutons d'écoute temps par temps ; « Temps choisi = 1 » puis Enregistrer, ou « Grille juste », retirent le rappel. |
+
+### Préparer les nouveaux sons (C331, C333)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| PSN-1 | Auteur | Windows | Accueil ▸ « Préparer les nouveaux sons », choisir une playlist, Commencer ; Entrée sur un son juste, corriger le suivant (décaler, ½ temps, × 2) puis Entrée, Passer le troisième. | Chaque son joue depuis un passage fort ; compteur et barre avancent ; Entrée enregistre, marque la grille vérifiée et ouvre le suivant ; à la fin, bilan et retour à la page de départ. |
+| PSN-2 | Auteur | Windows | Quitter au milieu (Retour), puis recommencer sur la même playlist. | Les sons vérifiés ne reviennent pas ; les sons passés reviennent. |
+| PSN-3 | Auteur | Windows | Cocher « Proposer des cues sur chaque son » ; Entrée tout de suite, avant la fin de la recherche ; essayer aussi sur un son qui a déjà des cues. | Les cues sont posés puis enregistrés avant de passer au suivant ; un son qui a déjà des hot cues n'est pas touché. |
+| PSN-4 | Auteur | Windows | « Cues sur tous les sons restants », confirmer, suivre dans Tâches en cours ; refaire en arrêtant avant la fin. | Cues posés sur les sons sans hot cue, enregistrés en une fois à la fin ; arrêté avant la fin : rien n'est écrit. |
+| PSN-5 | Auteur | Windows | Bibliothèque ▸ ☰ ▸ « Grilles à vérifier » ; clic droit sur une playlist ▸ Préparer ; Téléchargements ▸ Préparer ; « Prêt pour le set ? » ▸ « Les vérifier ». | Les quatre accès ouvrent la même fenêtre avec le bon nombre de sons ; « Grilles à vérifier » ne prend que les 1ers temps incertains et les tempos qui changent. |
+
+### Liquid (C332)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| STY-35 | Auteur | Windows | Style Liquid, zoom par défaut : lire un son, regarder la Bibliothèque ; puis Grille et cues. | Lecteur environ un quart moins haut, lignes un peu moins hautes, texte 9 pt ; bouton Lecture rond et icônes visibles dans Grille et cues. Autres styles inchangés. |

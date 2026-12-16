@@ -1,0 +1,241 @@
+"""1.5.0-rc.7 : B156 fenêtres éclair au démarrage, C332 Liquid plus fin, C336 cues posés directement, C331 / C333
+« Préparer les nouveaux sons »."""
+from __future__ import annotations
+
+import ast
+import sys
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtWidgets import QApplication, QWidget
+
+from .demo_fixture import make_demo_usb
+from .qt_util import close_window, make_window, pump
+from .test_ui_v024 import demo_grid  # noqa: F401  (fixture)
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+# ------------------------------------------------------------------ B156
+class _Spy(QObject):
+    def __init__(self):
+        super().__init__()
+        self.seen = []
+
+    def eventFilter(self, obj, ev):  # noqa: N802
+        if ev.type() in (QEvent.Show, QEvent.WinIdChange) and isinstance(obj, QWidget) and obj.isWindow():
+            self.seen.append(f"{type(obj).__name__}:{obj.objectName()}")
+        return False
+
+
+@pytest.mark.parametrize("style", ["ios", "recoredbox"])
+def test_b156_only_the_main_window_opens_at_startup(tmp_path, monkeypatch, style):
+    from djsync.db import UsbDrive
+    from djsync.settings import Settings
+    from djsync.ui import previews
+    from djsync.ui.app import qt_app
+
+    from .test_ui_v020 import FakeService
+
+    usb = make_demo_usb(tmp_path)
+    monkeypatch.setenv("DJSYNC_HOME", str(tmp_path / "home"))
+    import djsync.ui.controller as controller
+
+    monkeypatch.setattr(controller, "find_usb_drives", lambda: [UsbDrive(root=usb, label="DEMO")])
+    monkeypatch.setattr(controller, "MusicService", FakeService)
+    qt_app()
+    previews.clear_cache()                                   # aperçus des styles refaits, comme au vrai lancement
+    spy = _Spy()
+    QApplication.instance().installEventFilter(spy)
+    window = None
+    try:
+        settings = Settings()
+        settings.ui_style, settings.maximized, settings.welcome_done = style, True, True
+        settings.light_mode = "off"
+        window = make_window(settings, monkeypatch)
+        assert pump(window, 8, lambda: window.ctrl.has_library)
+        pump(window, 1.5, lambda: False)
+    finally:
+        QApplication.instance().removeEventFilter(spy)
+        if window is not None:
+            close_window(window)
+    assert set(spy.seen) <= {"DJSyncApp:"}, spy.seen
+
+
+def test_b156_no_console_on_windows(monkeypatch):
+    """Tout programme lancé par l'app peut l'être sous Windows sans ouvrir de console."""
+    allowed = {"reveal.py", "usb.py", "motion.py", "portable.py"}       # Explorateur, ou Mac / Linux seulement
+    mac = {"diskutil", "gio", "osascript", "hdiutil", "ditto", "/bin/sh"}
+    bad = []
+    for path in (ROOT / "djsync").rglob("*.py"):
+        if path.name in allowed or path.name == "selftest.py":
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
+                    and node.func.attr in ("run", "Popen", "check_output") \
+                    and getattr(node.func.value, "id", "") == "subprocess":
+                first = node.args[0] if node.args else None
+                name = getattr(first.elts[0], "value", "") if isinstance(first, ast.List) and first.elts else ""
+                if name not in mac and not any(k.arg == "creationflags" for k in node.keywords):
+                    bad.append(f"{path.name}:{node.lineno}")
+    assert bad == []
+    import platform
+
+    from djsync.ui import launcher
+
+    real = platform._syscmd_ver
+    monkeypatch.setattr(platform, "_syscmd_ver", real)
+    monkeypatch.setattr(sys, "platform", "win32")
+    launcher._no_ver_console()
+    assert platform._syscmd_ver() == ("", "", "") and platform._syscmd_ver is not real
+
+
+# ------------------------------------------------------------------ C332
+def test_c332_liquid_player_is_lower_only_there(demo_grid):  # noqa: F811
+    from djsync.ui import looks, theme
+
+    def height(style):
+        looks.switch(demo_grid.ctrl.settings, style)
+        demo_grid.restyle()
+        assert pump(demo_grid, 3, lambda: theme.CURRENT_STYLE == style)
+        return demo_grid.player_bar.sizeHint().height()
+
+    demo_grid.ctrl.settings.save = lambda *a, **k: None
+    vibe, ios = height("vibe"), height("ios")
+    assert theme.base_pt() == 9.0 and theme.row_factor() == 2.0
+    assert ios <= vibe * 0.8 and demo_grid.player_bar.cover.height() == theme.px(46)
+
+
+# ------------------------------------------------------------------ C331, C333, C336
+def test_strong_passage_and_tracks_to_prepare(monkeypatch):
+    import numpy as np
+
+    from djsync.ui import prep_run
+
+    beats = [(i % 4 + 1, 12000, i * 500) for i in range(400)]             # 120 BPM, une mesure = 2 s
+    h = np.full(200 * prep_run.COLS_PER_S, 0.3)
+    h[60 * prep_run.COLS_PER_S:100 * prep_run.COLS_PER_S] = 1.0           # drop de 60 à 100 s
+    assert 58000 <= prep_run.strong_ms(h, beats) <= 62000
+    assert prep_run.strong_ms(h[:100], beats) == 0 and prep_run.strong_ms([0] * 9000, beats) == 0
+
+    class X:
+        def __init__(self, i, done=True):
+            self.content_id, self.is_analysed = i, done
+
+    tracks = [X(3), X(1), X(2, False), X(4)]
+    assert [x.content_id for x in prep_run.to_prepare(tracks, {1})] == [3, 4]
+    monkeypatch.setattr(prep_run, "is_doubtful", lambda x: x.content_id == 4)
+    assert [x.content_id for x in prep_run.to_prepare(tracks, {1}, doubtful=True)] == [4]
+
+
+@pytest.fixture
+def run_page(demo_grid, monkeypatch):  # noqa: F811
+    """File de trois passages sur le son analysé de la démo (écritures remplacées)."""
+    app = demo_grid
+    ctrl = app.ctrl
+    monkeypatch.setattr(ctrl.settings, "save", lambda *a, **k: None)
+    ctrl.settings.prep_cues = False
+    track = next(x for x in ctrl.library.list_tracks() if x.is_analysed)
+    calls = []
+
+    def save(cid, beats, cues, ok=None, err=None):
+        calls.append(("save", beats, cues))
+        ok(None)
+
+    monkeypatch.setattr(ctrl, "save_grid_and_cues", save)
+    monkeypatch.setattr(ctrl, "mark_grid_checked", lambda cid, ok=None, quiet=False: (calls.append(("ok", quiet)), ok(None)))
+    from djsync.ui.prep_run import PrepRun
+
+    run = PrepRun(app, [track, track, track], "Set", cues=False)
+    run.start()
+    assert pump(app, 8, lambda: app.grid_editor is not None and app.grid_editor.beats)
+    yield app, run, calls
+    ctrl.player.stop()
+
+
+def test_c331_validate_skip_finish_and_back_to_the_first_page(run_page):
+    app, run, calls = run_page
+    ed = app.grid_editor
+    assert run.count_lbl.text() == "1 / 3" and ed.run is run
+    run.validate(ed)                                              # rien de changé : seulement marquée
+    assert calls == [("ok", True)] and run.index == 1 and run.checked == 1
+    assert pump(app, 8, lambda: app.grid_editor is not ed and app.grid_editor.beats)
+    ed = app.grid_editor
+    ed._shift(10)
+    run.validate(ed)                                              # corrigée : enregistrée puis marquée
+    assert [c[0] for c in calls] == ["ok", "save", "ok"] and calls[1][1] is not None
+    assert pump(app, 8, lambda: app.grid_editor is not ed and app.grid_editor.beats)
+    run.skip(app.grid_editor)
+    pump(app, 0.3, lambda: app.grid_editor is None)
+    assert app.grid_editor is None and (run.checked, run.skipped) == (2, 1)
+    assert app.stack.currentWidget() is app.views["home"] and not app.errors
+
+
+def test_c331_enter_while_cues_are_searched_waits_for_them(run_page, monkeypatch):
+    app, run, calls = run_page
+    ed = app.grid_editor
+    ed.cues = [c for c in ed.cues if not c.slot]
+    ed.original_cues = list(ed.cues)
+    pending = []
+    monkeypatch.setattr(ed.ctrl.dispatcher, "submit", lambda w, on_ok=None, on_err=None, pool="": pool == "tools" and pending.append(on_ok))
+    run.cues = True
+    run._suggest(ed)
+    run.validate(ed)
+    assert pending and not calls                                  # pas encore enregistré
+    bars = [b[2] for b in ed.beats if b[0] == 1]
+    found, pending[:] = pending[0], []
+    found(([bars[0], bars[2]], True))
+    assert calls[0][0] == "save" and [c.ms for c in calls[0][2] if c.slot] == [bars[0], bars[2]]
+
+
+def test_c336_suggested_cues_follow_the_grid_and_can_be_removed(run_page):
+    from djsync.analysis.cues import Cue
+
+    app, run, _calls = run_page
+    ed = app.grid_editor
+    panel = ed.cue_panel
+    ed.cues = [Cue(1, ed.beats[1][2])]
+    ed.original_cues = list(ed.cues)
+    bars = [b[2] for b in ed.beats if b[0] == 1]
+    panel.add_suggested([Cue(2, bars[1]), Cue(3, bars[2])])
+    assert not panel.unsuggest_btn.isHidden() and ed.cues_dirty() and not ed.is_dirty()   # en préparation
+    ed._shift(10)
+    assert panel.cue(2).ms == bars[1] + 10 and panel.cue(1).ms == ed.original[1][2]
+    panel.cue(3).ms += 500                                        # déplacé à la main : ne suit plus la grille
+    moved = panel.cue(3).ms
+    ed._shift(10)
+    assert panel.cue(2).ms == bars[1] + 20 and panel.cue(3).ms == moved
+    panel.remove_suggested()
+    assert [c.slot for c in ed.cues] == [1] and panel.unsuggest_btn.isHidden()
+
+
+def test_c331_dialog_counts_and_entries(demo_grid, monkeypatch):  # noqa: F811
+    from djsync.ui.prep_run import PrepareDialog
+
+    app = demo_grid
+    monkeypatch.setattr(app.ctrl.settings, "save", lambda *a, **k: None)
+    app.views["home"].prepare_card.click()
+    dlg = next(w for w in app.findChildren(PrepareDialog))
+    assert pump(app, 8, lambda: dlg.tracks)
+    assert dlg.ok_btn.isEnabled() and dlg.scope.count() >= 2
+    dlg.cues_box.setChecked(False)
+    dlg.start()
+    assert pump(app, 8, lambda: app.grid_editor is not None and app.grid_editor.beats)
+    assert app.grid_editor.run is app.prep_run and not app.errors
+    app.ctrl.player.stop()
+
+
+def test_c331_cues_on_all_remaining_tracks(demo_grid, monkeypatch):  # noqa: F811
+    from djsync.ui.prep_run import cue_all
+
+    app = demo_grid
+    lib = app.ctrl.library
+    track = next(x for x in lib.list_tracks() if x.is_analysed)
+    lib.save_track_cues(track.content_id, [])
+    cue_all(app.ctrl, [track.content_id])
+    assert pump(app, 20, lambda: any(c.slot for c in lib.track_cues(track.content_id)))
+    before = [(c.slot, c.ms) for c in lib.track_cues(track.content_id)]
+    cue_all(app.ctrl, [track.content_id])                        # déjà des hot cues : rien
+    pump(app, 2, lambda: False)
+    assert [(c.slot, c.ms) for c in lib.track_cues(track.content_id)] == before and not app.errors

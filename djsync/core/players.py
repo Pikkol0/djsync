@@ -62,7 +62,8 @@ def convert(src: Path, out: Path, fmt: str, ffmpeg: Optional[str] = None) -> Pat
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.stem + ".djsync-part" + out.suffix)    # extension gardée : ffmpeg choisit le format
     try:
-        subprocess.run([exe] + ffmpeg_args(src, tmp, fmt), check=True, capture_output=True)
+        subprocess.run([exe] + ffmpeg_args(src, tmp, fmt), check=True, capture_output=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))   # 1.5.0-rc.7 (B156)
         tmp.replace(out)
     finally:
         tmp.unlink(missing_ok=True)

@@ -1067,14 +1067,15 @@ class LibraryOpsMixin:
         self.dispatcher.submit(work, ok, failed, pool="match")
 
 
-    def mark_grid_checked(self, content_id: int, ok: Optional[Callback] = None) -> None:
+    def mark_grid_checked(self, content_id: int, ok: Optional[Callback] = None, quiet: bool = False) -> None:
         """1.4.2 (C204) : « Grille juste » : grille marquée vérifiée sans rien y changer (ni base ni export.pdb)."""
         lib = self.library
         if lib is None:
             return
 
         def done(_r: Any) -> None:
-            self.message("ok", t("grid.checked_done"))
+            if not quiet:                                # 1.5.0-rc.7 (C331) : à la chaîne, sans bulle
+                self.message("ok", t("grid.checked_done"))
             self._emit("library")
             if ok:
                 ok(None)

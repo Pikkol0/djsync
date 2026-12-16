@@ -154,7 +154,7 @@ def test_c325_liquid_smaller_and_finer(quiet):  # noqa: F811
     from djsync.ui import theme
 
     _use(quiet, "ios")
-    assert theme.base_pt() == 9.5 and theme.row_factor() == 2.2 and theme.nav_icon() == 18
+    assert theme.base_pt() == 9.0 and theme.row_factor() == 2.0 and theme.nav_icon() == 18
     sheet = theme.stylesheet()
     assert "font-weight: 800" not in sheet
 

@@ -211,68 +211,32 @@ def _b125_editor(demo, track):  # noqa: F811
     ed.duration_ms = 60000
     ed.beats = G.extend([(1, 12800, 500)], 60000)
     ed.original = list(ed.beats)
-    ed._downbeat_setup()
     ed._refresh_info()
     return ed
 
 
-def test_b125_grid_editor_pick_listen_save_and_mark_removed(demo, tmp_path, monkeypatch):  # noqa: F811
-    from djsync.i18n import t
+def test_b125_grid_editor_reminder_until_saved(demo, tmp_path, monkeypatch):  # noqa: F811
+    """1.5.0-rc.7 : plus d'écoute temps par temps, un simple rappel ; « Temps choisi = 1 » puis Enregistrer."""
     from djsync.ui.tempo_grids import TempoGridService
 
     track = _b125_track(demo)
     _b125_mark(tmp_path, track, at=20.0)
     try:
-        assert TempoGridService.downbeat_pending(track)
         ed = _b125_editor(demo, track)
         try:
-            assert not ed.downbeat_box.isHidden() and ed.downbeat_banner.text() == t("grid.downbeat_check")
-            base = ed._db_base
-            assert ed.beats[base][0] == 1 and abs(ed.beats[base][2] - 20000) < 4 * 60000 / 128
-            played = []
-            monkeypatch.setattr(ed, "play_from", lambda ms, loop=None: played.append(ms))
-            ed._downbeat_listen(2)
-            assert played == [ed.beats[base + 2][2]]
-            ed._downbeat_pick(2)
-            assert [b[1:] for b in ed.beats] == [b[1:] for b in ed.original]          # la grille ne bouge pas
-            assert ed.beats[base + 2][0] == 1 and ed.beats != ed.original and ed.save_btn.isEnabled()
-            assert ed.downbeat_banner.text() == t("grid.downbeat_chosen")
-            assert ed.downbeat_picks[2].property("kind") == "primary"
-            assert TempoGridService.downbeat_pending(track)                           # pas encore enregistré
-            saved = []
-
-            def save(cid, beats, cues, ok=None, err=None):
-                saved.append(beats)
-                ok(None)
-
-            monkeypatch.setattr(demo.ctrl, "save_grid_and_cues", save)
+            assert not ed.downbeat_banner.isHidden()
+            ed.selected = 2
+            ed._downbeat()
+            assert [b[1:] for b in ed.beats] == [b[1:] for b in ed.original] and ed.beats[2][0] == 1
+            monkeypatch.setattr(demo.ctrl, "save_grid_and_cues", lambda cid, beats, cues, ok=None, err=None: ok(None))
             ed._save()
-            assert saved and saved[0][base + 2][0] == 1
-            assert not TempoGridService.downbeat_pending(track)                       # marqueur retiré
-        finally:
-            ed._closed = True
-            ed.deleteLater()
-    finally:
-        tempo_profile.use_store(None)
-
-
-def test_b125_grid_editor_keeping_the_analysis_choice_clears_at_once(demo, tmp_path):  # noqa: F811
-    from djsync.ui.tempo_grids import TempoGridService
-
-    track = _b125_track(demo)
-    _b125_mark(tmp_path, track)
-    try:
-        ed = _b125_editor(demo, track)
-        try:
-            ed._downbeat_pick(0)
-            assert ed.beats == ed.original and not ed.save_btn.isEnabled()
             assert not TempoGridService.downbeat_pending(track)
         finally:
             ed._closed = True
             ed.deleteLater()
         ed = _b125_editor(demo, track)                                    # son sans marque : rien d'affiché
         try:
-            assert ed.downbeat_box.isHidden()
+            assert ed.downbeat_banner.isHidden()
         finally:
             ed._closed = True
             ed.deleteLater()

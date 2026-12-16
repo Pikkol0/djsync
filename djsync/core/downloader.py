@@ -186,7 +186,8 @@ class Downloader:
         if not exe:
             raise RuntimeError(f"FFmpeg is needed to convert {path.suffix} to WAV.")
         out = path.with_suffix(".wav")
-        subprocess.run([exe, "-loglevel", "error", "-y", "-i", str(path), str(out)], check=True)
+        subprocess.run([exe, "-loglevel", "error", "-y", "-i", str(path), str(out)], check=True,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))   # 1.5.0-rc.7 (B156)
         path.unlink(missing_ok=True)
         return out
 

@@ -2262,6 +2262,10 @@ class LibraryView(View):
         sel = self._selected_tracks()
         # 1.4.2 (C182, A06) : seulement les outils de liste ; ce qui touche un son est dans son menu (clic droit)
         entries: list = []
+        # 1.5.0-rc.7 (C331, C333) : la playlist ouverte, ou toute la bibliothèque
+        pid = self.playlist.playlist_id if self.in_playlist else None
+        entries.append((t("prep.title") + "…", lambda: self.ctrl._emit("open_prepare", pid), "grid"))
+        entries.append((t("prep.menu_doubtful") + "…", lambda: self.ctrl._emit("open_prepare", pid, None, True), "grid"))
         entries.append((t("uni.menu_scope", scope=self._scope_name()) + "…", self._uniformize, "tag"))
         entries.append((t("genre.menu") + "…", self._genre_playlists, "playlist"))
         target = sel or None
@@ -2370,6 +2374,8 @@ class LibraryView(View):
         if entries:
             entries.append(None)
         if not p.is_folder:
+            entries.append((t("prep.title") + "…", lambda pid=p.playlist_id: self.ctrl._emit("open_prepare", pid),
+                            "grid"))                                    # 1.5.0-rc.7 (C331)
             entries.append((t("uni.menu") + "…", lambda pl=p: self._uniformize_playlist(pl), "tag"))
             entries.append(None)
         if p.is_editable or p.is_folder:

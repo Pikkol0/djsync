@@ -239,9 +239,17 @@ class HomeView(View):
         self.transfer_card.clicked.connect(lambda _c=False: self.act_transfer())
         self.big_tiles = ColumnsBox(spacing=8)
         self.big_tiles.add(self.transfer_card)
+        # 1.5.0-rc.7 (C331) : préparer les nouveaux sons (grilles et cues à la chaîne)
+        self.prepare_card = _ActionTile("grid", t("prep.title"), t("prep.card_sub"), icon_size=32)
+        self.prepare_card.setProperty("kind", "live_tile")
+        self.prepare_card.setObjectName("home_prepare")
+        self.prepare_card.title_lbl.setProperty("role", "h2")
+        self.prepare_card.setToolTip(t("prep.sub"))
+        self.prepare_card.clicked.connect(lambda _c=False: self.ctrl._emit("open_prepare"))
+        self.big_tiles.add(self.prepare_card)
         self.big_tiles.add(self.live_card)
         self.root.addWidget(self.big_tiles)
-        self.actions: dict = {"live": self.live_card, "transfer": self.transfer_card}
+        self.actions: dict = {"live": self.live_card, "transfer": self.transfer_card, "prepare": self.prepare_card}
 
         # 1.4.2 (C182, A06) : les tuiles Outils (doublons du volet) laissent la place aux compteurs du Diagnostic
         self.root.addSpacing(theme.px(8))

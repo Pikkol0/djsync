@@ -59,7 +59,9 @@ class DownloadsView(View):
         self.play_btn = button(t("action.listen"), lambda: self._play(None), icon="play")
         self.retry_btn = button(t("action.retry"), self._retry, icon="refresh")
         self.clear_btn = button(t("dl.clear_finished"), self.ctrl.clear_finished, kind="flat", icon="trash")
-        for b in (self.play_btn, self.retry_btn, self.clear_btn):
+        # 1.5.0-rc.7 (C331) : les sons qui viennent d'arriver, une fois analysés
+        self.prepare_btn = button(t("prep.button"), self._prepare, icon="grid", tooltip=t("prep.sub"))
+        for b in (self.play_btn, self.prepare_btn, self.retry_btn, self.clear_btn):
             head.addWidget(b)
         tv.addWidget(dl_head)
         dl_body = QWidget()
@@ -258,6 +260,7 @@ class DownloadsView(View):
         self.dl_bar.setToolTip(t("dl.batch_progress", done=b_done, n=b_total) if b_total else "")
         sel = self._selected_jobs()
         self.play_btn.setEnabled(any(j.status == "done" for j in sel))
+        self.prepare_btn.setEnabled(bool(self._arrived()))                          # 1.5.0-rc.7 (C331)
         self.retry_btn.setEnabled(any(j.status in ("error", "cancelled") for j in sel))   # C145 : arrêtés aussi
         self.clear_btn.setEnabled(any(j.is_finished for j in jobs))
         bad = next((j for j in sel if j.status == "error"), None)
@@ -471,6 +474,12 @@ class DownloadsView(View):
             from ..reanalyse import analyse_again
 
             analyse_again(self, self.ctrl, again)             # 1.4.1 (C131)
+
+    def _arrived(self) -> List[int]:
+        return [int(j.content_id) for j in self.ctrl.jobs if j.status == "done" and getattr(j, "content_id", None)]
+
+    def _prepare(self) -> None:
+        self.ctrl._emit("open_prepare", None, self._arrived())
 
     def _edit_grid(self, x: LibraryTrack) -> None:
         if x.is_analysed:

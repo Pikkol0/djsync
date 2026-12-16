@@ -133,8 +133,8 @@ def is_vintage() -> bool:
 
 def row_factor() -> float:
     """Hauteur d'une ligne de table, en hauteurs de texte (Vibe : 2,0 comme en 1.4.5). reCOREdbox : voir
-    `row_height` (17 px comme Rekordbox) ; iOS : lignes de liste d'iPad (≈ 44 px) ; Vintage : un peu serré."""
-    return {"recoredbox": 1.3, "ios": 2.2, "vintage": 1.6}.get(CURRENT_STYLE, 2.0)
+    `row_height` (17 px comme Rekordbox) ; Liquid : 2,0 (1.5.0-rc.7, C332 ; 2,2 en rc.6) ; Vintage : un peu serré."""
+    return {"recoredbox": 1.3, "ios": 2.0, "vintage": 1.6}.get(CURRENT_STYLE, 2.0)
 
 
 def row_height(text_height: int) -> int:
@@ -350,7 +350,7 @@ def font_pt(rel: float = 0.0) -> float:
 
 def base_pt() -> float:
     """1.5.0-rc.3 : taille du texte de base du style à 100 % (points)."""
-    return {"recoredbox": 8.25, "ios": 9.5, "vintage": 9.0}.get(CURRENT_STYLE, BASE_PT)
+    return {"recoredbox": 8.25, "ios": 9.0, "vintage": 9.0}.get(CURRENT_STYLE, BASE_PT)
 
 
 # ---- roue Camelot (1 -> 12) : teinte par position, comme Mixed In Key / Rekordbox
@@ -634,8 +634,8 @@ def selected_icon() -> str:
 
 def play_size() -> int:
     """1.5.0-rc.3 (C299, C300) : diamètre du bouton Lecture (pixels à 100 %) : bille de verre plus grosse en
-    Vintage, capsule d'iPad en iOS."""
-    return {"ios": 40, "vintage": 40}.get(CURRENT_STYLE, 34)
+    Vintage, 34 en Liquid depuis la rc.7 (C332, lecteur moins haut)."""
+    return {"ios": 34, "vintage": 40}.get(CURRENT_STYLE, 34)
 
 
 def _recoredbox_rules() -> str:
@@ -754,7 +754,7 @@ def fade_height() -> int:
 
 
 def _ios_rules() -> str:
-    """1.5.0-rc.6 (C325) : plus petit et plus fin (texte 9,5 pt, titres moins grands, graisses 700 / 600 au lieu de
+    """1.5.0-rc.7 (C332) : texte 9 pt, lignes ×2,0, lecteur moins haut. 1.5.0-rc.6 (C325) : plus petit et plus fin (texte 9,5 pt, titres moins grands, graisses 700 / 600 au lieu de
     800 / 700, marges ×1,0, lignes ×2,2). 1.5.0-rc.5 (C314) : Liquid façon moodboard rc.5 (validé le 11/12) : fond #121212, volet noir, cartes #181818
     qui s'éclairent au survol, gros titres gras, boutons en pilule (pleins de la couleur choisie ou contour gris),
     fondu de la couleur choisie en haut des pages (ui/liquid.py), puces et segments en pilule, verre sur le lecteur,

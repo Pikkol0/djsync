@@ -61,6 +61,19 @@ def _setup_crash_trace() -> None:
 _CRASH_STREAM = None
 
 
+def _no_ver_console() -> None:
+    """1.5.0-rc.7 (B156) : sous Windows, quand WMI ne répond pas, `platform` lance « cmd /c ver » pour lire la version
+    du système : une console pouvait s'ouvrir un instant pendant le démarrage. Sans réponse de cette commande,
+    Python lit la version par sys.getwindowsversion() (même résultat)."""
+    if sys.platform != "win32":
+        return
+    import platform
+
+    if hasattr(platform, "_syscmd_ver"):
+        platform._syscmd_ver = lambda system="", release="", version="", *_a, **_k: (   # type: ignore[attr-defined]
+            system, release, version)
+
+
 def main() -> int:
     import os
 
@@ -72,6 +85,7 @@ def main() -> int:
 
     if portable.translocated() and portable.leave_translocation():
         return 0                                    # macOS : relancé depuis la clé, sans quarantaine
+    _no_ver_console()
     from . import startup                           # 1.5.0-rc.4 (C311) : avancement sur l'écran du lanceur
 
     startup.report(startup.STEP_MODULES, 10)

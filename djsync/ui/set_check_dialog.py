@@ -23,7 +23,7 @@ log = logging.getLogger(__name__)
 ROLE = {"ok": "accent", "warn": "warn", "error": "err", "skip": "faint", "note": "warn"}
 ACTIONS = {"analyse": "set.do_analyse", "pdb": "set.do_pdb", "missing": "set.do_missing", "convert": "set.do_convert",
            "space": "set.do_space", "backup": "set.do_backup", "no_cue": "set.do_no_cue",
-           "empty_playlists": "set.do_empty", "grids": "set.do_see"}
+           "empty_playlists": "set.do_empty", "grids": "set.do_prepare"}
 # 1.4.2 (A2-12) : lignes sans bouton : quoi faire. (clé, niveau) ou (clé, état)
 HINTS = {("fs", "error"): "set.fs_format_warn", ("pdb", "absent"): "set.pdb_absent_how"}
 
@@ -211,11 +211,8 @@ class SetCheckDialog(BaseDialog):
             win.open_backups()
         elif c.action == "no_cue":
             self._open_library("nocues")
-        elif c.action == "grids":                         # 1.4.3 (C213) : ces sons, avec la colonne Analyse
-            views = getattr(win, "views", {})
-            view = views["library"] if "library" in views else None      # 1.5.0-rc.2 : construite au besoin
-            if view is not None and hasattr(view, "show_tracks"):
-                view.show_tracks(c.ids, c.text, view="prepare")
+        elif c.action == "grids":                         # 1.5.0-rc.7 (C331) : vérifiés à la chaîne
+            self.ctrl._emit("open_prepare", None, list(c.ids))
         elif c.action == "empty_playlists" and c.ids:
             self._open_library(f"p{c.ids[0]}")
 

@@ -51,6 +51,21 @@ WAVE_H = 28
 
 
 SCROLL_H = 46
+
+
+# 1.5.0-rc.7 (C332) : lecteur moins haut en Liquid (pochette, formes d'onde, marges) ; ailleurs, rien ne change
+def cover_px() -> int:
+    return 46 if theme.is_ios() else COVER_PX
+
+
+def wave_h() -> int:
+    return 20 if theme.is_ios() else WAVE_H
+
+
+def scroll_h() -> int:
+    return 34 if theme.is_ios() else SCROLL_H
+
+
 SCROLL_SECONDS = 8.0          # largeur de la forme d'onde défilante (± 4 s autour de la tête de lecture)
 
 
@@ -80,7 +95,7 @@ class ScrollingWave(QWidget):
         self._beats: List[Tuple[int, int, int]] = []
         self._position = position            # () -> secondes (lecteur)
         self._pos = 0.0
-        self.setFixedHeight(theme.px(SCROLL_H))
+        self.setFixedHeight(theme.px(scroll_h()))
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._advance)
         from .cursor import FrameMeter, Monotonic
@@ -190,7 +205,7 @@ class WaveformBar(QWidget):
         self._data: List[Tuple[float, str]] = []
         self._ratio = 0.0
         self._on_seek = on_seek
-        self.setFixedHeight(theme.px(WAVE_H))
+        self.setFixedHeight(theme.px(wave_h()))
         self.setCursor(Qt.PointingHandCursor)
 
     def set_data(self, data: List[Tuple[float, str]]) -> None:
@@ -368,8 +383,9 @@ class PlayerBar(QWidget):
         box.setProperty("role", "bar")
         outer.addWidget(box)
         pad_x = theme.px(22) if theme.is_ios() else theme.px(8)
-        col = vbox(box, margins=theme.px(8), spacing=theme.px(6))
-        col.setContentsMargins(pad_x, theme.px(8), pad_x, theme.px(8))
+        pad_y = theme.px(5) if theme.is_ios() else theme.px(8)                 # 1.5.0-rc.7 (C332)
+        col = vbox(box, margins=theme.px(8), spacing=theme.px(4 if theme.is_ios() else 6))
+        col.setContentsMargins(pad_x, pad_y, pad_x, pad_y)
         self.scroll_wave = ScrollingWave(lambda: min(self.player.position(), self.player.duration or 1e9))
         self.scroll_wave.hide()
         col.addWidget(self.scroll_wave)
@@ -394,7 +410,7 @@ class PlayerBar(QWidget):
 
         # ---- gauche : pochette + titre + tonalité/BPM
         self.cover = QLabel()
-        self.cover.setFixedSize(theme.px(COVER_PX), theme.px(COVER_PX))
+        self.cover.setFixedSize(theme.px(cover_px()), theme.px(cover_px()))
         self.cover.setScaledContents(True)
         left_row.addWidget(self.cover)
         text = vbox(spacing=theme.px(1))
@@ -732,7 +748,7 @@ class PlayerBar(QWidget):
         return file_cover(Path(meta.cover_path) if meta.cover_path else None, Path(meta.path), f"bar:{meta.path}")
 
     def _set_placeholder(self) -> None:
-        self.cover.setPixmap(to_qpixmap(placeholder(theme.px(COVER_PX) * 2)))
+        self.cover.setPixmap(to_qpixmap(placeholder(theme.px(cover_px()) * 2)))
         if getattr(self, "cover_color", None):
             self.cover_color = None
             self.apply_cover_tint()
@@ -776,12 +792,12 @@ class PlayerBar(QWidget):
             self.cover_color = dominant_color(img)                   # 1.5.0-rc.5 (C320) : une fois par son
             self.apply_cover_tint()
 
-        self.loader.load_pil(ref, theme.px(COVER_PX) * 2, show)
+        self.loader.load_pil(ref, theme.px(cover_px()) * 2, show)
 
     def on_scale(self) -> None:
-        self.cover.setFixedSize(theme.px(COVER_PX), theme.px(COVER_PX))
-        self.wave.setFixedHeight(theme.px(WAVE_H))
-        self.scroll_wave.setFixedHeight(theme.px(SCROLL_H))
+        self.cover.setFixedSize(theme.px(cover_px()), theme.px(cover_px()))
+        self.wave.setFixedHeight(theme.px(wave_h()))
+        self.scroll_wave.setFixedHeight(theme.px(scroll_h()))
         self.play_btn.setFixedSize(theme.px(theme.play_size()), theme.px(theme.play_size()))     # 1.3.2-rc.2 (B46) : reste rond après un zoom
         self.play_btn.setIconSize(QSize(theme.px(18), theme.px(18)))
         self.play_btn.setIcon(qicon("pause" if self.player.state == PLAYING else "play", 18, theme.play_icon()))

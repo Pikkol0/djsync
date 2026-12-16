@@ -221,6 +221,7 @@ class DJSyncApp(QMainWindow):
         self.ctrl.on("zoom", lambda *_a: self._soon(self.restyle))
         self.ctrl.on("tasks", self._analysis_changed)                           # 1.4.1 (C145)
         self.ctrl.on("open_grid", self.open_grid_editor)
+        self.ctrl.on("open_prepare", lambda *a: self.open_prepare(*a))                    # 1.5.0-rc.7 (C331)
         self.ctrl.on("open_uniformize", self.open_uniformize)
         self.ctrl.on("open_uniformize_choose", self._open_uniformize_choose)                     # 1.4.2 (C198)
         self.ctrl.on("error_report_ask", self._ask_error_report)
@@ -1352,27 +1353,41 @@ class DJSyncApp(QMainWindow):
             view.focus_filter()
 
     # ----------------------------------------------------------- éditeur de grille : une page
-    def open_grid_editor(self, track: Any) -> None:
+    def open_grid_editor(self, track: Any, run: Any = None) -> None:
         """Ouvre la page « Grille de temps » dans la zone de contenu. Changer d'onglet la cache sans la
         fermer : la rouvrir pour le même son retrouve les modifications en cours."""
         from .grid_editor import GridEditor
 
         ed = self.grid_editor
+        back = None
         if ed is not None and ed.winfo_exists():
-            if ed.track.content_id == track.content_id:
+            if run is not None and ed.run is run:             # 1.5.0-rc.7 (C331) : son suivant, même page d'origine
+                back = self._grid_return
+            if run is None and ed.track.content_id == track.content_id:
                 self._show_page(ed)
                 return
             if ed.is_dirty():                 # 1.3.0 : modifications en cours -> on demande d'abord
                 self._show_page(ed)
-                ed._on_close = lambda: (self._grid_closed(), self.open_grid_editor(track))
+                ed._on_close = lambda: (self._grid_closed(), self.open_grid_editor(track, run))
                 ed.close()
                 return
             ed._on_close = None
             ed.close()
-        self._grid_return = self._return_target("library")          # 1.3.1 (B29) : page d'origine
-        self.grid_editor = GridEditor(self.stack, self.ctrl, track, on_close=self._grid_closed)
+            self.stack.removeWidget(ed)
+        self._grid_return = back or self._return_target("library")          # 1.3.1 (B29) : page d'origine
+        self.grid_editor = GridEditor(self.stack, self.ctrl, track, on_close=self._grid_closed, run=run)
         self.stack.addWidget(self.grid_editor)
         self._show_page(self.grid_editor)
+
+    def open_prepare(self, playlist_id: Optional[int] = None, ids: Optional[Sequence[int]] = None,
+                     doubtful: bool = False) -> Any:
+        """1.5.0-rc.7 (C331, C333) : « Préparer les nouveaux sons » (playlist, sons donnés ou toute la bibliothèque)."""
+        from .prep_run import PrepareDialog
+
+        if not self.ctrl.has_library:
+            self.ctrl.message("error", t("msg.no_drive"))
+            return None
+        return PrepareDialog(self, self.ctrl, playlist_id=playlist_id, ids=ids, doubtful=doubtful)
 
     def _ask_error_report(self, summary: str, answer: Any) -> None:
         """1.2.3 : proposer d'envoyer le rapport d'une erreur inattendue (une fenêtre à la fois)."""
