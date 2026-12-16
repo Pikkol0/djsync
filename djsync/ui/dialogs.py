@@ -57,7 +57,8 @@ class BaseDialog(QDialog):
         self._closed = False
 
     def heading(self, text: str, sub: str = "") -> None:
-        self.body.addWidget(label(text, "h2"))
+        # 1.5.0-rc.7 (C349) : même en-tête sur toutes les pages : Retour, grand titre, une phrase
+        self.body.addWidget(label(text, "title" if self._host is not None else "h2"))
         if sub:
             self.body.addWidget(label(sub, "dim", wrap=True))
 
@@ -128,7 +129,9 @@ class BaseDialog(QDialog):
 class ConfirmDialog(BaseDialog):
     def __init__(self, parent: Any, title: str, message: str, on_confirm: Callable[[], None],
                  confirm_text: str = "", danger: bool = False, detail: str = "",
-                 on_cancel: Optional[Callable[[], None]] = None, warning: str = "") -> None:
+                 on_cancel: Optional[Callable[[], None]] = None, warning: str = "", cancel_text: str = "",
+                 other: Optional[Any] = None) -> None:
+        """`other` : (texte, action) d'un troisième choix, en rouge, entre Annuler et le choix principal (B157)."""
         super().__init__(parent, title, 440)
         self._on_confirm, self._on_cancel = on_confirm, on_cancel
         self.heading(title)
@@ -139,8 +142,19 @@ class ConfirmDialog(BaseDialog):
         if warning:                       # 1.4.3 (A07) : ce qui ne pourra pas être retrouvé, en rouge
             self.warning_lbl = label(warning, "err", wrap=True)
             self.body.addWidget(self.warning_lbl)
-        self.footer(confirm_text or t("action.confirm"), self._ok, danger=danger)
+        self.ok_btn = self.footer(confirm_text or t("action.confirm"), self._ok, danger=danger, cancel_text=cancel_text)
+        self.other_btn = None
+        if other is not None:
+            self._on_other = other[1]
+            self.other_btn = button(other[0], self._other, kind="danger")
+            row = self.body.itemAt(self.body.count() - 1).layout()
+            row.insertWidget(row.indexOf(self.ok_btn), self.other_btn)
         self.show_dialog()
+
+    def _other(self) -> None:
+        self._on_cancel = None
+        self.close()
+        self._on_other()
 
     def _ok(self) -> None:
         self._on_cancel = None

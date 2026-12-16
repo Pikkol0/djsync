@@ -38,25 +38,27 @@ KEY_NOTATIONS = ("auto", "camelot", "musical")
 SIDEBAR_MODES = ("auto", "on", "off")
 # 1.3.1 (C28) : volet des sections (clé, icône) ; 1.4.4 (C225) : 9 sections, une page chacune
 SECTIONS = (("general", "settings"), ("appearance", "palette"),        # 1.5.0-rc.5 (C316) : Apparence à part
-            ("libraries", "library"), ("download", "download"), ("analysis", "key"),
-            ("accessibility", "help"), ("storage", "folder"), ("privacy", "info"), ("djsync", "refresh"),
-            ("advanced", "menu"))     # 1.3.1 (C89) : Avancé
+            ("libraries", "library"), ("download", "download"), ("storage", "folder"), ("djsync", "refresh"))
+# 1.5.0-rc.7 (C348) : 10 sections -> 6. Une ancienne section (lien, réglage retenu, carte construite sous son nom)
+# mène à la page qui la contient maintenant, à sa première carte
+MERGED = {"analysis": ("download", "card_after"), "accessibility": ("general", "card_size"),
+          "privacy": ("djsync", "card_reports"), "advanced": ("djsync", "card_ffmpeg")}
 # 1.4.0-rc.5 (C165) : ordre des cartes dans leur section ; 1.4.4 (C225) : celui de l'écran « Plan » de la maquette
-CARD_ORDER = ("card_interface", "card_performance", "card_playback",
+CARD_ORDER = ("card_interface", "card_size", "card_help", "card_motion", "card_performance", "card_playback",
               "card_drive", "card_local", "card_watch", "card_pdb",
               "card_format", "card_search", "card_youtube", "card_soundcloud", "card_soulseek",
               "card_after", "card_grid", "card_volume", "card_display",
-              "card_colors", "card_size", "card_help", "card_motion",
-              "card_backups", "card_space", "card_reports",
-              "card_updates", "card_install", "card_about",
+              "card_colors",
+              "card_backups", "card_space",
+              "card_updates", "card_reports", "card_install", "card_about",
               "card_ffmpeg", "card_pdb_options", "card_engine", "card_tech", "card_analysis_adv")
 # 1.4.4 (C225) : liens vers un réglage précis (Accueil, Diagnostic…) : section ouverte et élément mis en valeur
 LINKS = {"space": ("storage", "space_box"), "backups": ("storage", "points_btn"),
-         "diag_auto": ("advanced", "diag_auto_var"), "light": ("general", "light_menu"),
-         "style": ("appearance", "style_grid"), "motion": ("accessibility", "motion_menu"),
+         "diag_auto": ("djsync", "diag_auto_var"), "light": ("general", "light_menu"),
+         "style": ("appearance", "style_grid"), "motion": ("general", "motion_menu"),
          "pdb": ("libraries", "pdb_card"), "watch": ("libraries", "watch_folder"),
          "soulseek": ("download", "slsk_var"), "youtube": ("download", "yt_browser"),
-         "tooltips": ("accessibility", "tooltips_var")}
+         "tooltips": ("general", "tooltips_var")}
 FIELD_PX = 360           # 1.4.0-rc.5 (C165) : largeur des champs de texte courts (nom, mot de passe, jeton)
 NARROW_PX = 760          # en dessous (à 100 %), le volet devient une liste déroulante
 
@@ -218,7 +220,7 @@ class SettingsView(View):
         head = self.header(t("tab.settings"))
         self.saved = label("", "accent")
         head.addWidget(self.saved)
-        head.addWidget(button(t("settings.reset"), self._reset_defaults, kind="flat", icon="back",
+        head.addWidget(button(t("settings.reset"), self._reset_defaults, kind="flat", icon="refresh",
                               tooltip=t("settings.reset_tip")))           # 1.3.2 (C57)
         # 1.4.3 (A2-18, option A) : plus de bouton « Enregistrer » : chaque réglage est enregistré dès qu'il change
         self.root.addLayout(head)
@@ -238,19 +240,16 @@ class SettingsView(View):
                               f"border-radius: {0 if theme.is_recoredbox() else theme.px(6)}px; }}")   # C295
         self.sections.setStyleSheet(self._sections_css)
         for key, icon in SECTIONS:
-            ic = qicon(icon, 16, theme.FAINT if key == "advanced" else theme.ACCENT)
-            if theme.selected_icon() != theme.ACCENT:      # 1.5.0-rc.3 : icône lisible sur la sélection pleine
+            # 1.5.0-rc.7 (B158) : icônes de la couleur du texte, lisibles sur tous les fonds (violet sur violet en Liquid)
+            ic = qicon(icon, 16, theme.DIM)
+            picked = theme.TEXT if theme.is_ios() else theme.selected_icon()
+            if picked != theme.DIM:      # 1.5.0-rc.3 : icône lisible sur la sélection pleine
                 from PySide6.QtGui import QIcon
 
                 ic = QIcon(ic)                                # copie : l'icône en cache reste intacte
-                ic.addPixmap(qicon(icon, 16, theme.selected_icon()).pixmap(QSize(16, 16), 2.0), QIcon.Selected)
+                ic.addPixmap(qicon(icon, 16, picked).pixmap(QSize(16, 16), 2.0), QIcon.Selected)
             item = QListWidgetItem(ic, t(f"settings.page_{key}"))
             item.setData(Qt.UserRole, key)
-            if key == "advanced":                   # C89 : réglages techniques, en dernier et en gris
-                from PySide6.QtGui import QBrush, QColor
-
-                item.setForeground(QBrush(QColor(theme.DIM)))
-                item.setToolTip(t("settings.section_advanced_tip"))
             self.sections.addItem(item)
         self.sections.currentItemChanged.connect(lambda cur, _old: cur and self.show_section(cur.data(Qt.UserRole)))
         side.addWidget(self.sections, 1)
@@ -325,7 +324,8 @@ class SettingsView(View):
         guard_children(self.area)              # 1.3.2-rc.3 (B51) : la molette fait défiler, pas les réglages
         self.page.addStretch(1)
         self.area.verticalScrollBar().valueChanged.connect(lambda _v: self._on_scroll())
-        start =s.settings_section if s.settings_section in dict(SECTIONS) else "general"
+        start = MERGED.get(s.settings_section, (s.settings_section, ""))[0]
+        start = start if start in dict(SECTIONS) else "general"
         self._start_section: Optional[str] = None        # 1.4.0-rc.2 (B57) : section à montrer à l'affichage
         self.show_section(start, remember=False)
 
@@ -853,6 +853,8 @@ class SettingsView(View):
         self.forced.setPlaceholderText(t("settings.forced_placeholder"))
         self.forced.setMaximumWidth(theme.px(120))
         self._row(card, t("settings.forced_drive_short"), self.forced, info=t("settings.forced_drive"))
+        # 1.5.0-rc.7 (C335) : ordinateur de développement ou de test : pas compté dans l'usage
+        self.usage_var = self._switch(card, t("settings.count_usage"), s.count_usage, info=t("settings.count_usage_tip"))
 
     # ------------------------------------------------ DJSync : version, mises à jour, à propos
     def _build_about(self, s: Any) -> None:
@@ -934,7 +936,7 @@ class SettingsView(View):
         copyright_lbl.setObjectName("about_copyright")
         card.addWidget(copyright_lbl)
         # 1.3.1 (C55) : remerciements
-        from ...credits import thanks_text
+        from ...credits import SPONSOR_URL, thanks_text
         from ...i18n import get_language
 
         thanks = label(thanks_text(get_language()), "faint", wrap=True)   # 1.4.5 : discret, sans emoji
@@ -943,6 +945,8 @@ class SettingsView(View):
         links = []                                       # 1.4.2 (A2-1) : passent à la ligne si besoin
         links.append(button(t("about.github"), lambda: self.ctrl._emit("open_url", "https://github.com/Pikkol0/djsync"),
                              icon="go"))
+        links.append(button(t("about.support"), lambda: self.ctrl._emit("open_url", SPONSOR_URL), icon="go",
+                            tooltip=t("about.support_tip")))                    # 1.5.0-rc.7 (C270) : dons
         links.append(button(t("about.license"), lambda: self._show_text("LICENSE", t("about.license")), icon="info"))
         links.append(button(t("about.third_party"),
                              lambda: self._show_text("THIRD_PARTY_NOTICES.md", t("about.third_party")), icon="info"))
@@ -1153,6 +1157,7 @@ class SettingsView(View):
         sections (1.3.2-rc.2, C121 : avant, toutes les sections l'une sous l'autre)."""
         for _sec, box in self._cards:
             self.page.removeWidget(box)
+        self._cards = [(MERGED.get(sec, (sec, ""))[0], box) for sec, box in self._cards]          # C348
         # 1.4.0-rc.5 (C165) : cartes rangées par usage (CARD_ORDER) dans leur section, les autres dans l'ordre
         # de création ; la liste elle-même est rangée (sections, recherche et tests la lisent)
         rank = {key: i for i, (key, _icon) in enumerate(SECTIONS)}
@@ -1193,9 +1198,6 @@ class SettingsView(View):
     def _set_nav(self, key: str) -> None:
         """Surligne la section dans le volet (et la liste déroulante) sans rien déclencher."""
         self._current_section = key
-        # C90 : « Avancé » reste gris même sélectionné
-        self.sections.setStyleSheet(self._sections_css + (f" #settingsSections::item:selected {{ color: {theme.DIM}; }}"
-                                                          if key == "advanced" else ""))
         idx = [k for k, _i in SECTIONS].index(key)
         for w in (self.sections, self.section_menu):
             w.blockSignals(True)
@@ -1219,6 +1221,10 @@ class SettingsView(View):
             key, attr = LINKS[key]
             target = self._card_of(getattr(self, attr, None))
             highlight = highlight or True
+        if key in MERGED:                                # C348 : ancienne section : sa première carte, sur sa page
+            key, name = MERGED[key]
+            target = next((b for _s, b in self._cards if b.objectName() == name), None)
+            highlight = highlight or (True if target is not None else None)
         if key not in dict(SECTIONS):
             return
         self._set_nav(key)
@@ -1975,6 +1981,7 @@ class SettingsView(View):
                 "light_mode": pick(self._light_labels, self.light_menu.currentText(), "auto"),
                 "audio_latency_ms": int(self.latency_box.value()),
                 "check_updates": self.update_var.isChecked(),
+                "count_usage": self.usage_var.isChecked(),
                 "update_channel": "test" if self.show_rc_var.isChecked() else "stable",
                 "error_reports": pick(self._report_labels, self.report_menu.currentText(), "ask"),
                 "key_notation": pick(self._notation_labels, self.notation.currentText(), "auto"),
@@ -2002,7 +2009,7 @@ class SettingsView(View):
                  "pdb_growth_var", "analyze_usb_var", "analyze_local_var", "cue_var", "diag_auto_var", "wave_style",
                  "format_menu", "sc_original_var", "sc_browser", "sc_token", "yt_browser", "watch_folder", "slsk_var",
                  "slsk_user", "slsk_password", "slsk_share_var", "player_format", "watch_playlist_var", "watch_target",
-                 "light_menu", "latency_box", "update_var", "show_rc_var", "report_menu", "notation", "local_db",
+                 "light_menu", "latency_box", "update_var", "usage_var", "show_rc_var", "report_menu", "notation", "local_db",
                  "local_music", "tags_var", "gain_var", "protect_var",      # 1.4.3 : S05, C109 (oubliés), A07
                  "tempo_grid", "energy_comment_var")                         # 1.4.3 (C16), 1.4.4 (C108)
         out = [getattr(self, n, None) for n in names]
@@ -2102,6 +2109,7 @@ class SettingsView(View):
         s.light_mode = next((k for k, v in self._light_labels.items() if v == self.light_menu.currentText()), "auto")
         s.audio_latency_ms = int(self.latency_box.value())
         s.check_updates = self.update_var.isChecked()
+        s.count_usage = self.usage_var.isChecked()
         s.update_channel = "test" if self.show_rc_var.isChecked() else "stable"      # C96
         s.error_reports = next((k for k, v in self._report_labels.items() if v == self.report_menu.currentText()), "ask")
         s.key_notation = next((k for k, v in self._notation_labels.items() if v == self.notation.currentText()), "auto")

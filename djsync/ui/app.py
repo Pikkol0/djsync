@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import i18n
-from ..i18n import t
+from ..i18n import date_text, t
 from ..settings import Settings
 from . import theme
 from .controller import AppController
@@ -62,6 +62,7 @@ TABS = [  # (clé, clé i18n, icône, classe)
 # et Lien ou playlist (onglets en haut de ces pages) ; « Diagnostic » n'est pas une vue (il ouvre ses pages) ;
 # Retours passe sur la ligne du bas, avec l'Aide.
 NAV = [("home", "tab.home", "home"), ("search", "nav.find", "search"), ("library", "tab.library", "library"),
+       ("live", "live.title", "live"),                     # 1.5.0-rc.7 (C341) : ouvre la page Mode live
        ("downloads", "nav.downloads", "downloads"), ("diagnostic", "nav.diagnostic", "diagnostic"),
        ("settings", "tab.settings", "settings")]
 DIAG_ALERTS = ("missing", "dup", "quality")             # 1.4.2 (A2-15) : compteur du volet
@@ -147,7 +148,7 @@ def qt_app() -> QApplication:
     return app  # type: ignore[return-value]
 
 
-DIAG_PAGE_TYPES = ("QualityPage", "DuplicatesDialog", "MissingFilesDialog", "OneTrackPage")   # 1.3.1 (C41), B58
+DIAG_PAGE_TYPES = ("QualityPage", "DuplicatesDialog", "MissingFilesDialog", "CheckPage")   # 1.3.1 (C41), B58
 
 
 class _ClickFilter(QObject):
@@ -193,6 +194,7 @@ class DJSyncApp(QMainWindow):
         self._current: Optional[str] = None
         self._compact: Optional[bool] = None
         self._nav: Dict[str, QPushButton] = {}
+        self._nav_entry: Optional[str] = None                 # entrée du volet allumée (C341)
         self.views: Dict[str, View] = {}
         self._status_timer = QTimer(self)
         self._status_timer.setSingleShot(True)
@@ -221,6 +223,7 @@ class DJSyncApp(QMainWindow):
         self.ctrl.on("zoom", lambda *_a: self._soon(self.restyle))
         self.ctrl.on("tasks", self._analysis_changed)                           # 1.4.1 (C145)
         self.ctrl.on("open_grid", self.open_grid_editor)
+        self.ctrl.on("open_prepare", lambda *a: self.open_prepare(*a))                    # 1.5.0-rc.7 (C331)
         self.ctrl.on("open_uniformize", self.open_uniformize)
         self.ctrl.on("open_uniformize_choose", self._open_uniformize_choose)                     # 1.4.2 (C198)
         self.ctrl.on("error_report_ask", self._ask_error_report)
@@ -543,6 +546,8 @@ class DJSyncApp(QMainWindow):
         for key, text_key, icon_name in NAV:
             if key == "diagnostic":                       # 1.4.1 (C140) : une entrée, sans sous-entrées
                 b = button(t(text_key), lambda: self.open_diagnostic(), kind="nav")
+            elif key == "live":                           # 1.5.0-rc.7 (C341)
+                b = button(t(text_key), lambda: self._nav_live(), kind="nav")
             else:
                 b = button(t(text_key), lambda k=key: self._nav_go(k), kind="nav")
             b.setCheckable(True)
@@ -591,13 +596,17 @@ class DJSyncApp(QMainWindow):
         self.eject_btn.hide()
         uh.addWidget(self.eject_btn)
         ul.addLayout(uh)
+        # 1.5.0-rc.7 (C341) : « Éjecter » écrit, sous la jauge ; l'icône ne sert plus que sur la carte en une ligne
+        self.eject_text_btn = button(t("action.eject"), self.ctrl.eject, icon="eject")
+        self.eject_text_btn.setToolTip(t("eject.hint"))
+        self.eject_text_btn.hide()
         self._usb_head = uh                                 # 1.4.2 (C182) : sa largeur compte pour celle du volet
         self.usb_label = label("", wrap=True)
         self.usb_bar = QProgressBar()
         self.usb_bar.setRange(0, 1000)
         self.usb_bar.setTextVisible(False)
         self.usb_free = label("", "dim", wrap=True)
-        for w in (self.usb_label, self.usb_bar, self.usb_free):
+        for w in (self.usb_label, self.usb_bar, self.usb_free, self.eject_text_btn):
             ul.addWidget(w)
         # 1.4.2 (C182) : carte cliquable (Espace, Sauvegardes, Éjecter) ; replié, l'anneau ouvre le même menu
         self.usb_ring = MiniRing("usb", lambda: self.drive_menu(self.usb_ring))   # B73
@@ -624,6 +633,7 @@ class DJSyncApp(QMainWindow):
         self.help_btn.setIconSize(QSize(theme.px(theme.nav_icon()), theme.px(theme.nav_icon())))
         self.help_btn.setToolTip(t("help.button") + " (F1)")
         lay.addSpacing(theme.px(4))
+        lay.addWidget(self.feedback_btn)                  # 1.5.0-rc.7 (C342) : « Signaler / proposer » sur sa ligne
         # 1.2.0-rc.4 (B09) : la barre se replie seule quand la fenêtre est étroite ; ce bouton la
         # déplie ou la replie à la demande (choix retenu dans les réglages).
         self.fold_btn = button("", self._toggle_sidebar, kind="nav")
@@ -633,8 +643,8 @@ class DJSyncApp(QMainWindow):
 
         self.bottom_row = QBoxLayout(QBoxLayout.LeftToRight)
         self.bottom_row.setSpacing(theme.px(3))
-        self.bottom_row.addWidget(self.feedback_btn, 1)
         self.bottom_row.addWidget(self.help_btn)
+        self.bottom_row.addStretch(1)
         self.bottom_row.addWidget(self.fold_btn)
         lay.addLayout(self.bottom_row)
         return bar
@@ -651,19 +661,21 @@ class DJSyncApp(QMainWindow):
 
         bar = self.player_bar
         bar.layout().setContentsMargins(0, 0, 0, 0)
-        bar.box.set_source(self.stack, radius=theme.px(18))        # 1.5.0-rc.5 (C314) : capsule de la maquette
+        bar.box.set_source(self.stack, radius=theme.px(26))        # 1.5.0-rc.5 (C314) : capsule de la maquette
         dark = theme.luminance(theme.BG) < 0.5
         from PySide6.QtGui import QColor
 
-        bar.box.tint_top = QColor(theme.mix(theme.BG, theme.TEXT, 0.10 if dark else 0.02))
-        bar.box.tint_bottom = QColor(theme.mix(theme.BG, theme.TEXT, 0.06 if dark else 0.08))
-        bar.box.tint_top.setAlpha(105 if dark else 135)          # 1.5.0-rc.6 (C327) : verre plus transparent
-        bar.box.tint_bottom.setAlpha(135 if dark else 165)
+        bar.box.tint_top = QColor(theme.BG)
+        bar.box.tint_bottom = QColor(theme.BG)
+        bar.box.tint_top.setAlpha(38 if dark else 60)            # 1.5.0-rc.7 (C339) : comme iOS, juste de quoi lire
+        bar.box.tint_bottom.setAlpha(64 if dark else 90)
+        bar.box.lens = theme.px(18)                              # C339 : fond déformé près du bord, reflets
         bar.box.rim = QColor(255, 255, 255, 36) if dark else QColor(0, 0, 0, 30)
         bar.box.sheen = QColor(255, 255, 255, 56) if dark else QColor(255, 255, 255, 200)     # C314 : reflet du verre
         bar.box.base_tints = (QColor(bar.box.tint_top), QColor(bar.box.tint_bottom))   # C320 : teinte de la pochette
         bar.apply_cover_tint()
-        self._float_space = bar.sizeHint().height() + theme.px(self.FLOAT_BOTTOM) + theme.px(6)
+        bar.on_idle_changed = self._place_player                  # 1.5.0-rc.7 (C345)
+        self._float_space = bar.full_height() + theme.px(self.FLOAT_BOTTOM) + theme.px(6)
 
         class _Follow(QObject):
             def eventFilter(self_, _obj: Any, e: Any) -> bool:  # noqa: N802,N805 (API Qt)
@@ -1014,12 +1026,13 @@ class DJSyncApp(QMainWindow):
         self.help_btn.setText("")                                        # C182 : « ? » seul, détail dans la bulle
         if not compact:          # au moins le plus long libellé (langue, zoom), et la ligne du bas (C182)
             bottom = sum(max(b.sizeHint().width(), b.minimumWidth())
-                         for b in (self.feedback_btn, self.help_btn, self.fold_btn)) \
-                + 2 * self.bottom_row.spacing() + 2 * margin
+                         for b in (self.help_btn, self.fold_btn)) \
+                + self.bottom_row.spacing() + 2 * margin
             head = self.usb_icon.sizeHint().width() + self.usb_title.sizeHint().width() \
                 + self.eject_btn.sizeHint().width() + 2 * self._usb_head.spacing() + 2 * (margin + cpx(10))
             width = max([theme.px(SIDEBAR_WIDTH), bottom, head]
-                        + [b.sizeHint().width() + theme.px(24) for b in self._nav.values()])
+                        + [b.sizeHint().width() + theme.px(24) for b in self._nav.values()]
+                        + [self.feedback_btn.sizeHint().width() + 2 * margin])
         self.sidebar.setFixedWidth(width)
         self.logo_text.setVisible(not compact)
         self.fold_btn.setIcon(qicon("go" if compact else "back", 18, theme.DIM))
@@ -1187,6 +1200,7 @@ class DJSyncApp(QMainWindow):
 
     def _check_nav(self, entry: Optional[str]) -> None:
         """Coche l'entrée du volet `entry` (une seule à la fois ; Retours est sur la ligne du bas)."""
+        self._nav_entry = entry
         for k, b in list(self._nav.items()) + [("feedback", self.feedback_btn)]:
             active = k == entry
             try:
@@ -1201,6 +1215,11 @@ class DJSyncApp(QMainWindow):
             last = getattr(self.ctrl.settings, "search_tab", "search")
             key = last if last in self.views else "search"
         self.show_view(key)
+
+    def _nav_live(self) -> None:
+        """1.5.0-rc.7 (C341) : « Mode live » du volet ; l'entrée garde son état si la page ne s'ouvre pas."""
+        self._check_nav(self._nav_entry)
+        self.open_live()
 
     def go(self, key: str) -> None:
         """1.4.2 (C182) : une page par son nom (raccourcis Ctrl+chiffre) ; « diagnostic » ouvre ses pages."""
@@ -1271,7 +1290,9 @@ class DJSyncApp(QMainWindow):
             self.usb_line.setText(self.usb_label.text() + (f"  ·  {free}" if free else ""))
             self.usb_line.setProperty("role", self.usb_label.property("role"))
             restyle(self.usb_line)
-        self.eject_btn.setVisible(bool(drive) and not local and not self._compact)
+        can_eject = bool(drive) and not local and not self._compact
+        self.eject_btn.setVisible(can_eject and line)
+        self.eject_text_btn.setVisible(can_eject and not line)
         self.usb_bar.setVisible(show_bar and not self._compact and not line)
         self.usb_free.setVisible(show_bar and not self._compact and not line)
         self.usb_box.setToolTip(str(drive) if drive else self.usb_label.text())
@@ -1352,27 +1373,41 @@ class DJSyncApp(QMainWindow):
             view.focus_filter()
 
     # ----------------------------------------------------------- éditeur de grille : une page
-    def open_grid_editor(self, track: Any) -> None:
+    def open_grid_editor(self, track: Any, run: Any = None) -> None:
         """Ouvre la page « Grille de temps » dans la zone de contenu. Changer d'onglet la cache sans la
         fermer : la rouvrir pour le même son retrouve les modifications en cours."""
         from .grid_editor import GridEditor
 
         ed = self.grid_editor
+        back = None
         if ed is not None and ed.winfo_exists():
-            if ed.track.content_id == track.content_id:
+            if run is not None and ed.run is run:             # 1.5.0-rc.7 (C331) : son suivant, même page d'origine
+                back = self._grid_return
+            if run is None and ed.track.content_id == track.content_id:
                 self._show_page(ed)
                 return
             if ed.is_dirty():                 # 1.3.0 : modifications en cours -> on demande d'abord
                 self._show_page(ed)
-                ed._on_close = lambda: (self._grid_closed(), self.open_grid_editor(track))
+                ed._on_close = lambda: (self._grid_closed(), self.open_grid_editor(track, run))
                 ed.close()
                 return
             ed._on_close = None
             ed.close()
-        self._grid_return = self._return_target("library")          # 1.3.1 (B29) : page d'origine
-        self.grid_editor = GridEditor(self.stack, self.ctrl, track, on_close=self._grid_closed)
+            self.stack.removeWidget(ed)
+        self._grid_return = back or self._return_target("library")          # 1.3.1 (B29) : page d'origine
+        self.grid_editor = GridEditor(self.stack, self.ctrl, track, on_close=self._grid_closed, run=run)
         self.stack.addWidget(self.grid_editor)
         self._show_page(self.grid_editor)
+
+    def open_prepare(self, playlist_id: Optional[int] = None, ids: Optional[Sequence[int]] = None,
+                     doubtful: bool = False) -> Any:
+        """1.5.0-rc.7 (C331, C333) : « Préparer les nouveaux sons » (playlist, sons donnés ou toute la bibliothèque)."""
+        from .prep_run import PrepareDialog
+
+        if not self.ctrl.has_library:
+            self.ctrl.message("error", t("msg.no_drive"))
+            return None
+        return PrepareDialog(self, self.ctrl, playlist_id=playlist_id, ids=ids, doubtful=doubtful)
 
     def _ask_error_report(self, summary: str, answer: Any) -> None:
         """1.2.3 : proposer d'envoyer le rapport d'une erreur inattendue (une fenêtre à la fois)."""
@@ -1526,7 +1561,7 @@ class DJSyncApp(QMainWindow):
         from .dialogs import ConfirmDialog
 
         live.session = s
-        ConfirmDialog(self, t("live.finish"), t("live.pending", date=s.date), lambda: live.finish(),
+        ConfirmDialog(self, t("live.finish"), t("live.pending", date=date_text(s.date)), lambda: live.finish(),
                       confirm_text=t("live.finish"), detail=t("live.finish_detail"))
 
     def open_transfer(self, precheck: tuple = (), sync_from: Optional[str] = None) -> None:
@@ -1545,20 +1580,6 @@ class DJSyncApp(QMainWindow):
 
         BackupsDialog(self, self.ctrl)
 
-    def open_track_diagnostic(self, content_id: int) -> None:
-        """« Diagnostic de ce son » (menu d'un son) : onglet « Un son », ce son choisi."""
-        from .one_track_page import OneTrackPage
-
-        self._one_track_id = content_id
-        current = self.stack.currentWidget()
-        if isinstance(current, OneTrackPage):
-            current.select_track(content_id)
-            return
-        self.open_diagnostic("one", from_page=current if current in self._diag_pages() else None)
-        page = next((w for w in self._diag_pages() if isinstance(w, OneTrackPage)), None)
-        if page is not None:
-            page.select_track(content_id)
-
     def open_diagnostic(self, tab: Optional[str] = None, from_page: Optional[QWidget] = None) -> None:
         """Ouvre un onglet du Diagnostic. `from_page` : l'onglet quitté (fermé sans revenir à la vue
         d'origine ; le bouton Retour du nouvel onglet y ramène). 1.3.2-rc.3 (C127) : sans onglet précis
@@ -1568,13 +1589,14 @@ class DJSyncApp(QMainWindow):
             return
         s = self.ctrl.settings
         if tab is None:
-            tab = getattr(s, "diag_tab", "") or "one"
-        from .diag_tabs import ALIASES, TABS
+            tab = getattr(s, "diag_tab", "") or "check"
+        from .diag_tabs import ALIASES, DETAILS, TABS
 
         tab = ALIASES.get(tab, tab)                 # 1.4.1 (C135) : « improve » -> « quality »
         if tab not in TABS:                 # 1.4.0-rc.2 (B58) : une seule liste, « improve » compris
-            tab = "one"
-        if getattr(s, "diag_tab", None) != tab:
+            tab = "check"
+        # 1.5.0-rc.7 (C347) : un outil ouvert par « Voir » n'est pas retenu : le volet rouvre le résultat d'ensemble
+        if tab not in DETAILS and getattr(s, "diag_tab", None) != tab:
             s.diag_tab = tab
             self.ctrl.save_settings_quiet()
 
@@ -1588,8 +1610,8 @@ class DJSyncApp(QMainWindow):
                 from .duplicates_dialog import DuplicatesDialog as page_cls
             elif tab == "quality":                          # 1.4.1 (C135) : onglet « Qualité » unique
                 from .quality_page import QualityPage as page_cls
-            elif tab == "one":                              # 1.4.1 (C140) : « Un son »
-                from .one_track_page import OneTrackPage as page_cls
+            elif tab == "check":                            # 1.5.0-rc.7 (C347)
+                from .check_page import CheckPage as page_cls
             else:
                 from .missing_dialog import MissingFilesDialog as page_cls
             # 1.3.2 (C95), étendu à tous les onglets en 1.4.0-rc.2 (B63) : une page encore ouverte revient
@@ -1644,10 +1666,10 @@ class DJSyncApp(QMainWindow):
     def _diag_pages(self) -> List[QWidget]:
         from .duplicates_dialog import DuplicatesDialog
         from .missing_dialog import MissingFilesDialog
-        from .one_track_page import OneTrackPage
+        from .check_page import CheckPage
         from .quality_page import QualityPage
 
-        kinds = (QualityPage, DuplicatesDialog, MissingFilesDialog, OneTrackPage)   # B58, C140, C135
+        kinds = (QualityPage, DuplicatesDialog, MissingFilesDialog, CheckPage)   # B58, C135, C347
         return [w for w in (self.stack.widget(i) for i in range(self.stack.count())) if isinstance(w, kinds)]
 
     # ------------------------------------------------- 1.2.3 : Doublons, Diagnostic, Analyse en pages
@@ -1834,7 +1856,9 @@ class DJSyncApp(QMainWindow):
         if getattr(page, "no_nav", False):                  # 1.4.2 (A2-12) : page sans entrée du volet
             self._check_nav(None)
         else:
-            self._check_nav("diagnostic" if diag else nav_key(self._current))
+            # 1.5.0-rc.7 (C341) : le volet n'allume que la page où l'on est (Mode live, Diagnostic) ; rien pour une page
+            # ouverte par-dessus (Transférer, Préparer, Grille et cues…)
+            self._check_nav("diagnostic" if diag else getattr(page, "nav_entry", None))
         self.stack.setCurrentWidget(page)
         from .widgets import name_icon_buttons
 

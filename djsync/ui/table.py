@@ -169,8 +169,10 @@ def _cell_colors() -> Tuple[QColor, Any, QColor, Any]:
             c = (QColor(theme.mix(theme.SURFACE, theme.TEXT, 0.06)), QColor(theme.SELECT), QColor(rc["alt"]),
                  QColor(rc["grid"]))
         elif style == "ios":                                     # 1.5.0-rc.5 (C314) : lignes sur le fond, éclairées
-            lc = theme.liquid_colors()
-            c = (QColor(lc["row_hover"]), QColor(theme.SELECT), QColor(theme.BG), None)
+            dark = theme.luminance(theme.BG) < 0.5           # 1.5.0-rc.7 (C339) : lignes sur le verre
+            sel = QColor(theme.ACCENT)
+            sel.setAlpha(105 if dark else 70)
+            c = (QColor(255, 255, 255, 26) if dark else QColor(255, 255, 255, 150), sel, QColor(0, 0, 0, 0), None)
         elif style == "vintage":
             from PySide6.QtGui import QBrush, QGradient, QLinearGradient
 
@@ -1503,6 +1505,8 @@ class TrackTable(QTableView):
         self._empty.set(icon, title, sub, actions)
         self._empty.show()
         self._place_empty()
+        # 1.5.0-rc.7 (B158) : tableau tout juste montré : hauteur des boutons connue au tour suivant
+        QTimer.singleShot(0, self, self._place_empty)
 
     def _update_empty(self) -> None:
         if self._shown:

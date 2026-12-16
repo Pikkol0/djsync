@@ -27,7 +27,7 @@ def demo(tmp_path, monkeypatch):
 def test_c182_short_sidebar_and_search_tabs(demo):
     from djsync.ui.app import NAV
 
-    assert [k for k, *_ in NAV] == ["home", "search", "library", "downloads", "diagnostic", "settings"]
+    assert [k for k, *_ in NAV] == ["home", "search", "library", "live", "downloads", "diagnostic", "settings"]
     assert "feedback" not in demo._nav and demo.feedback_btn.text() == t("tab.feedback")
     assert demo._nav["downloads"].text().startswith(t("nav.downloads"))
     for key in ("search", "hq", "import"):
@@ -61,20 +61,11 @@ def test_c182_one_track_menu_everywhere(demo):
     assert pump(demo, 5, lambda: bool(lib.table.displayed_rows()))
     x = lib.table.displayed_rows()[0].data
     labels = [e[0] for e in track_entries(lib, demo.ctrl, [x], where="player") if e]
-    assert labels[0] == t("menu.track_diagnostic") and t("action.edit_metadata") in labels
+    assert t("action.edit_metadata") in labels and t("quality.open_sel", n=1) in labels
     assert t("player.show_in_library") in labels
     lib.table.select([lib.table.displayed_rows()[0].iid])
     lib_labels = [e[0] for e in lib._menu([lib.table.displayed_rows()[0].iid]) if e]
-    assert t("menu.track_diagnostic") in lib_labels and t("player.show_in_library") not in lib_labels
-    # « Diagnostic de ce son » : onglet « Un son », ce son choisi
-    from djsync.ui.one_track_page import OneTrackPage
-
-    entry = next(e for e in track_entries(lib, demo.ctrl, [x], where="player") if e and e[0] == t("menu.track_diagnostic"))
-    entry[1]()
-    assert pump(demo, 4, lambda: isinstance(demo.stack.currentWidget(), OneTrackPage)
-                and demo.stack.currentWidget().track is not None)
-    assert demo.stack.currentWidget().track.content_id == x.content_id
-    assert demo._nav["diagnostic"].isChecked()
+    assert t("quality.open_sel", n=1) in lib_labels and t("player.show_in_library") not in lib_labels
     assert not demo.errors
 
 
@@ -105,7 +96,7 @@ def test_c182_drive_card_menu_and_home_todo(demo):
     assert pump(demo, 3, lambda: type(demo.stack.currentWidget()).__name__ == "MissingFilesDialog")
 
 
-def test_c182_grid_page_keeps_the_library_entry(demo):
+def test_c341_a_page_on_top_lights_no_sidebar_entry(demo):
     lib = demo.views["library"]
     demo.show_view("library")
     from PySide6.QtWidgets import QWidget
@@ -113,6 +104,8 @@ def test_c182_grid_page_keeps_the_library_entry(demo):
     page = QWidget()
     demo.stack.addWidget(page)
     demo._show_page(page)
+    assert not any(b.isChecked() for b in demo._nav.values())          # rc.7 (C341) : plus l'entrée d'une autre page
+    demo.show_view("library")
     assert demo._nav["library"].isChecked()
 
 
@@ -338,7 +331,7 @@ def test_c178_home_actions_and_tour(demo, monkeypatch):
     home = demo.views["home"]
     demo.show_view("home")
     # 1.5.0 (C275) : seule reste la carte « Mode live », sous les cartes des bibliothèques
-    assert list(home.actions) == ["live", "transfer"]              # 1.5.0-rc.2 (C296) : + Transférer et synchroniser
+    assert list(home.actions) == ["live", "transfer", "prepare"]              # 1.5.0-rc.2 (C296) : + Transférer et synchroniser
     assert home.cards.mapTo(home, home.cards.rect().topLeft()).y() < home.live_card.mapTo(home, home.live_card.rect().topLeft()).y()
     home.act_download()
     assert demo.current == "search"

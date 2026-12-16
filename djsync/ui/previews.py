@@ -86,7 +86,6 @@ def _shoot(width: int, height: int) -> QPixmap:
 
     root = QFrame()
     root.setObjectName("previewRoot")
-    root.setAttribute(Qt.WA_DontShowOnScreen, True)
     root.setStyleSheet(theme.stylesheet())
     f = QFont(root.font())
     family = theme.style_family()
@@ -167,10 +166,11 @@ def _shoot(width: int, height: int) -> QPixmap:
         outer.addLayout(holder)
     else:
         outer.addWidget(bar)
-    root.show()
+    # 1.5.0-rc.7 (B156) : photographiée sans jamais être montrée (avant : quatre fenêtres Windows créées puis fermées
+    # au démarrage, une par style ; l'image est identique)
+    root.ensurePolished()
     root.layout().activate()
     pm = root.grab()
-    root.hide()
     root.deleteLater()
     return pm
 

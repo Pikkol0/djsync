@@ -300,9 +300,13 @@ def test_b108_library_change_brings_back_analyse_now(demo, monkeypatch, tab):  #
     assert not getattr(page, "_is_idle", False)
     monkeypatch.setattr(type(ctrl), "_diag_key", lambda self, lib=None: "usb:OTHER|/other")
     ctrl._emit("drive")                                                     # autre bibliothèque ouverte
-    pump(demo, 0.3)
-    btn = page.analyse_now_btn
-    assert btn is not before and not btn.isHidden()                         # nouveau panneau « Analyser maintenant »
+    from shiboken6 import isValid
+
+    def ready():                              # relu à chaque fois : le panneau peut être refait deux fois (CI macOS)
+        b = page.analyse_now_btn
+        return b is not before and isValid(b) and not b.isHidden()
+
+    assert pump(demo, 2, ready)                                             # nouveau panneau « Analyser maintenant »
     if tab != "dup":
         assert page._is_idle
     assert not demo.errors
@@ -667,7 +671,9 @@ def test_c212_grid_editor_scrolls_instead_of_overlapping(demo):  # noqa: F811
                 top = w.mapTo(inner, w.rect().topLeft()).y()
                 return top, top + w.height()
 
-            blocks = [box(ed.tabs_bar), box(ed.zones), box(ed.save_btn)]          # 1.4.4 (C237) : onglets
+            assert ed.header.geometry().bottom() < ed.page_area.geometry().top() + 1     # rc.7 (B157) : toujours visible
+            assert ed.header.isAncestorOf(ed.save_btn) and ed.header.isAncestorOf(ed.back_btn)
+            blocks = [box(ed.tabs_bar), box(ed.zones)]          # 1.4.4 (C237) : onglets
             for (_a_top, a_bottom), (b_top, _b_bottom) in zip(blocks, blocks[1:]):
                 assert a_bottom <= b_top, (height, blocks)                  # jamais l'un sur l'autre
             bar = ed.page_area.verticalScrollBar()

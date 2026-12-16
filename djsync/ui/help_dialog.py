@@ -50,6 +50,16 @@ KEY_NAMES = {"Space": "help.key_space", "Enter": "help.key_enter", "Delete": "he
 IDEAS_URL = "https://github.com/Pikkol0/djsync/discussions/categories/ideas"
 
 
+def _open_support() -> None:
+    """1.5.0-rc.7 (C270) : page GitHub Sponsors."""
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QDesktopServices
+
+    from ..credits import SPONSOR_URL
+
+    QDesktopServices.openUrl(QUrl(SPONSOR_URL))
+
+
 def _open_ideas() -> None:
     """1.4.5 (C250) : « Proposer une idée » : GitHub Discussions, catégorie Idées (votes)."""
     from PySide6.QtCore import QUrl
@@ -89,7 +99,7 @@ class HelpDialog(BaseDialog):
             lay.addWidget(title)
             lay.addWidget(label(t(f"start.s{k}"), "dim", wrap=True))
         # 1.4.5 (C250) : idées des utilisateurs (GitHub Discussions, votes) ; (C243) : signal d'usage, dit clairement
-        for key in ("help.ideas", "help.usage"):
+        for key in ("help.ideas", "help.usage", "help.support"):
             title = label(t(key + "_title"))
             title.setStyleSheet("font-weight:600;")
             lay.addSpacing(theme.px(10))
@@ -98,6 +108,9 @@ class HelpDialog(BaseDialog):
             if key == "help.ideas":
                 self.ideas_btn = button(t("help.ideas_button"), _open_ideas, icon="go", kind="flat")
                 lay.addWidget(self.ideas_btn, 0, Qt.AlignLeft)
+            elif key == "help.support":                      # 1.5.0-rc.7 (C270)
+                self.support_btn = button(t("about.support"), _open_support, icon="go", kind="flat")
+                lay.addWidget(self.support_btn, 0, Qt.AlignLeft)
         lay.addStretch(1)                                   # 1.3.2-rc.2 (C68) : FAQ retirée
         tabs.addTab(_scroll(first), t("start.tab"))
 

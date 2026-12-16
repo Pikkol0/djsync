@@ -214,11 +214,13 @@ def test_c269_target_playlist_blinks_once(demo, motion_on):  # noqa: F811
     lib = _library(demo)
     p = next(p for p in lib.playlists if not p.is_folder)
     assert lib.blink_playlists([p.playlist_id])
-    item = lib._items[f"p{p.playlist_id}"]
     from PySide6.QtCore import Qt
 
-    assert pump(demo, 1, lambda: item.background(0).style() != Qt.NoBrush)
-    assert pump(demo, 2, lambda: item.background(0).style() == Qt.NoBrush)   # une fois, puis le fond d'origine
+    def brush():                              # relu à chaque fois : la liste peut être refaite pendant l'attente (CI macOS)
+        return lib._items[f"p{p.playlist_id}"].background(0).style()
+
+    assert pump(demo, 1, lambda: brush() != Qt.NoBrush)
+    assert pump(demo, 2, lambda: brush() == Qt.NoBrush)   # une fois, puis le fond d'origine
     assert not demo.errors
 
 

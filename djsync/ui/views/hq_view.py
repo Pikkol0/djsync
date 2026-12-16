@@ -16,6 +16,8 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from ...core.search import ResultFilter, announced, passes
+from PySide6.QtWidgets import QWidget
+
 from ...i18n import t
 from ...models import TrackResult
 from .. import theme
@@ -155,7 +157,10 @@ class HqView(View):
         self.limits.hide()
         self.root.addWidget(self.limits)
 
-        actions = hbox()
+        self.sel_bar = QWidget()                          # 1.5.0-rc.7 (C344) : actions seulement avec un son choisi
+        self.sel_bar.setProperty("role", "row")
+        self.sel_bar.hide()
+        actions = hbox(self.sel_bar)
         self.preview_btn = button(t("action.listen"), self._preview, icon="play")
         actions.addWidget(self.preview_btn)
         self.equiv_btn = button(t("hq.equivalent"), self._equivalent, icon="play", tooltip=t("hq.equivalent_tip"))
@@ -165,7 +170,7 @@ class HqView(View):
         actions.addWidget(self.album_btn)
         self.dl_btn = button(t("action.download"), self._download, kind="primary", icon="download")
         actions.addWidget(self.dl_btn)
-        self.root.addLayout(actions)
+        self.root.addWidget(self.sel_bar)
 
         # zone 2 : état de Soulseek (les réglages restent dans Paramètres)
         self.slsk_box = panel()
@@ -387,6 +392,7 @@ class HqView(View):
         self.preview_btn.setToolTip(t("slsk.no_preview") if slsk else "")
         self.equiv_btn.setVisible(slsk)
         self.album_btn.setVisible(first is not None and first.is_album)
+        self.sel_bar.setVisible(bool(sel))
 
     def _play(self, iid: str) -> None:
         target = self._tracks.get(iid)

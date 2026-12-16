@@ -40,6 +40,8 @@ def test_player_controls_are_centred_in_the_window(tmp_path, monkeypatch, width)
         app.resize(width, 800)
         pump(app, 0.3)
         bar = app.player_bar
+        bar._set_idle(False)                          # 1.5.0-rc.7 (C345) : lecteur complet dès la première écoute
+        pump(app, 0.2)
         btn = bar.play_btn
         centre = btn.mapTo(bar, btn.rect().center()).x()
         assert abs(centre - bar.width() / 2) <= max(6, bar.width() * 0.01)
@@ -254,7 +256,7 @@ def test_settings_sections_search_and_remembered_section(tmp_path, monkeypatch):
             assert cards, key                                    # chaque section a au moins une carte
             seen.update(id(c) for c in cards)
         assert len(seen) == len(view._cards)                     # chaque carte est dans une section
-        assert app.ctrl.settings.settings_section == "advanced"            # 1.3.1 (C89) : dernière section
+        assert app.ctrl.settings.settings_section == SECTIONS[-1][0]            # dernière section
         view.show_section("analysis")
         assert view.analyze_usb_var.isVisibleTo(view)
         assert not view.update_var.isVisibleTo(view)             # 1.4.4 (C225) : une page par section

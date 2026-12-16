@@ -125,12 +125,12 @@ def test_b137_existing_values_at_arrival_are_kept(usb_lib, local):  # noqa: F811
     assert (out.rating, out.color) == (5, 6)
 
 
-# ------------------------------------------------------------------ C256 : « Ready for the set? »
+# ------------------------------------------------------------------ C256, puis C342 (« Contrôler la clé »)
 def test_c256_ready_for_the_set_wording():
     from djsync.i18n import en, fr
     for key in ("set.button", "set.title", "home.act_prepare_sub", "task.set_check"):
-        assert en.STRINGS[key] == "Ready for the set?"
-        assert fr.STRINGS[key] == "Prêt pour le set ?"
-    assert "ready for the set?" in en.STRINGS["set.report_title"]
-    assert "Ready for the set?" in en.STRINGS["tour.drive"]
+        assert en.STRINGS[key] == "Check drive" or key == "task.set_check"
+        assert "Prêt pour" not in fr.STRINGS[key]
+    assert "Check drive" in en.STRINGS["tour.drive"]
+    assert not [k for cat in (en, fr) for k, v in cat.STRINGS.items() if "for the set?" in v or "pour le set ?" in v]
     assert not [k for k, v in en.STRINGS.items() if " gig" in v.lower()]

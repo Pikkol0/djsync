@@ -316,7 +316,7 @@ class GridCanvas(QWidget):
         return super().event(e)
 
 
-COVER_PX = 96                  # 1.4.4 (C215) : pochette de Grille et cues
+COVER_PX = 48                  # 1.5.0-rc.7 (B157) : pochette sur la ligne du titre, fixe
 
 
 class WaveStyleBar(QWidget):
@@ -415,8 +415,10 @@ class HeightGrip(QWidget):
 class GridEditor(QWidget):
     """Page « Grille de temps » (dans la zone de contenu de la fenêtre principale)."""
 
-    def __init__(self, parent: Any, controller: Any, track: LibraryTrack, on_close: Optional[Any] = None) -> None:
+    def __init__(self, parent: Any, controller: Any, track: LibraryTrack, on_close: Optional[Any] = None,
+                 run: Any = None) -> None:
         super().__init__(parent)
+        self.run = run                         # 1.5.0-rc.7 (C331) : « Préparer les nouveaux sons » (ui/prep_run.py)
         self.ctrl, self.track = controller, track
         self._on_close = on_close
         self._closed = False
@@ -444,6 +446,7 @@ class GridEditor(QWidget):
         self.magnet = magnet if magnet in MAGNET_DIVISIONS else 0
         self._label_top, self._label_bottom = 14, 32               # bande des étiquettes (B16, recalculée au dessin)
         self._lead_ms = self._timeline_lead(track)
+        self._leave_after_save = False          # 1.5.0-rc.7 (B157) : « Enregistrer » choisi en quittant
         self._kick1: Optional[float] = None     # 1.4.2 (C194) : 1er kick posé, en attente du second
         # 1.4.2 (C212) : page dans une zone qui défile (1.4.3-rc.2 : aussi à l'horizontale, fenêtre étroite).
         # Fenêtre trop basse (ou zoom fort) : la page garde la hauteur minimale de chaque bloc et une barre de défilement apparaît, au lieu de tasser les
@@ -459,10 +462,18 @@ class GridEditor(QWidget):
         inner.setObjectName("grid_inner")
         self.body = vbox(inner, margins=theme.px(18), spacing=theme.px(8))
         self.page_area.setWidget(inner)
-        outer.addWidget(self.page_area)
+        # 1.5.0-rc.7 (B157) : ligne du titre fixe, au-dessus de la zone qui défile : Retour, Grille juste et Enregistrer
+        # restent visibles quelle que soit la hauteur de la fenêtre (ils étaient en bas, cachés sous le lecteur)
+        self.header = QWidget()
+        head_col = vbox(self.header, spacing=theme.px(6))
+        head_col.setContentsMargins(theme.px(18), theme.px(12), theme.px(18), theme.px(6))
+        outer.addWidget(self.header)
+        outer.addWidget(self.page_area, 1)
+        self.body.setContentsMargins(theme.px(18), theme.px(4), theme.px(18), theme.px(12))
 
-        head = hbox()
-        head.addWidget(button(t("grid.back"), self.close, kind="flat", icon="back"))
+        head = hbox(spacing=theme.px(10))
+        self.back_btn = button(t("grid.back"), self.close, icon="back")
+        head.addWidget(self.back_btn)
         # 1.4.4 (C215) : pochette du son, en grand, à côté du titre
         from PySide6.QtWidgets import QLabel
 
@@ -472,19 +483,31 @@ class GridEditor(QWidget):
         head.addWidget(self.cover)
         self._load_cover(track)
         titles = vbox(spacing=0)
-        titles.addWidget(label(track.display_name, "title"))
-        self.info = label(t("grid.loading"), "dim")
+        from .widgets import ElidedLabel
+
+        self.title_lbl = ElidedLabel(track.display_name, "h2")            # titre long : coupé par « … », jamais les boutons
+        self.title_lbl.setStyleSheet(f"font-size: {theme.font_pt(5):.1f}pt; font-weight: 700; background: transparent;")
+        titles.addWidget(self.title_lbl)
+        self.info = ElidedLabel(t("grid.loading"), "dim")
         titles.addWidget(self.info)
         head.addLayout(titles, 1)
-        head.addWidget(label(t("grid.view"), "dim"))
+        self.unsaved_lbl = label(t("grid.unsaved"), "warn")
+        self.unsaved_lbl.hide()
+        head.addWidget(self.unsaved_lbl)
+        # 1.4.2 (C204) : marquer la grille « vérifiée » sans rien y changer
+        self.checked_btn = button(t("grid.checked_btn"), self._grid_ok, icon="check", tooltip=t("grid.checked_tip"))
+        self._grid_marked = bool(getattr(self.ctrl, "grid_checked", lambda _i: False)(self.track.content_id))
+        head.addWidget(self.checked_btn)
+        self.save_btn = button(t("action.save"), self._save, kind="primary", icon="check")
+        self.save_btn.setEnabled(False)
+        head.addWidget(self.save_btn)
+        head_col.addLayout(head)
         self.view_menu = QComboBox()
         self.view_menu.addItems([view_label(v) for v in VIEW_CHOICES])
         self.view_menu.setCurrentText(view_label(self.view_s))
         self.view_menu.currentTextChanged.connect(self._view_changed)
-        head.addWidget(self.view_menu)
-        head.addWidget(icon_button("minus", lambda: self.zoom(1), t("grid.zoom_out")))
-        head.addWidget(icon_button("plus", lambda: self.zoom(-1), t("grid.zoom_in")))
-        self.body.addLayout(head)
+        if run is not None:
+            head_col.addWidget(run.strip(self))
 
         # 1.3.0-rc.3 (B20) : son dont le fichier audio est introuvable
         self.missing = label(t("grid.file_missing"), "err", wrap=True)
@@ -495,12 +518,11 @@ class GridEditor(QWidget):
         self.tempo_banner = label("", "chip_warn", wrap=True)
         self.tempo_banner.hide()
         self.body.addWidget(self.tempo_banner)
-        # 1.4.4 (B125) : 1er temps de la mesure à vérifier : choix entre les 4 temps d'une mesure, d'un clic, avec
-        # écoute depuis chaque temps (lecteur de la page) ; seul le numéro des temps change, jamais leur position
+        # 1.4.4 (B125) : 1er temps de la mesure à vérifier
         self._db_pending = self._downbeat_service_call("downbeat_pending", False)
-        self._db_picked = False
-        self._db_base = 0
-        self._build_downbeat_box()
+        self.downbeat_banner = label(t("grid.downbeat_check"), "chip_warn", wrap=True)
+        self.downbeat_banner.hide()
+        self.body.addWidget(self.downbeat_banner)
         self.canvas = GridCanvas(self)
         self.canvas.setFocusPolicy(Qt.ClickFocus)
         self.canvas.setMouseTracking(True)                       # 1.4.4 (C221) : BPM sous la souris
@@ -542,9 +564,9 @@ class GridEditor(QWidget):
         # 1.4.1 (C59) : bas de page en zones : barre de lecture (sous la forme d'onde), hot cues, puis deux cartes
         # « Grille » et « Tempo » côte à côte (l'une sous l'autre si la fenêtre est étroite), barre d'enregistrement
         play = hbox(spacing=theme.px(8))
-        self.play_btn = icon_button("play", self._play, t("grid.play_tip"), color=theme.ON_ACCENT)
+        self.play_btn = icon_button("play", self._play, t("grid.play_tip"), color=theme.play_icon())
         self.play_btn.setProperty("kind", "primary")
-        self.play_btn.setFixedSize(theme.px(40), theme.px(40))     # 1.3.2-rc.2 (B46) : rond à tout zoom
+        self.play_btn.setFixedSize(theme.px(theme.play_size()), theme.px(theme.play_size()))   # B46 : rond à tout zoom
         play.addWidget(self.play_btn)
         # 1.3.0-rc.3 (C40) : sortir de la boucle sans coupure (« Loop Exit » des platines)
         self.exit_btn = button(t("grid.loop_exit"), self.exit_loop, kind="primary", icon="next",
@@ -576,6 +598,11 @@ class GridEditor(QWidget):
         self.fixed_box.toggled.connect(self._set_fixed)
         play.addWidget(self.fixed_box)
         self._magnet_enable()
+        play.addSpacing(theme.px(12))                      # B157 : durée visible à côté du curseur, plus dans le titre
+        play.addWidget(label(t("grid.view"), "dim"))
+        play.addWidget(self.view_menu)
+        play.addWidget(icon_button("minus", lambda: self.zoom(1), t("grid.zoom_out")))
+        play.addWidget(icon_button("plus", lambda: self.zoom(-1), t("grid.zoom_in")))
         self.body.addLayout(play)
 
         from .cue_pads import CuePanel
@@ -674,21 +701,15 @@ class GridEditor(QWidget):
         # gardé) ; « Appliquer à » (B131) au-dessus quand le son a plusieurs passages
         self._build_tabs(grid_card, tempo_card)
 
-        # barre d'enregistrement : à gauche l'état et « Annuler les modifications », à droite Retour et Enregistrer
+        # ce qui a changé et « Annuler les modifications » (B157 : Retour, Grille juste et Enregistrer sont en haut)
         bar = hbox(spacing=theme.px(8))
         self.state_lbl = label("", "chip_warn")
         self.state_lbl.hide()
         bar.addWidget(self.state_lbl)
         self.reset_btn = button(t("grid.reset"), self._reset, kind="flat", icon="refresh")
+        self.reset_btn.hide()
         bar.addWidget(self.reset_btn)
-        bar.addStretch(1)                       # 1.4.4 (C237) : un seul Retour (en haut)
-        # 1.4.2 (C204) : marquer la grille « vérifiée » sans rien y changer
-        self.checked_btn = button(t("grid.checked_btn"), self._grid_ok, icon="check", tooltip=t("grid.checked_tip"))
-        self._grid_marked = bool(getattr(self.ctrl, "grid_checked", lambda _i: False)(self.track.content_id))
-        bar.addWidget(self.checked_btn)
-        self.save_btn = button(t("action.save"), self._save, kind="primary", icon="check")
-        self.save_btn.setEnabled(False)
-        bar.addWidget(self.save_btn)
+        bar.addStretch(1)
         self.body.addLayout(bar)
 
         for seq, fn in ((Qt.Key_Left, lambda: self._shift(-1)), (Qt.Key_Right, lambda: self._shift(1)),
@@ -758,8 +779,10 @@ class GridEditor(QWidget):
         if key not in self.TABS:
             key = "tempo"                                  # ancien onglet « grid » : réuni dans Tempo
         self.current_tab = key
-        for k, b in self.tab_btns.items():
+        for (k, b), icon in zip(self.tab_btns.items(), ("wave", "key")):
             b.setChecked(k == key)
+            # 1.5.0-rc.7 : en Liquid, l'onglet choisi est clair : icône sombre (elle était invisible)
+            b.setIcon(qicon(icon, 16, theme.BG if k == key and theme.is_ios() else theme.TEXT))
         self.zones.setCurrentWidget(self._tab_pages[key])
         # la page prend la hauteur de son contenu (un onglet court ne garde pas la hauteur du plus long)
         for k, w in self._tab_pages.items():
@@ -793,98 +816,15 @@ class GridEditor(QWidget):
             log.debug("Handled error in %s", name, exc_info=True)
             return default
 
-    def _build_downbeat_box(self) -> None:
-        from .widgets import FlowLayout
-
-        self.downbeat_box = QWidget()
-        self.downbeat_box.setProperty("role", "row")
-        dv = vbox(self.downbeat_box, spacing=theme.px(4))
-        self.downbeat_banner = label(t("grid.downbeat_check"), "chip_warn", wrap=True)
-        dv.addWidget(self.downbeat_banner)
-        row = QWidget()
-        row.setProperty("role", "row")
-        flow = FlowLayout(row, spacing=theme.px(8))
-        self.downbeat_picks: List[QPushButton] = []
-        self.downbeat_listens: List[Any] = []
-        for k in range(4):
-            cell = QWidget()
-            cell.setProperty("role", "row")
-            h = hbox(cell, spacing=theme.px(2))
-            lis = icon_button("play", lambda q=k: self._downbeat_listen(q), t("grid.downbeat_listen_tip", n=k + 1))
-            pick = button(t("grid.downbeat_pick", n=k + 1), lambda q=k: self._downbeat_pick(q),
-                          tooltip=t("grid.downbeat_pick_tip"))
-            h.addWidget(lis)
-            h.addWidget(pick)
-            self.downbeat_listens.append(lis)
-            self.downbeat_picks.append(pick)
-            flow.addWidget(cell)
-        dv.addWidget(row)
-        self.downbeat_box.hide()
-        self.body.addWidget(self.downbeat_box)
-
-    def _downbeat_setup(self) -> None:
-        """Les 4 temps proposés : la mesure (selon l'analyse) où entrent les basses le plus nettement."""
-        if not self.beats:
-            return
-        at = float(self._downbeat_service_call("downbeat_at", -1.0))
-        if at >= 0:
-            i = G.nearest(self.beats, at * 1000.0)
-        else:
-            i = next((k for k, b in enumerate(self.beats) if b[0] == 1), 0)
-        i -= (self.beats[i][0] - 1) % 4                       # 1er temps de cette mesure
-        self._db_base = max(0, min(i, len(self.beats) - 4))
-
-    def _downbeat_index(self, k: int) -> int:
-        return max(0, min(self._db_base + k, len(self.beats) - 1))
-
-    def _downbeat_listen(self, k: int) -> None:
-        if not self.beats:
-            return
-        self.selected = self._downbeat_index(k)
-        self.play_from(self.beats[self.selected][2])
-
-    def _downbeat_pick(self, k: int) -> None:
-        """Ce temps devient le 1er de la mesure ; la grille ne bouge pas. Choix fait : plus « à vérifier »."""
-        if not self.beats:
-            return
-        i = self._downbeat_index(k)
-        self.beats = G.set_downbeat(self.beats, i)
-        self.selected = i
-        self._db_picked = True
-        if self.beats == self.original:                     # le choix de l'analyse : rien à enregistrer
-            self._downbeat_resolved()
-        self._refresh_info()
-        self.draw()
-
     def _downbeat_resolved(self) -> None:
         if self._db_pending:
             self._downbeat_service_call("downbeat_done", False)
         self._db_pending = False
 
     def _refresh_downbeat(self) -> None:
-        box = getattr(self, "downbeat_box", None)
-        if box is None:
-            return
-        shown = bool(self.beats) and (self._db_pending or self._db_picked)
-        box.setVisible(shown)
-        if not shown:
-            return
-        unsaved = self._db_picked and self.beats != self.original
-        if self._db_pending and not self._db_picked:
-            text, role = t("grid.downbeat_check"), "chip_warn"
-        elif unsaved:
-            text, role = t("grid.downbeat_chosen"), "chip_ok"
-        else:
-            text, role = t("grid.downbeat_checked"), "chip_ok"
-        self.downbeat_banner.setText(text)
-        if self.downbeat_banner.property("role") != role:
-            self.downbeat_banner.setProperty("role", role)
-            restyle(self.downbeat_banner)
-        for k, b in enumerate(self.downbeat_picks):
-            kind = "primary" if self.beats[self._downbeat_index(k)][0] == 1 else ""
-            if (b.property("kind") or "") != kind:
-                b.setProperty("kind", kind)
-                restyle(b)
+        """1er temps à vérifier : un simple rappel (1.5.0-rc.7, C336 : plus d'écoute temps par temps ; « Temps
+        choisi = 1 » ou « Début de mesure ici » corrigent, « Grille juste » ou Enregistrer valident)."""
+        self.downbeat_banner.setVisible(bool(self.beats) and self._db_pending)
 
     def _timeline_lead(self, track: LibraryTrack) -> float:
         """La grille est dans la base de temps de Rekordbox (silence d'amorçage MP3, décalage m4a), le
@@ -945,10 +885,11 @@ class GridEditor(QWidget):
         self.selected = next((i for i, b in enumerate(self.beats) if b[0] == 1), 0)
         self.cursor_ms = self.beats[self.selected][2]
         self.start_ms = max(0.0, self.cursor_ms - 1000)
-        self._downbeat_setup()                       # 1.4.4 (B125)
         self._center()
         self._refresh_info()
         self._show_style()
+        if self.run is not None:
+            self.run.loaded(self)
 
     @property
     def wave_style(self) -> str:
@@ -1319,11 +1260,11 @@ class GridEditor(QWidget):
         self._refresh_info()
         self.draw()
 
-    def cues_dirty(self) -> bool:
+    def cues_dirty(self, cues: Optional[List[Cue]] = None) -> bool:
         def sig(cs: List[Cue]) -> List[Any]:
             return sorted((c.slot, c.ms, c.loop_ms if c.is_loop else None, c.loop_beats, c.name, c.color_code,
                            c.is_active_loop) for c in cs)
-        return sig(self.cues) != sig(self.original_cues)
+        return sig(self.cues if cues is None else cues) != sig(self.original_cues)
 
     def go_to(self, ms: float) -> None:
         """Curseur sur ce point (vue recentrée) ; en lecture, la lecture y saute."""
@@ -1481,6 +1422,7 @@ class GridEditor(QWidget):
         self.info.setText("  ·  ".join(parts))
         self.bpm_entry.setText(f"{bpm:.2f}")
         grid_changed = self.beats != self.original
+        self.cue_panel.follow_grid()                              # 1.5.0-rc.7 (C336)
         cues_changed = self.cues_dirty()
         self.seg_tools.refresh()                                  # 1.4.4 (C221)
         marks_changed = self.seg_tools.dirty()
@@ -1494,6 +1436,9 @@ class GridEditor(QWidget):
         self.state_lbl.setText("  ·  ".join(parts))
         self.state_lbl.setVisible(bool(parts))                  # 1.4.1 (C59) : pastille seulement s'il y a à enregistrer
         self.reset_btn.setEnabled(bool(parts))
+        self.reset_btn.setVisible(bool(parts))
+        self.unsaved_lbl.setVisible(bool(parts))
+        self.unsaved_lbl.setToolTip("\n".join(parts))
 
     def _refresh_tempo(self, p: Any) -> None:
         """1.4.3 (C16) : bandeau « à vérifier » et boutons Grille fixe / Grille par passage."""
@@ -1574,7 +1519,6 @@ class GridEditor(QWidget):
     def _downbeat(self) -> None:
         if self.beats:
             self._set_beats(G.set_downbeat(self.beats, self.selected))
-            self._db_picked = self._db_picked or self._db_pending       # 1.4.4 (B125) : choix fait à la main
             self._refresh_info()
             self.draw()
 
@@ -1804,7 +1748,7 @@ class GridEditor(QWidget):
             self._timer.setInterval(interval)
         if self._play_icon_state != playing:                # 1.3.2-rc.3 (B50) : l'icône (dessin SVG) était
             self._play_icon_state = playing                 # refaite à chaque image (60 fois par seconde)
-            self.play_btn.setIcon(qicon("pause" if playing else "play", 16, theme.ON_ACCENT))
+            self.play_btn.setIcon(qicon("pause" if playing else "play", 16, theme.play_icon()))
         if playing and not self._scrubbing:
             # 1.3.2 (C52, testeur Mac) : la position affichée ne recule jamais d'un petit pas pendant la lecture
             self.cursor_ms = self._mono(player.position() * 1000.0 + self._lead_ms)
@@ -1866,13 +1810,18 @@ class GridEditor(QWidget):
             self.save_btn.setText(t("grid.saving"))
 
             def done(_r: Any) -> None:
-                if self._db_picked:                           # 1.4.4 (B125) : 1er temps choisi, enregistré
+                if beats is not None:                         # 1.4.4 (B125) : grille corrigée, enregistrée
                     self._downbeat_resolved()
+                if self.run is not None and not self._leave_after_save:      # C331 : grille vérifiée, son suivant
+                    self.run.saved(self)
+                    return
                 if self.winfo_exists():
                     self._leaving = True
                     self.close()
 
             def failed(_e: BaseException) -> None:
+                if self.run is not None:
+                    self.run.idle()
                 if self.winfo_exists():
                     self.save_btn.setEnabled(True)
                     self.save_btn.setText(t("action.save"))
@@ -1887,12 +1836,14 @@ class GridEditor(QWidget):
 
         if self._native and self.beats != self.original:
             ConfirmDialog(self, t("grid.native_title"), t("grid.native_msg"), go, confirm_text=t("action.save"),
-                          detail=t("grid.native_detail"))
+                          detail=t("grid.native_detail"), on_cancel=self.run.idle if self.run is not None else None)
         else:
             go()
 
     def is_dirty(self) -> bool:
-        return bool(self.beats) and (self.beats != self.original or self.cues_dirty() or self.seg_tools.dirty())
+        # 1.5.0-rc.7 (C331) : en préparation, les cues proposés et pas retouchés ne retiennent pas sur le son
+        cues = self.cues_dirty(self.cue_panel.clean_cues()) if self.run is not None else self.cues_dirty()
+        return bool(self.beats) and (self.beats != self.original or cues or self.seg_tools.dirty())
 
     def close(self) -> bool:                 # noqa: D401
         """Quitte la page (sans enregistrer) ; la lecture du son continue. 1.3.0 : grille ou cues
@@ -1904,8 +1855,13 @@ class GridEditor(QWidget):
                 self._leaving = True
                 self.close()
 
-            ConfirmDialog(self, t("grid.leave_title"), t("grid.leave_msg"), leave,
-                          confirm_text=t("grid.leave_confirm"), danger=True)
+            def save() -> None:
+                self._leave_after_save = True
+                self._save()
+
+            # 1.5.0-rc.7 (B157) : trois choix : rester, quitter sans enregistrer, enregistrer
+            ConfirmDialog(self, t("grid.leave_title"), t("grid.leave_msg"), save, confirm_text=t("action.save"),
+                          cancel_text=t("grid.leave_stay"), other=(t("grid.leave_confirm"), leave))
             return False
         self._closed = True
         self._timer.stop()

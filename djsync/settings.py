@@ -119,6 +119,7 @@ class Settings:
     library_views: dict = field(default_factory=dict)
     local_hosts: list = field(default_factory=list)   # version portable : PC dont la bibliothèque a été acceptée
     diag_ignored: list = field(default_factory=list)  # V1.1.0 : problèmes du diagnostic marqués « ignorer »
+    count_usage: bool = True           # 1.5.0-rc.7 (C335) : signal d'usage quotidien (core/usage.py)
     check_updates: bool = True                        # V1.2.0 : nouvelle version de DJSync ? (une fois par jour)
     last_update_check: float = 0.0
     update_channel: str = "auto"       # 1.2.0-rc.4 : auto (version de test -> versions de test) | stable | test
@@ -128,6 +129,7 @@ class Settings:
     search_field: str = "all"          # recherche : all | title | artist | album
     search_hide_owned: bool = False    # recherche : masquer ce qui est déjà dans la bibliothèque
     search_tab: str = "search"         # 1.4.3 (C202) : dernier onglet de « Rechercher » (search | hq | import)
+    recent_searches: list = field(default_factory=list)   # 1.5.0-rc.7 (C344) : dernières recherches (6 au plus)
     search_max_minutes: int = 0        # recherche : durée maximale (0 = pas de limite ; exclut les mixes)
     feedback_id: str = ""              # onglet Retours : identifiant aléatoire (limites d'envoi)
     # ---- 1.2.2
@@ -139,6 +141,7 @@ class Settings:
     dup_auto_verify: bool = True       # 1.4.4 (C236) : Doublons, groupes vérifiés par le son sans attendre
     grid_wave_height: int = 0          # 1.4.4 (C233) : hauteur de la forme d'onde de Grille et cues (0 = automatique)
     live_guide_done: bool = False      # 1.4.4 (C15) : pas à pas du mode live déjà vu (« ne plus afficher »)
+    prep_cues: bool = True             # 1.5.0-rc.7 (C331) : cues proposés pendant « Préparer les nouveaux sons »
     grid_tab: str = "tempo"            # 1.4.4 (C237, B136) : dernier onglet de Grille et cues (tempo | cues)
     grid_magnet: int = 0               # 1.4.1 (C92) : aimant de Grille et cues (0 = coupé, 1 = au temps, 4 = au quart)
     error_reports: str = "ask"         # rapports d'erreur à l'auteur : ask (demander) | always | never
@@ -257,6 +260,8 @@ class Settings:
         """Valeurs hors limites / inconnues ramenées à des valeurs valides (fichier édité à la main)."""
         if self.search_tab not in ("search", "hq", "import"):
             self.search_tab = "search"
+        self.recent_searches = [str(q) for q in self.recent_searches if q][:6] \
+            if isinstance(self.recent_searches, list) else []
         self.zoom = clamp_zoom(self.zoom)
         # 1.4.4 (C238) : « OLED » et « Lumineux » étaient des fonds : ce sont maintenant des luminosités
         if self.background == "oled":
@@ -355,7 +360,7 @@ class Settings:
     KEEP_ALWAYS = ("geometry", "maximized", "last_tab", "table_layouts", "playlist_sorts", "feedback_id",
                    "diag_ignored", "genre_playlists", "local_hosts", "settings_section", "settings_version",
                    "last_update_check", "active_drive", "welcome_done", "start_menu_shortcut",
-                   "diag_tab", "auto_lists_open", "panels_folded", "library_views", "icons_version")
+                   "diag_tab", "recent_searches", "auto_lists_open", "panels_folded", "library_views", "icons_version")
     # Gardés si l'utilisateur le souhaite (case cochée par défaut) : langue, dossiers et bibliothèques.
     KEEP_CHOICES = ("language", "forced_drive", "contents_dir", "ffmpeg_location", "local_db_dir", "local_music_dir")
 

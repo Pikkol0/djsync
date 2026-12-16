@@ -11,7 +11,7 @@ import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QComboBox
+from PySide6.QtWidgets import QApplication, QComboBox, QWidget
 
 from ...core.matcher import apply_preference
 from ...i18n import LazyLabels, plural, t
@@ -131,7 +131,10 @@ class ImportView(View):
         self.dl_table.columns[0].on_header = lambda: self._toggle_all(self.dl_table)
         self.dl_table.set_empty("import", t("import.empty_title"), t("import.empty_sub", names=source_names()))
 
-        actions = hbox()
+        self.sel_bar = QWidget()                          # 1.5.0-rc.7 (C344) : actions seulement avec un son choisi
+        self.sel_bar.setProperty("role", "row")
+        self.sel_bar.hide()
+        actions = hbox(self.sel_bar)
         self.preview_btn = button(t("action.listen"), self._preview, icon="play")
         actions.addWidget(self.preview_btn)
         self.other_btn = button(t("import.other_match"), self._cycle, icon="refresh")
@@ -152,7 +155,7 @@ class ImportView(View):
         actions.addWidget(self.count_lbl)
         self.dl_btn = button(t("import.download_selection"), self._download, kind="primary", icon="download")
         actions.addWidget(self.dl_btn)
-        self.root.addLayout(actions)
+        self.root.addWidget(self.sel_bar)
         self._show_mode(None)
         self.ctrl.on("library", self._library_changed)
 
@@ -803,6 +806,7 @@ class ImportView(View):
         self.page_btn.setText(t("sc.page_button_n", n=len(pages)) if len(pages) > 1 else t("sc.page_button"))
         self.preview_btn.setEnabled(bool(sel))
         self.other_btn.setEnabled(bool(sel) and self.mode == "spotify")
+        self.sel_bar.setVisible(bool(total or sel))                # 1.5.0-rc.7 (C344)
 
     def _preview_target(self) -> Optional[TrackResult]:
         sel = self.table.selected_iids()

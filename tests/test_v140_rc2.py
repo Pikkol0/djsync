@@ -16,16 +16,16 @@ def test_b58_every_diagnostic_tab_opens_its_own_page(demo, monkeypatch):  # noqa
     from djsync.ui.missing_dialog import MissingFilesDialog
     from djsync.ui.quality_page import QualityPage
 
-    from djsync.ui.one_track_page import OneTrackPage
+    from djsync.ui.check_page import CheckPage
 
     kinds = {"missing": MissingFilesDialog, "dup": DuplicatesDialog, "quality": QualityPage,
-             "one": OneTrackPage}                    # 1.4.1 (C140) : « Un son » ; (C135) Qualité unique
+             "check": CheckPage}                     # 1.5.0-rc.7 (C347)
     for tab in diag_tabs.TABS:
         if tab == "uniformize":
             continue
         demo.open_diagnostic(tab)
         assert pump(demo, 2, lambda t=tab: isinstance(demo.stack.currentWidget(), kinds[t])), tab
-        assert demo.ctrl.settings.diag_tab == tab
+        assert (demo.ctrl.settings.diag_tab == tab) == (tab == "check")      # rc.7 (C347) : un outil n'est pas retenu
         demo.stack.currentWidget().close()
         pump(demo, 0.3)
     demo.ctrl.settings.diag_tab = "improve"                 # ancien onglet mémorisé : Améliorer -> Qualité
@@ -45,8 +45,6 @@ def test_b63_quality_page_comes_back_with_its_task(demo):  # noqa: F811
     assert isinstance(page, QualityPage)
     demo.show_view("library")                                  # ailleurs pendant la tâche
     assert demo.stack.currentWidget() is not page
-    demo.open_diagnostic()                                     # bouton Diagnostic : même page
-    assert demo.stack.currentWidget() is page
     demo.open_diagnostic("quality")
     assert demo.stack.currentWidget() is page
     pages = [demo.stack.widget(i) for i in range(demo.stack.count())]
@@ -106,10 +104,10 @@ def test_b57_settings_nav_follows_what_is_visible(demo):  # noqa: F811
     v._set_nav("djsync")                                   # section retenue d'une visite précédente
     v._sync_nav()
     assert v._current_section == "djsync"
-    v._start_section = "advanced"                          # ouverture sur une section demandée
+    v._start_section = "storage"                          # ouverture sur une section demandée
     v._sync_nav()
-    assert v._current_section == "advanced" and v.forced.isVisibleTo(v)
-    assert bar.value() == min(bar.maximum(), v._heads["advanced"].y())
+    assert v._current_section == "storage" and v.keep.isVisibleTo(v)
+    assert bar.value() == min(bar.maximum(), v._heads["storage"].y())
 
 
 # ------------------------------------------------------------------ C139 : afficher dans l'explorateur

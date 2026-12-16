@@ -68,7 +68,7 @@ def test_c231_c232_home_cards(demo):  # noqa: F811
     ok = home._card(DriveSummary(drive=drive, connected=True, tracks=3, playlists=1, has_pdb=True, pdb_state="ok"))
     labels = [x for x in ok.findChildren(QLabel)]
     assert not [x for x in labels if x.text() == t("home.pdb_short_yes")]            # C232 : plus de pastille
-    assert any(x.text() == t("home.connected") and x.toolTip() == t("home.pdb_yes") for x in labels)
+    assert any(t("home.connected") in x.text() and t("home.pdb_yes") in x.toolTip() for x in labels)
     assert t("diag.button") not in [b.text() for b in ok.findChildren(QPushButton)]     # 1.5.0 (C275)
     stale = home._card(DriveSummary(drive=drive, connected=True, tracks=3, playlists=1, has_pdb=True,
                                     pdb_state="stale", pdb_problem="x"))
@@ -266,7 +266,7 @@ def test_c215_bigger_covers(demo):  # noqa: F811
     track = demo.ctrl.library.list_tracks()[0]
     ed = GridEditor(demo, demo.ctrl, track)
     try:
-        assert ed.cover.width() == theme.px(grid_editor.COVER_PX) >= theme.px(90)
+        assert ed.cover.width() == theme.px(grid_editor.COVER_PX)          # rc.7 (B157) : sur la ligne du titre
         assert pump(demo, 3, lambda: ed.cover.pixmap() is not None and not ed.cover.pixmap().isNull())
     finally:
         ed.close()

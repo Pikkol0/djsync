@@ -17,14 +17,13 @@ def _c225_shown(view):
 
 
 # ------------------------------------------------------------------ C225 : une page par section
-def test_c225_nine_sections_one_page_each(demo):  # noqa: F811
-    from djsync.ui.views.settings_view import SECTIONS
+def test_c348_six_sections_one_page_each(demo):  # noqa: F811
+    from djsync.ui.views.settings_view import MERGED, SECTIONS
 
     view = demo.views["settings"]
     demo.show_view("settings")
-    assert [k for k, _i in SECTIONS] == ["general", "appearance", "libraries", "download", "analysis",   # rc.5 (C316)
-                                         "accessibility", "storage", "privacy", "djsync", "advanced"]
-    assert view.sections.count() == 10
+    assert [k for k, _i in SECTIONS] == ["general", "appearance", "libraries", "download", "storage", "djsync"]   # rc.7
+    assert view.sections.count() == 6
     for key, _icon in SECTIONS:
         view.show_section(key)
         pump(demo, 0.05)
@@ -33,23 +32,26 @@ def test_c225_nine_sections_one_page_each(demo):  # noqa: F811
         assert view._heads[key].isVisibleTo(view) and view._current_section == key
         assert not any(h.isVisibleTo(view) for k, h in view._heads.items() if k != key)
     # un clic dans le volet ouvre la page
-    view.sections.setCurrentRow(5)
-    assert view._current_section == "accessibility" and view.ctrl.settings.settings_section == "accessibility"
-    assert set(_c225_shown(view)) == set(view.section_cards("accessibility"))
+    view.sections.setCurrentRow(4)
+    assert view._current_section == "storage" and view.ctrl.settings.settings_section == "storage"
+    assert set(_c225_shown(view)) == set(view.section_cards("storage"))
+    # une ancienne section (lien, réglage retenu) mène à la page qui la contient
+    for old, (key, card) in MERGED.items():
+        view.show_section(old)
+        assert view._current_section == key and any(b.objectName() == card for b in view.section_cards(key)), old
 
 
 def test_c225_cards_follow_the_plan(demo):  # noqa: F811
     view = demo.views["settings"]
     names = {key: [b.objectName() for b in view.section_cards(key)] for key in
-             ("general", "appearance", "accessibility", "storage", "advanced", "analysis")}
-    assert names["general"] == ["card_interface", "card_performance", "card_playback"]
+             ("general", "appearance", "storage", "download", "djsync")}
+    assert names["general"] == ["card_interface", "card_size", "card_help", "card_motion", "card_performance", "card_playback"]
     assert names["appearance"] == ["card_colors"]                                 # 1.5.0-rc.5 (C316)
-    assert names["accessibility"] == ["card_size", "card_help", "card_motion"]
     assert names["storage"] == ["card_backups", "card_space"]
-    assert names["analysis"] == ["card_after", "card_grid", "card_volume", "card_display"]
-    assert {"card_ffmpeg", "card_pdb_options", "card_engine", "card_tech", "card_analysis_adv"} <= set(names["advanced"])
-    assert view.section_of(view.latency_box) == "general" and view.section_of(view.diag_auto_var) == "advanced"
-    assert view.section_of(view.zoom_val) == "accessibility" and view.section_of(view.keep) == "storage"
+    assert names["download"][-4:] == ["card_after", "card_grid", "card_volume", "card_display"]
+    assert {"card_ffmpeg", "card_pdb_options", "card_engine", "card_tech", "card_analysis_adv"} <= set(names["djsync"])
+    assert view.section_of(view.latency_box) == "general" and view.section_of(view.diag_auto_var) == "djsync"
+    assert view.section_of(view.zoom_val) == "general" and view.section_of(view.keep) == "storage"
 
 
 def test_c225_search_covers_every_section_and_keeps_the_highlight(demo):  # noqa: F811
@@ -74,7 +76,7 @@ def test_c225_links_open_the_right_page(demo):  # noqa: F811
     view = demo.views["settings"]
     demo._open_settings_section("diag_auto")
     pump(demo, 0.2)
-    assert demo.current == "settings" and view._current_section == "advanced"
+    assert demo.current == "settings" and view._current_section == "djsync"
     assert view.diag_auto_var.isVisibleTo(view)
     card = view._card_of(view.diag_auto_var)
     assert card.property("flashed") is True
@@ -230,7 +232,7 @@ def test_c219_setting_normalized_and_reset():
 def test_c219_strings_translated():
     from djsync.i18n import en, fr
 
-    for key in ("settings.show_tooltips", "settings.show_tooltips_tip", "settings.page_accessibility",
+    for key in ("settings.show_tooltips", "settings.show_tooltips_tip", "settings.page_download",
                 "settings.card_help", "settings.page_storage"):
         assert key in en.STRINGS and key in fr.STRINGS and en.STRINGS[key] != fr.STRINGS[key]
 

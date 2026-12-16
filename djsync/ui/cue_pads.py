@@ -6,14 +6,14 @@ Une rangée de 8 pads A à H aux couleurs Rekordbox, sous la forme d'onde :
   * pad posé : clic = écouter depuis ce point (une boucle tourne jusqu'au clic suivant sur la forme
     d'onde) ; clic droit = boucle de 1 à 16 temps, renommer, couleur, déplacer au curseur, supprimer ;
   * mémoires : ajouter au curseur, liste simple (clic = y aller, clic droit = supprimer).
-Rien n'est posé tout seul : « Proposer des cues » ne remplit que les pads libres, et seulement après un
-clic. 1.4.1 (C71) : les cues proposés sont placés sur les vraies parties du son (analysis/sections.py) ;
-une fenêtre les montre d'abord, on peut les écouter et choisir lesquels ajouter. Rien n'est écrit avant
-« Enregistrer » (page Grille et cues).
+« Proposer des cues » ne remplit que les pads libres, sur les vraies parties du son (analysis/sections.py, C71).
+1.5.0-rc.7 (C336) : ils sont posés directement (plus de fenêtre), on les écoute sur leurs pads ; « Retirer les cues
+proposés » les enlève d'un clic. Rien n'est écrit avant « Enregistrer » (page Grille et cues).
 """
 from __future__ import annotations
 
-from typing import Any, List, Optional
+import logging
+from typing import Any, Callable, List, Optional, Tuple
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics
@@ -23,6 +23,8 @@ from ..analysis.cues import PALETTE, SLOTS, Cue, loop_end_ms, suggest_cues
 from ..i18n import t
 from . import theme
 from .widgets import button, hbox, label, vbox
+
+log = logging.getLogger(__name__)
 
 LOOP_CHOICES = (1, 2, 4, 8, 16)
 
@@ -105,6 +107,12 @@ class CuePanel(QWidget):
         head.addWidget(short, 1)
         self.suggest_btn = button(t("cue.suggest"), self.suggest, icon="grid", tooltip=t("cue.suggest_tip"))
         head.addWidget(self.suggest_btn)
+        # 1.5.0-rc.7 (C336) : cues proposés encore en place : (cue, position trouvée)
+        self.auto: List[Tuple[Cue, int]] = []
+        self.unsuggest_btn = button(t("cue.unsuggest"), self.remove_suggested, icon="close",
+                                    tooltip=t("cue.unsuggest_tip"))
+        self.unsuggest_btn.hide()
+        head.addWidget(self.unsuggest_btn)
         self.clear_btn = button(t("cue.clear_all"), self.clear_all, icon="trash")
         head.addWidget(self.clear_btn)
         lay.addLayout(head)
@@ -155,6 +163,8 @@ class CuePanel(QWidget):
             b.customContextMenuRequested.connect(lambda pos, m=c, w=b: self._memory_menu(m, w.mapToGlobal(pos)))
             self.mem_row.addWidget(b)
         self.clear_btn.setEnabled(bool(self.cues))
+        self.auto = [(c, ms) for c, ms in self.auto if any(c is x for x in self.cues)]
+        self.unsuggest_btn.setVisible(bool(self.auto))
 
     def _changed(self) -> None:
         self.refresh()
@@ -334,12 +344,15 @@ class CuePanel(QWidget):
         self._changed()
 
     # ------------------------------------------------------------ lot
-    def suggest(self) -> None:
-        """1.4.1 (C71) : cherche les changements de partie dans le son (tâche de fond), puis montre les cues
-        proposés : écoute possible, l'utilisateur coche ceux à ajouter."""
+    def suggest(self, quiet: bool = False, then: Optional[Callable[[], None]] = None) -> None:
+        """Cherche les changements de partie dans le son (tâche de fond) et pose un cue sur chacun, sur les pads
+        libres. `quiet` (Préparer les nouveaux sons) : sans message ; `then` : appelé dans tous les cas à la fin."""
+        then = then or (lambda: None)
         taken = {c.slot for c in self.cues if c.slot}
         if len(taken) >= len(SLOTS):
-            self.ed.ctrl.message("info", t("cue.suggest_none"))
+            if not quiet:
+                self.ed.ctrl.message("info", t("cue.suggest_none"))
+            then()
             return
         ctrl, track, beats = self.ed.ctrl, self.ed.track, list(self.ed.beats)
         self.suggest_btn.setEnabled(False)
@@ -352,17 +365,26 @@ class CuePanel(QWidget):
             return propose_for_file(str(path), beats, ctrl.settings.ffmpeg_location or None)
 
         def done(found: Any) -> None:
+            if not self.ed.winfo_exists():
+                return
             self._suggest_idle()
             positions, clear = found
             new = suggest_cues(beats, self.cues, positions=positions)
-            if not new:
+            if new:
+                self.add_suggested(new, quiet=quiet, clear=clear)
+            elif not quiet:
                 ctrl.message("info", t("cue.suggest_none"))
-                return
-            SuggestCuesDialog(self, new, clear)
+            then()
 
         def failed(exc: BaseException) -> None:
+            if not self.ed.winfo_exists():
+                return
             self._suggest_idle()
-            ctrl.message("error", t("cue.suggest_failed", error=str(exc)[:160]))
+            if quiet:
+                log.info("Cues not suggested: %s", exc)
+            else:
+                ctrl.message("error", t("cue.suggest_failed", error=str(exc)[:160]))
+            then()
 
         ctrl.dispatcher.submit(work, done, failed, pool="tools")
 
@@ -373,12 +395,41 @@ class CuePanel(QWidget):
         except RuntimeError:
             pass
 
-    def add_suggested(self, cues: List[Cue]) -> None:
+    def add_suggested(self, cues: List[Cue], quiet: bool = False, clear: bool = True) -> None:
         if not cues:
             return
         self.cues.extend(cues)
+        self.auto += [(c, int(c.ms)) for c in cues]
+        self.follow_grid(redraw=False)                        # grille retouchée pendant l'écoute du son
         self._changed()
-        self.ed.ctrl.message("ok", t("cue.suggested", n=len(cues)))
+        if not quiet:
+            self.ed.ctrl.message("ok", t("cue.suggested", n=len(cues)) if clear else t("cue.suggest_unclear"))
+
+    def remove_suggested(self) -> None:
+        gone = [c for c, _ms in self.auto]
+        self.ed.cues = [c for c in self.cues if not any(c is x for x in gone)]
+        self.auto = []
+        self._changed()
+
+    def follow_grid(self, redraw: bool = True) -> None:
+        """Grille retouchée : un cue proposé, jamais déplacé à la main, reste au début de la mesure la plus proche
+        de la partie trouvée."""
+        bars = [b[2] for b in self.ed.beats if b[0] == 1]
+        moved = False
+        for c, ms in self.auto:
+            if not bars or getattr(c, "_placed", c.ms) != c.ms:
+                continue
+            at = int(min(bars, key=lambda b: abs(b - ms)))
+            moved |= at != c.ms
+            c.ms = at
+            c._placed = at                                    # type: ignore[attr-defined]
+        if moved and redraw:
+            self.refresh()
+
+    def clean_cues(self) -> List[Cue]:
+        """Cues sans ceux qui viennent d'être proposés et n'ont pas été touchés."""
+        return [c for c in self.cues if not any(c is x and getattr(c, "_placed", c.ms) == c.ms and not c.name
+                                                and not c.is_loop for x, _ms in self.auto)]
 
     def clear_all(self) -> None:
         from .dialogs import ConfirmDialog
@@ -389,46 +440,3 @@ class CuePanel(QWidget):
 
         ConfirmDialog(self.window(), t("cue.clear_all"), t("cue.clear_all_msg"), go, confirm_text=t("cue.clear_all"),
                       danger=True)
-
-
-class SuggestCuesDialog:
-    """1.4.1 (C71) : cues proposés, avant ajout. Une ligne par cue (pad, mesure, temps) avec une case cochée
-    et « Écouter » ; « Ajouter » pose les cues cochés sur leurs pads (rien n'est écrit avant Enregistrer)."""
-
-    def __init__(self, pads: "CuePanel", cues: List[Cue], clear: bool) -> None:
-        from PySide6.QtWidgets import QCheckBox
-
-        from .dialogs import BaseDialog
-
-        class _Window(BaseDialog):
-            modal = False                    # écouter un cue proposé pendant que la fenêtre est ouverte
-
-        self.pads, self.cues = pads, cues
-        ed = pads.ed
-        dlg = self.dialog = _Window(pads.window(), t("cue.suggest_title"), 460)
-        dlg.heading(t("cue.suggest_title"), t("cue.suggest_sub") if clear else t("cue.suggest_unclear"))
-        bars = [b[2] for b in ed.beats if b[0] == 1]
-        self.boxes: List[Any] = []
-        for c in cues:
-            row = hbox()
-            bar = min(range(len(bars)), key=lambda k: abs(bars[k] - c.ms)) if bars else 0
-            box = QCheckBox(t("cue.suggest_row", pad=SLOTS[c.slot - 1], bar=bar, time=_clock(c.ms)))
-            box.setChecked(True)
-            row.addWidget(box, 1)
-            row.addWidget(button(t("cue.suggest_listen"), lambda ms=c.ms: ed.play_from(ms), kind="flat", icon="play"))
-            dlg.body.addLayout(row)
-            self.boxes.append(box)
-        dlg.footer(t("cue.suggest_add"), self._add)
-        dlg.show_dialog()
-
-    def chosen(self) -> List[Cue]:
-        return [c for c, b in zip(self.cues, self.boxes) if b.isChecked()]
-
-    def _add(self) -> None:
-        self.pads.add_suggested(self.chosen())
-        self.dialog.close()
-
-
-def _clock(ms: int) -> str:
-    s = max(0, int(ms)) / 1000.0
-    return f"{int(s // 60)}:{s % 60:04.1f}"
