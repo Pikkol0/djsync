@@ -333,7 +333,7 @@ rc précédentes mis à jour (62 couleurs, familles en rangées, aide en infobul
 
 ## rc.7 (retours de la rc.6 : préparer les sons, cues directs, Liquid)
 
-Fiches codées : B156, C270, C331, C332, C333 (réunit C274), C335 (réglage), C336, C339, C340. Numéros du suivi : B152 et C324 à C327 créées dans le suivi
+Fiches codées : B156, B159, C270, C331, C332, C333 (réunit C274), C335 (réglage), C336, C339, C340. Numéros du suivi : B152 et C324 à C327 créées dans le suivi
 le 14 et le 15/12 sont renommées B156, C332 à C335 (numéros déjà pris par la rc.6).
 B156 : une sonde note chaque fenêtre créée pendant le démarrage dans les 4 styles. Elle trouve quatre fenêtres créées
 puis fermées aussitôt, une par miniature de style (Paramètres construits au lancement), jamais affichées sous Linux :
@@ -416,3 +416,14 @@ Dans les quatre styles (Pro, Classic, Liquid, Analog) ; maquettes : « DJSync : 
 | RCH-1 | Auteur | Windows | Rechercher sans rien taper ; faire deux recherches ; revenir ; choisir un son. | Dernières recherches puis renvoi vers Lien ou playlist ; Écouter et Télécharger seulement avec un son choisi. |
 | PAR-8 | Auteur | Windows | Paramètres : parcourir les 6 sections, chercher « ffmpeg », ouvrir un lien vers un réglage (bulle export.pdb de l'Accueil). | Tous les réglages d'avant sont là ; couleurs dépliées dans Apparence ; les liens mènent à la bonne carte. |
 | TXT-1 | Auteur | Windows | Premier lancement (Revoir l'accueil), page des styles, en français puis en anglais. | Quatre descriptions sans Rekordbox ni iPad. « Contrôler la clé », « Corriger les infos », « Signaler / proposer » partout. |
+
+### Rechercher : boutons au-dessus du lecteur (B159)
+
+En Liquid, la place du lecteur était décidée au premier affichage de la page, quand la liste vide touchait le bas ; la
+barre de boutons, affichée ensuite (C344), passait sous le lecteur. Les trois onglets de Rechercher gardent maintenant
+toujours cette place. Trouvé avant le tag de la rc.7.
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| RCH-2 | Auteur | Windows | Liquid, DJSync relancé : Rechercher ▸ Lien ou playlist, coller un lien de playlist, Lire le lien ; réduire puis agrandir la fenêtre ; écouter un son. | « Télécharger la sélection » et « Écouter » toujours entiers au-dessus du lecteur, avant et pendant l'écoute. |
+| RCH-3 | Auteur | Windows | Liquid, DJSync relancé : taper une recherche depuis l'Accueil, choisir un son ; même chose dans Haute qualité. | « Écouter » et « Télécharger » entiers au-dessus du lecteur. |

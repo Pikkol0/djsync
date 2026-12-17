@@ -412,3 +412,23 @@ def test_c339_pages_opened_on_demand_have_the_same_background(quiet):  # noqa: F
         assert c.name().upper() != theme.BG.upper() and c.blue() > c.green() + 20
     css = theme.stylesheet()
     assert "QTreeView::indicator" in css                         # cases des listes : même dessin que les autres cases
+
+
+# ------------------------------------------------------------------ B159
+@pytest.mark.parametrize("key", ["search", "hq", "import"])
+def test_b159_selection_buttons_stay_above_the_floating_player(quiet, key):  # noqa: F811
+    """La barre d'actions arrive après le premier affichage (liste vide qui touche le bas) : la place du lecteur
+    doit déjà être gardée. Rechercher : même cas quand la recherche part de l'Accueil (tableau montré d'emblée)."""
+    _use(quiet, "ios")
+    page = quiet.views[key]
+    if key == "search":
+        page.start_box.hide()
+        page.table.show()
+    quiet.show_view(key)
+    assert pump(quiet, 3, lambda: page.property("liquidUnder") is not None)
+    page.sel_bar.show()
+    pump(quiet, 0.3, lambda: False)
+    bar = quiet.player_bar
+    low = page.sel_bar.mapTo(quiet, page.sel_bar.rect().bottomLeft()).y()
+    top = bar.mapTo(quiet, bar.rect().topLeft()).y()
+    assert low < top, f"{key}: buttons end at {low}, player starts at {top}"

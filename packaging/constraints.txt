@@ -3,3 +3,6 @@
 # PySide6 can no longer change the behaviour of a build without notice (the playlist drag and drop broke
 # that way). To move to a newer PySide6: change the line below, run the full tests, then build.
 PySide6-Essentials==6.12.0
+# 1.5.0-rc.7: rapidfuzz 4.0.0 came out on the day of the build and no longer has the pure-Python fallback switch that
+# the B126 check relies on. Releases keep the version the rc.7 tests ran with.
+rapidfuzz==3.14.7

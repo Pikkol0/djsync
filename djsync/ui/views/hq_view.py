@@ -105,6 +105,8 @@ def hq_row(track: TrackResult, parent: Optional[str] = None, expanded: bool = Fa
 
 
 class HqView(View):
+    player_room = True                         # 1.5.0-rc.7 (B159) : boutons de la sélection au-dessus du lecteur
+
     def __init__(self, parent: Any, controller: Any, loader: Any) -> None:
         super().__init__(parent, controller, loader)
         self._results: List[TrackResult] = []
