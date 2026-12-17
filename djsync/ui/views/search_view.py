@@ -82,6 +82,8 @@ class SearchStart(QWidget):
 
 
 class SearchView(View):
+    player_room = True                         # 1.5.0-rc.8 (B159) : boutons de la sélection au-dessus du lecteur
+
     def __init__(self, parent: Any, controller: Any, loader: Any) -> None:
         super().__init__(parent, controller, loader)
         self._tracks: Dict[str, TrackResult] = {}

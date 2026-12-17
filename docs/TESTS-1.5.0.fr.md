@@ -416,3 +416,17 @@ Dans les quatre styles (Pro, Classic, Liquid, Analog) ; maquettes : « DJSync : 
 | RCH-1 | Auteur | Windows | Rechercher sans rien taper ; faire deux recherches ; revenir ; choisir un son. | Dernières recherches puis renvoi vers Lien ou playlist ; Écouter et Télécharger seulement avec un son choisi. |
 | PAR-8 | Auteur | Windows | Paramètres : parcourir les 6 sections, chercher « ffmpeg », ouvrir un lien vers un réglage (bulle export.pdb de l'Accueil). | Tous les réglages d'avant sont là ; couleurs dépliées dans Apparence ; les liens mènent à la bonne carte. |
 | TXT-1 | Auteur | Windows | Premier lancement (Revoir l'accueil), page des styles, en français puis en anglais. | Quatre descriptions sans Rekordbox ni iPad. « Contrôler la clé », « Corriger les infos », « Signaler / proposer » partout. |
+
+## rc.8 (bouton caché par le lecteur)
+
+Fiche codée : B159. En Liquid, la place du lecteur était décidée au premier affichage de la page, quand la liste vide
+touchait le bas ; la barre de boutons, affichée ensuite (C344, rc.7), passait sous le lecteur. Les trois onglets de
+Rechercher gardent maintenant toujours cette place.
+Tests automatiques : `tests/test_v150_rc8.py`.
+
+### Rechercher (B159)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| RCH-2 | Auteur | Windows | Liquid, DJSync relancé : Rechercher ▸ Lien ou playlist, coller un lien de playlist, Lire le lien ; réduire puis agrandir la fenêtre ; écouter un son. | « Télécharger la sélection » et « Écouter » toujours entiers au-dessus du lecteur, avant et pendant l'écoute. |
+| RCH-3 | Auteur | Windows | Liquid, DJSync relancé : taper une recherche depuis l'Accueil, choisir un son ; même chose dans Haute qualité. | « Écouter » et « Télécharger » entiers au-dessus du lecteur. |

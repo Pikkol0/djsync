@@ -37,6 +37,8 @@ DUP_TEXT = LazyLabels(lambda: {DUP_ADD: "import.dup_add", DUP_REDL: "import.dup_
 
 
 class ImportView(View):
+    player_room = True                         # 1.5.0-rc.8 (B159) : boutons de la sélection au-dessus du lecteur
+
     def __init__(self, parent: Any, controller: Any, loader: Any) -> None:
         super().__init__(parent, controller, loader)
         self.mode: Optional[str] = None            # "spotify" | "direct"

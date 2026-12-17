@@ -147,10 +147,11 @@ class _OnFirstShow(QObject):
 
 def reserve(page: QWidget, space: int) -> None:
     """C304 : au premier affichage de la page (tailles connues), ses listes qui touchent le bas défilent sous le
-    lecteur ; sans liste en bas, la page garde la place du lecteur."""
+    lecteur ; sans liste en bas, la page garde la place du lecteur. 1.5.0-rc.8 (B159) : `player_room` sur la page
+    = place toujours gardée (des boutons apparaissent plus tard sous la liste, avec un son choisi)."""
     def decide() -> None:
         try:
-            areas = bottom_areas(page)
+            areas = [] if getattr(page, "player_room", False) else bottom_areas(page)
             done = [a for a in areas if inset_bottom(a, space)]
             if not done:
                 lay = page.layout()
