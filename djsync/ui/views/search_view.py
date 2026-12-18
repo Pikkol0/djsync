@@ -19,6 +19,7 @@ from .. import theme
 from ..icons import qicon
 from ..widgets import FlowLayout, TrackTable, button, drop_layout, hbox, label, line_edit, restyle, vbox
 from .common import focus_list, View, ask_and_download, result_columns, result_row
+from ..text_density import help_text, metric  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -63,7 +64,7 @@ class SearchStart(QWidget):
         col.addWidget(self.recent_box)
         col.addSpacing(theme.px(6))
         col.addWidget(label(t("search.link_title"), "h2"))
-        col.addWidget(label(t("search.link_hint"), "dim", wrap=True))
+        col.addWidget(help_text(label(t("search.link_hint"), "dim", wrap=True)))
         col.addWidget(button(t("tab.import"), open_links, icon="import"), 0, Qt.AlignLeft)
         col.addStretch(1)
         self.refresh()
@@ -119,7 +120,7 @@ class SearchView(View):
         self.back_btn = button(t("search.back_to_albums"), self._close_album, kind="flat", icon="back")
         self.back_btn.hide()
         info_row.addWidget(self.back_btn)
-        self.info = label("", "dim")
+        self.info = metric(label("", "dim"))
         info_row.addWidget(self.info, 1)
         self.root.addLayout(info_row)
 
@@ -148,7 +149,7 @@ class SearchView(View):
         self.sel_bar.hide()
         actions = hbox(self.sel_bar)
         self.preview_btn = button(t("action.listen"), self._preview, icon="play")
-        self.sel_lbl = label("", "dim")
+        self.sel_lbl = metric(label("", "dim"))
         actions.addWidget(self.sel_lbl)
         actions.addStretch(1)
         actions.addWidget(self.preview_btn)

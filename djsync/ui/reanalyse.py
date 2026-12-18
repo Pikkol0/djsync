@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QCheckBox
 from ..i18n import plural, t
 from .dialogs import BaseDialog, ConfirmDialog
 from .widgets import label
+from .text_density import help_text  # 1.5.0-rc.7 (C352)
 
 PARTS = ("grid", "key", "waves")
 
@@ -34,11 +35,11 @@ class ReanalyseChoiceDialog(BaseDialog):
             box.setChecked(part in current)
             box.setToolTip(t(f"reanalyse.hint_{part}"))
             self.body.addWidget(box)
-            self.body.addWidget(label(t(f"reanalyse.hint_{part}"), "faint", wrap=True))
+            self.body.addWidget(help_text(label(t(f"reanalyse.hint_{part}"), "faint", wrap=True)))
             self.boxes[part] = box
         self.body.addWidget(label(t("reanalyse.kept"), "dim", wrap=True))
         self.body.addWidget(label(t("reanalyse.grid_warning"), "dim", wrap=True))
-        self.body.addWidget(label(t("reanalyse.remembered"), "faint", wrap=True))
+        self.body.addWidget(help_text(label(t("reanalyse.remembered"), "faint", wrap=True)))
         self.footer(t("analysis.start"), self._ok)
         self.show_dialog()
 

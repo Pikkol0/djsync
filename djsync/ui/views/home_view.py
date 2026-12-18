@@ -18,6 +18,7 @@ from ..ctrl.library_ops import DriveSummary
 from ..icons import qicon
 from ..widgets import ColumnsBox, FlowLayout, button, chip, hbox, icon_label, label, line_edit, panel, vbox
 from .common import View, human_size
+from ..text_density import help_text, metric  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -98,7 +99,7 @@ class _ActionTile(QPushButton):
         text = vbox(spacing=theme.px(1))
         self.title_lbl = label(title, wrap=True)                 # 1.5.0-rc.7 (C340) : trois tuiles sur une ligne
         self.title_lbl.setStyleSheet(f"font-size: {theme.font_pt(2):.1f}pt; font-weight: 600; background: transparent;")
-        self.sub_lbl = label(sub, "dim", wrap=True)
+        self.sub_lbl = help_text(label(sub, "dim", wrap=True))
         self.sub_lbl.setStyleSheet(f"font-size: {theme.font_pt(0.5):.1f}pt; font-weight: 400; background: transparent;")
         for w in (self.title_lbl, self.sub_lbl):
             w.setAttribute(Qt.WA_TransparentForMouseEvents)
@@ -431,7 +432,7 @@ class HomeView(View):
             lay.addWidget(icon_label("usb", 28, theme.FAINT))
             text = vbox(spacing=theme.px(2))
             text.addWidget(label(t("home.no_drive_title"), "h2"))
-            text.addWidget(label(t("home.no_drive_sub"), "dim", wrap=True))
+            text.addWidget(help_text(label(t("home.no_drive_sub"), "dim", wrap=True)))
             # 1.4.2 (A2-10) : depuis C24 une clé vierge suffit ; lien vers les Premiers pas de l'aide
             start = button(t("start.tab"), lambda: self.window().open_help(start=True), kind="flat", icon="go")
             text.addWidget(start, 0, Qt.AlignLeft)
@@ -481,7 +482,7 @@ class HomeView(View):
         mid.addLayout(top)
         key = {"legacy": "home.unprepared_legacy", "damaged": "home.unprepared_damaged"}.get(
             u.kind, "home.unprepared_blank")
-        mid.addWidget(label(t(key), "dim", wrap=True))
+        mid.addWidget(help_text(label(t(key), "dim", wrap=True)))
         if u.kind == "damaged":                                # 1.4.3 (A6-1) : base perdue pendant un remplacement
             actions = hbox()
             back = button(t("recover.restore_btn"), lambda _c=False, d=u: self.ctrl.restore_damaged_drive(d.drive.root),
@@ -609,6 +610,8 @@ class HomeView(View):
         if bits:
             info = label("  ·  ".join(bits), "", wrap=True)
             info.setObjectName("home_info")
+            if s.unanalysed <= 0:                       # C352 : chiffres seuls (l'alerte « à analyser » reste)
+                metric(info)
             info.setStyleSheet(f"font-size: {theme.font_pt(1.5):.1f}pt; background: transparent;")
             mid.addWidget(info)
         chips = FlowLayout(spacing=theme.px(6))        # alertes seulement (export.pdb, système de fichiers)
@@ -689,7 +692,7 @@ class HomeView(View):
             bar.setValue(int(used * 1000))
             bar.setMinimumWidth(theme.px(60))
             bar.setMaximumWidth(theme.px(180))
-            free = label(t("nav.free_space", free=human_size(s.free), total=human_size(s.total)))
+            free = metric(label(t("nav.free_space", free=human_size(s.free), total=human_size(s.total))))
             free.setStyleSheet(f"font-size: {theme.font_pt(0.5):.1f}pt; background: transparent;")
             if s.connected:                                   # 1.3.1 (C27) : détail de l'espace
                 for w in (free, bar):

@@ -461,3 +461,93 @@ def test_b160_liquid_oled_background_is_true_black(tint):
         theme.apply_background(old[0], old[1])
         theme.ACCENT = old[2]
         liquid._WALL.clear()
+
+
+# ------------------------------------------------------------------ C352
+@pytest.fixture
+def density_reset():
+    from djsync.ui import text_density
+
+    yield text_density
+    text_density.set_level("all")
+
+
+def test_c352_levels_hide_only_marked_texts(density_reset):
+    from PySide6.QtWidgets import QLabel, QVBoxLayout
+
+    td = density_reset
+    QApplication.instance() or QApplication([])
+    root = QWidget()
+    lay = QVBoxLayout(root)
+    title, helped, figure, own = QLabel("Title"), td.help_text(QLabel("How it works")), td.metric(QLabel("57 tracks")), \
+        td.help_text(QLabel("hidden by the page"))
+    for w in (title, helped, figure, own):
+        lay.addWidget(w)
+    root.show()
+    own.hide()                                                   # la page cache ce texte elle-même
+    expected = {"all": (True, True), "metrics": (False, True), "help": (True, False), "minimal": (False, False)}
+    for level, (h, m) in expected.items():
+        td.set_level(level)
+        QApplication.processEvents()
+        assert title.isVisible(), level                          # jamais touché
+        assert (helped.isVisible(), figure.isVisible()) == (h, m), level
+        assert not own.isVisible(), level                        # reste caché, même au niveau « Tout »
+    td.set_level("minimal")
+    figure.show()                                                # la page réaffiche un chiffre : il reste caché
+    QApplication.processEvents()
+    assert not figure.isVisible()
+    late = td.metric(QLabel("6 results"))                        # texte créé après le choix du niveau
+    lay.addWidget(late)
+    QApplication.processEvents()
+    assert not late.isVisible()
+    td.set_level("all")
+    QApplication.processEvents()
+    assert figure.isVisible() and late.isVisible() and helped.isVisible() and not own.isVisible()
+    root.close()
+
+
+def test_c352_settings_choice_applies_at_once(quiet, density_reset):  # noqa: F811
+    from djsync.settings import Settings
+
+    assert Settings(text_density="bogus").normalize().text_density == "all"
+    view = quiet.views["settings"] if "settings" in quiet.views else None
+    quiet.show_view("settings")
+    view = quiet.views["settings"]
+    labels = view._density_labels
+    assert list(labels) == ["all", "metrics", "help", "minimal"]
+    home = quiet.views["home"]
+    quiet.show_view("home")
+    pump(quiet, 1, lambda: home.live_card.sub_lbl.isVisible())
+    assert home.live_card.sub_lbl.isVisible() and home.live_card.title_lbl.isVisible()
+    view.density_menu.setCurrentText(labels["metrics"])
+    pump(quiet, 0.3, lambda: False)
+    assert quiet.ctrl.settings.text_density == "metrics"
+    assert not home.live_card.sub_lbl.isVisible() and home.live_card.title_lbl.isVisible()
+    view.density_menu.setCurrentText(labels["all"])
+    pump(quiet, 0.3, lambda: False)
+    assert home.live_card.sub_lbl.isVisible()
+    assert not quiet.errors
+
+
+def test_c352_welcome_offers_the_choice(quiet, density_reset):  # noqa: F811
+    from djsync.ui.welcome import WelcomeDialog
+
+    w = WelcomeDialog(quiet, quiet.ctrl)
+    w.go("ready")
+    assert w.density_menu.count() == 4
+    w.density_menu.setCurrentText(w._density_labels["help"])
+    assert quiet.ctrl.settings.text_density == "help" and density_reset.level() == "help"
+    w.close()
+
+
+# ------------------------------------------------------------------ B161
+def test_b161_message_stays_above_the_page_shown_after_it(quiet):  # noqa: F811
+    """Le message « 16 téléchargements ajoutés » restait sous la page Téléchargements ouverte ensuite : en Liquid,
+    les boutons de la liste d'analyse passaient par-dessus."""
+    _use(quiet, "ios")
+    quiet.show_view("home")
+    quiet._message("info", "16 downloads queued")
+    quiet.show_view("downloads")
+    pump(quiet, 0.5, lambda: False)
+    kids = [c for c in quiet.stack.children() if isinstance(c, QWidget)]
+    assert kids.index(quiet.toast) > kids.index(quiet.stack.currentWidget())

@@ -31,6 +31,7 @@ from ..widgets import (
 )
 from .common import focus_list, View
 from .cue_column import cue_values, cue_column
+from ..text_density import metric  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -371,7 +372,7 @@ class LibraryView(View):
         if shown_in_style():
             titles.addStretch(1)                                    # titre en bas, à côté de l'image (maquette)
         self.title_lbl = label(t("lib.all_tracks"), "title")
-        self.sub_lbl = label("", "dim", wrap=True)                    # 1.4.2 (A2-3) : plus coupé à 860 px
+        self.sub_lbl = metric(label("", "dim", wrap=True))                    # 1.4.2 (A2-3) : plus coupé à 860 px
         titles.addWidget(self.title_lbl)
         titles.addWidget(self.sub_lbl)
         head.addLayout(titles, 1)

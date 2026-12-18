@@ -23,6 +23,7 @@ from ..dialogs import BaseDialog
 from .. import theme
 from ..widgets import Column, LinkOrListEdit, Row, TrackTable, button, chip, hbox, icon_label, label, panel
 from .common import CHECKED, UNCHECKED, View, ask_and_download, result_columns, result_row
+from ..text_density import help_text, metric  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -80,7 +81,7 @@ class ImportView(View):
         self.note_lbl.hide()
         self.root.addWidget(self.note_lbl)
         opts = hbox()
-        self.info = label("", "dim")
+        self.info = metric(label("", "dim"))
         opts.addWidget(self.info, 1)
         self.pref_label = label(t("import.matching"), "dim")
         opts.addWidget(self.pref_label)
@@ -153,7 +154,7 @@ class ImportView(View):
         self.page_btn.hide()
         actions.addWidget(self.page_btn)
         actions.addStretch(1)
-        self.count_lbl = label("", "dim")                           # 1.4.0-rc.4 (C148) : « 12 / 200 cochés »
+        self.count_lbl = metric(label("", "dim"))                           # 1.4.0-rc.4 (C148) : « 12 / 200 cochés »
         actions.addWidget(self.count_lbl)
         self.dl_btn = button(t("import.download_selection"), self._download, kind="primary", icon="download")
         actions.addWidget(self.dl_btn)
@@ -269,7 +270,7 @@ class ImportView(View):
             row.addWidget(c)
             self.source_chips.append(c)
         box.addLayout(row)
-        tail = label(t("import.src_list"), "faint", wrap=True)     # 1.4.2 (A2-3) : sur sa ligne, plus coupé
+        tail = help_text(label(t("import.src_list"), "faint", wrap=True))     # 1.4.2 (A2-3) : sur sa ligne, plus coupé
         from PySide6.QtWidgets import QSizePolicy
         tail.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Minimum)      # 1.4.4 (B130) : jamais écrasée
         tail.setMinimumHeight(tail.fontMetrics().lineSpacing() + theme.px(4))

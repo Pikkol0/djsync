@@ -26,6 +26,7 @@ from ..search_progress import SearchProgress
 from ..table import Column, Row
 from ..widgets import TrackTable, button, hbox, label, line_edit, panel, restyle
 from .common import View, ask_and_download, focus_list, result_row
+from ..text_density import help_text  # 1.5.0-rc.7 (C352)
 
 SLSK_WAIT_S = 8.0             # délai d'écoute des réponses Soulseek (core.soulseek.SEARCH_SECONDS)
 
@@ -137,7 +138,7 @@ class HqView(View):
         self.progress = SearchProgress()                 # C171
         self.root.addWidget(self.progress)
         info_row = hbox(spacing=theme.px(8))
-        self.info = label(t("hq.intro"), "dim", wrap=True)
+        self.info = help_text(label(t("hq.intro"), "dim", wrap=True))
         info_row.addWidget(self.info, 1)
         self.root.addLayout(info_row)
         self.equiv = label("", "accent", wrap=True)       # C167 : « Version approchante : … »
@@ -155,7 +156,7 @@ class HqView(View):
         self.table.on_cell_click = self._cell_click
         self.table.menu_builder = self._menu
         self.root.addWidget(self.table, 1)
-        self.limits = label(t("hq.archive_limits"), "faint", wrap=True)      # C147 : dit à l'écran
+        self.limits = help_text(label(t("hq.archive_limits"), "faint", wrap=True))      # C147 : dit à l'écran
         self.limits.hide()
         self.root.addWidget(self.limits)
 
@@ -499,7 +500,7 @@ def _help_dialog(parent: Any) -> Any:
         name = label(t(f"hq.help_{key}"), "accent")
         name.setFixedWidth(theme.px(130))
         row.addWidget(name, 0)
-        row.addWidget(label(t(f"hq.help_{key}_text"), "dim", wrap=True), 1)
+        row.addWidget(help_text(label(t(f"hq.help_{key}_text"), "dim", wrap=True)), 1)
         dlg.body.addLayout(row)
     dlg.footer(t("action.close"), dlg.close, show_cancel=False)
     dlg.show_dialog()

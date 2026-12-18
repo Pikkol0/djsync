@@ -18,6 +18,7 @@ from ..i18n import num, plural, t
 from . import theme
 from .views.common import human_size
 from .widgets import button, hbox, label
+from .text_density import metric  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -93,7 +94,7 @@ class SpaceCard:
         layout.addWidget(self.footprint_music)
         self.footprint_data: Optional[Dict[str, int]] = None
         top = hbox(spacing=theme.px(8))
-        self.summary = label(t("space.idle"), "dim", wrap=True)
+        self.summary = metric(label(t("space.idle"), "dim", wrap=True))
         top.addWidget(self.summary, 1)
         self.refresh_btn = button(t("space.refresh"), lambda: self.compute(force=True), kind="flat", icon="refresh")
         top.addWidget(self.refresh_btn)

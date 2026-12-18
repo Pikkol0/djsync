@@ -435,3 +435,13 @@ En Liquid, le fond « Noir pur » gardait le fondu et les halos de la couleur ch
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
 | STY-39 | Auteur | Windows | Liquid, luminosité « Noir pur » (B160) : Accueil, Bibliothèque, Paramètres ; puis une autre couleur d'accent ; puis luminosité « Sombre ». | En Noir pur, fond de la fenêtre vraiment noir partout (plus de fondu ni de halos de couleur) ; cartes et volet en verre gris très sombre, texte lisible. En Sombre, fondu et halos de la couleur reviennent. |
+
+### Texte à l'écran (C352) et message sous la page (B161)
+
+Demande de l'auteur avant le tag : choisir combien de texte l'app affiche. Quatre niveaux : Tout (par défaut), Chiffres sans aide, Aide sans chiffres, Peu de texte. « Aide » = les phrases qui expliquent une page, une carte ou un réglage ; « Chiffres » = compteurs, tailles et résumés (« 46 tracks · 1 h 24 min », « 51,2 Go libres », « 6 résultats »). Les titres, les noms des sons et leurs infos, les boutons, les alertes (« 3 sons pas encore analysés ») et les messages restent toujours. Les infobulles gardent leur réglage. Choix dans Paramètres ▸ Général ▸ Aide à l'écran et sur la dernière page de l'accueil. B161 : le message « N téléchargements ajoutés » passait sous la page ouverte ensuite (en Liquid, les boutons de la liste d'analyse le recouvraient).
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| TXT-2 | Auteur | Windows | Paramètres ▸ Général ▸ « Texte à l'écran » : essayer les quatre niveaux, en regardant l'Accueil, une playlist, Rechercher, Téléchargements, Diagnostic et les Paramètres. | Changement immédiat, sans rechargement. « Peu de texte » : plus de phrases d'aide ni de compteurs ; titres, noms et données des sons, boutons et alertes toujours là ; rien ne se chevauche. « Tout » : tout revient. Choix gardé après relance. |
+| TXT-3 | Auteur | Windows | Paramètres ▸ Aide ▸ Revoir l'accueil, jusqu'à la dernière page ; choisir « Aide, sans chiffres ». | Le choix est sur la page « Presque prêt », appliqué tout de suite, retrouvé dans les Paramètres. |
+| NOT-1 | Auteur | Windows | Liquid : télécharger une playlist (message « N téléchargements ajoutés »), puis ouvrir Téléchargements tant que le message est affiché. | Le message reste au-dessus de la page : aucun bouton de la liste d'analyse ne passe par-dessus. |

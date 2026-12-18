@@ -16,6 +16,7 @@ from ..i18n import date_text, plural, t
 from . import theme
 from .dialogs import BaseDialog
 from .widgets import button, hbox, icon_label, label, panel, vbox
+from .text_density import help_text, metric  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -139,7 +140,7 @@ class CheckPage(BaseDialog):
         self.again_btn = button(t("check.again"), self.start, icon="refresh")
         head.addWidget(self.again_btn)
         self.body.addLayout(head)
-        self.sub = label("", "dim", wrap=True)
+        self.sub = metric(label("", "dim", wrap=True))
         self.body.addWidget(self.sub)
         self.bar = QProgressBar()
         self.bar.setTextVisible(False)
@@ -153,7 +154,7 @@ class CheckPage(BaseDialog):
         fv.addWidget(icon_label("diagnostic", 36, theme.ACCENT), 0, Qt.AlignHCenter)
         self.first_title = label("", "h2")
         fv.addWidget(self.first_title, 0, Qt.AlignHCenter)
-        fv.addWidget(label(t("check.intro"), "dim"), 0, Qt.AlignHCenter)
+        fv.addWidget(help_text(label(t("check.intro"), "dim")), 0, Qt.AlignHCenter)
         self.start_btn = button(t("check.start"), self.start, kind="primary", icon="check")
         self.start_btn.setObjectName("check_start")
         fv.addWidget(self.start_btn, 0, Qt.AlignHCenter)
@@ -184,7 +185,7 @@ class CheckPage(BaseDialog):
         lay.addWidget(num)
         text = vbox(spacing=theme.px(1))
         text.addWidget(label(t(f"check.{key}"), "h2"))
-        text.addWidget(label(t(f"check.{key}_sub"), "dim", wrap=True))
+        text.addWidget(help_text(label(t(f"check.{key}_sub"), "dim", wrap=True)))
         lay.addLayout(text, 1)
         see = button(t("check.see"), lambda: self.window().open_diagnostic(key), icon="go")
         see.setObjectName(f"check_see_{key}")

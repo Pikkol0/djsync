@@ -27,6 +27,7 @@ from .dialogs import BaseDialog, ConfirmDialog
 from .views.cue_column import cue_column, cue_values
 from .views.cue_column import fill as cue_column_fill
 from .widgets import Column, Row, TrackTable, button, hbox, label, line_edit, more_help
+from .text_density import help_text, metric  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -63,7 +64,7 @@ class QualityPage(BaseDialog):
         self.scope.currentIndexChanged.connect(lambda _i: self.analyse_now())     # 1.4.2 (B103)
         head.addWidget(self.scope)
         head.addStretch(1)
-        self.count = label(t("improve.scanning"), "dim")
+        self.count = metric(label(t("improve.scanning"), "dim"))
         head.addWidget(self.count)
         self.measure_btn = button("", self._measure, icon="wave", tooltip=t("quality.measure_tip"))
         head.addWidget(self.measure_btn)
@@ -93,7 +94,7 @@ class QualityPage(BaseDialog):
         self.f_kbps.valueChanged.connect(self._kbps_changed)
         filters.addStretch(1)
         self.body.addWidget(self.filters_box)
-        self.help_more = more_help(t("quality.short"), t("quality.intro"))          # C343 : une phrase, le reste à la demande
+        self.help_more = help_text(more_help(t("quality.short"), t("quality.intro")))          # C343 : une phrase, le reste à la demande
         self.body.addWidget(self.help_more)
 
         cols = [Column("title", t("track.title"), 240, stretch=True, min_width=140),

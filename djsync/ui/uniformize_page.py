@@ -34,6 +34,7 @@ from ..models import LibraryTrack
 from . import theme
 from .icons import qicon
 from .widgets import ElidedLabel, FlowLayout, button, chip, hbox, label, more_help, restyle, vbox
+from .text_density import help_text, metric  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -231,7 +232,7 @@ class TrackBlock(QFrame):
         if st in ("validated", "ignored", "applied", "clean"):
             head.addWidget(chip(t(f"uni.st_{st}"), "chip_ok" if st in ("validated", "applied") else "chip"))
         note = self._note()
-        self.note = label(note, "faint")
+        self.note = help_text(label(note, "faint"))
         self.note.setToolTip(note)
         self.note.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         head.addWidget(self.note, 1)
@@ -593,7 +594,7 @@ class UniformizePage(QWidget):
         self.scan_bar.setFixedWidth(theme.px(140))
         self.scan_bar.hide()
         info_row.addWidget(self.scan_bar, 0, Qt.AlignVCenter)
-        self.info = label("", "dim")
+        self.info = metric(label("", "dim"))
         info_row.addWidget(self.info)
         info_row.addStretch(1)
         self.filter_lbl = label(t("uni.show"), "dim")
@@ -630,7 +631,7 @@ class UniformizePage(QWidget):
         body.addWidget(self.scope_bar)
         self.scope_bar.setVisible(choose)
         self._choosing = choose
-        self.help_more = more_help(t("uni.short"), t("uni.intro2"))
+        self.help_more = help_text(more_help(t("uni.short"), t("uni.intro2")))
         body.insertWidget(body.indexOf(self.scope_bar), self.help_more)
         body.addWidget(self.tools_box)
 

@@ -23,6 +23,7 @@ from ..analysis.cues import PALETTE, SLOTS, Cue, loop_end_ms, suggest_cues
 from ..i18n import t
 from . import theme
 from .widgets import button, hbox, label, vbox
+from .text_density import help_text  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -102,7 +103,7 @@ class CuePanel(QWidget):
         title = label(t("cue.hot_cues"), "section")
         title.setToolTip(t("cue.hint"))
         head.addWidget(title)
-        short = label(t("cue.hint_short"), "dim", wrap=True)        # 1.4.2 (A2-3) : à la ligne si étroit
+        short = help_text(label(t("cue.hint_short"), "dim", wrap=True))        # 1.4.2 (A2-3) : à la ligne si étroit
         short.setToolTip(t("cue.hint"))
         head.addWidget(short, 1)
         self.suggest_btn = button(t("cue.suggest"), self.suggest, icon="grid", tooltip=t("cue.suggest_tip"))

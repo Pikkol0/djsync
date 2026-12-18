@@ -22,6 +22,7 @@ from ..i18n import t
 from . import icons, theme
 from .dialogs import BaseDialog
 from .widgets import RowTree, button, hbox, label, line_edit, panel, vbox
+from .text_density import help_text, metric  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -62,7 +63,7 @@ class _Side(QWidget):
         self.tree.setMinimumHeight(theme.px(180))
         self.tree.itemChanged.connect(self._changed)
         lay.addWidget(self.tree, 1)
-        self.count = label("", "dim")
+        self.count = metric(label("", "dim"))
         lay.addWidget(self.count)
         self._items: Dict[int, QTreeWidgetItem] = {}
         self._kind: Dict[int, Any] = {}
@@ -227,7 +228,7 @@ class TransferPage(BaseDialog):
         self.to_box.currentIndexChanged.connect(self._ends_changed)
         row.addWidget(self.to_box, 1)
         lay.addLayout(row)
-        self.setup_note = label("", "dim", wrap=True)
+        self.setup_note = help_text(label("", "dim", wrap=True))
         lay.addWidget(self.setup_note)
         trees = hbox(spacing=theme.px(12))
         self.side_a, self.side_b = _Side(self), _Side(self)
@@ -437,7 +438,7 @@ class TransferPage(BaseDialog):
         self.table.header().setStretchLastSection(False)
         self.table.itemChanged.connect(self._line_toggled)
         lay.addWidget(self.table, 1)
-        self.review_info = label("", "dim", wrap=True)
+        self.review_info = metric(label("", "dim", wrap=True))
         lay.addWidget(self.review_info)
         self.review_warn = label("", "warn", wrap=True)
         lay.addWidget(self.review_warn)

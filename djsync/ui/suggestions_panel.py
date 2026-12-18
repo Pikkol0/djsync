@@ -19,6 +19,7 @@ from ..i18n import num, t
 from . import levels, theme
 from .table import MIME_IDS
 from .widgets import CamelotPill, hbox, icon_button, label, panel, vbox
+from .text_density import help_text  # 1.5.0-rc.7 (C352)
 
 LIMIT = 20
 REFRESH_DELAY_MS = 60
@@ -84,7 +85,7 @@ class SuggestionsPanel(QWidget):
         lay.addWidget(self.list, 1)
         self.empty = label("", "faint", wrap=True)
         lay.addWidget(self.empty)
-        lay.addWidget(label(t("sug.hint"), "faint", wrap=True))
+        lay.addWidget(help_text(label(t("sug.hint"), "faint", wrap=True)))
         self.setMinimumWidth(theme.px(300))
         self.setMaximumWidth(theme.px(400))
         self._pending = QTimer(self)
