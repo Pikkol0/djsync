@@ -390,8 +390,8 @@
     <h2><span class="en">See it in two minutes.</span><span class="fr" lang="fr">Le voir en deux minutes.</span></h2>
     <div class="tabs glass" role="tablist" aria-label="Videos">
       <button role="tab" id="t-short" aria-controls="p-short" aria-selected="true"><span class="en">Short, 2 min</span><span class="fr" lang="fr">Courte, 2 min</span></button>
-      <button role="tab" id="t-vertical" aria-controls="p-vertical" aria-selected="false" tabindex="-1"><span class="en">Vertical, 32 s</span><span class="fr" lang="fr">Verticale, 32 s</span></button>
       <button role="tab" id="t-tour" aria-controls="p-tour" aria-selected="false" tabindex="-1"><span class="en">Tour, 8 min 22</span><span class="fr" lang="fr">Visite, 8 min 22</span></button>
+      <button role="tab" id="t-vertical" aria-controls="p-vertical" aria-selected="false" tabindex="-1"><span class="en">Vertical, 32 s</span><span class="fr" lang="fr">Verticale, 32 s</span></button>
     </div>
     <div class="tabpanel vid-tour rise" id="p-short" role="tabpanel" aria-labelledby="t-short">
       <video controls playsinline preload="none" poster="videos/djsync-short.jpg" width="1920" height="1080">
@@ -399,6 +399,13 @@
       </video>
       <p class="vid-cap"><span class="en">From a link to a drive ready for the decks, in two minutes. English voice with captions, demo library with made-up artists.</span>
         <span class="fr" lang="fr">D'un lien à une clé prête pour les platines, en deux minutes. Voix anglaise sous-titrée, bibliothèque de démo avec des artistes inventés.</span></p>
+    </div>
+    <div class="tabpanel vid-tour" id="p-tour" role="tabpanel" aria-labelledby="t-tour" hidden>
+      <video controls playsinline preload="none" poster="videos/djsync-tour.jpg" width="1920" height="1080">
+        <source src="videos/djsync-tour.mp4" type="video/mp4">
+      </video>
+      <p class="vid-cap"><span class="en">Every page, from the first launch to ejecting the drive. English voice with captions.</span>
+        <span class="fr" lang="fr">Toutes les pages, du premier lancement à l'éjection de la clé. Voix anglaise sous-titrée.</span></p>
     </div>
     <div class="tabpanel" id="p-vertical" role="tabpanel" aria-labelledby="t-vertical" hidden>
       <div class="vid-short">
@@ -417,13 +424,6 @@
           <p class="vid-cap"><span class="en">Demo library with made-up artists.</span><span class="fr" lang="fr">Bibliothèque de démo avec des artistes inventés.</span></p>
         </div>
       </div>
-    </div>
-    <div class="tabpanel vid-tour" id="p-tour" role="tabpanel" aria-labelledby="t-tour" hidden>
-      <video controls playsinline preload="none" poster="videos/djsync-tour.jpg" width="1920" height="1080">
-        <source src="videos/djsync-tour.mp4" type="video/mp4">
-      </video>
-      <p class="vid-cap"><span class="en">Every page, from the first launch to ejecting the drive. English voice with captions.</span>
-        <span class="fr" lang="fr">Toutes les pages, du premier lancement à l'éjection de la clé. Voix anglaise sous-titrée.</span></p>
     </div>
   </div>
 </section>
