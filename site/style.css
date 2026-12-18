@@ -144,7 +144,7 @@ h1 .line2 { display: block; }
 .stack .window:not(.front):hover .chrome { background: var(--brand); }
 .stack .window:not(.front):hover .chrome > span { color: var(--on-brand); }
 .player.tall { overflow: hidden; }
-.player.tall::before { content: ""; position: absolute; inset: -30px; background: url("videos/djsync-short.jpg") center / cover; filter: blur(22px) brightness(.35); }
+.player.tall::before { content: ""; position: absolute; inset: -30px; background: url("videos/djsync-vertical.jpg") center / cover; filter: blur(22px) brightness(.35); }
 .player.tall video { position: relative; background: none; }
 @media (min-width: 1040px) { .stack { --dx: 30px; } }
 .hero-shot { position: relative; perspective: 1400px; z-index: 2; }
@@ -614,3 +614,6 @@ h1 { font-stretch: 104%; font-size: clamp(2.2rem, 6.4vw, 3.45rem); line-height: 
 }
 .anim .rise { opacity: 0; transform: translateY(36px) scale(.985); transition: opacity .7s var(--ease), transform .8s var(--ease); }
 .anim .rise.in { opacity: 1; transform: none; }
+
+/* Vidéos : trois onglets sur une ligne, même sur téléphone */
+@media (max-width: 479px) { #videos .tabs { flex-wrap: nowrap; } #videos .tabs button { flex: 1 1 auto; padding: 9px 8px; font-size: .86rem; } }
