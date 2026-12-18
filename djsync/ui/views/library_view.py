@@ -186,6 +186,11 @@ def track_marks(tracks: Any) -> Dict[int, Any]:
 class NavTree(RowTree):
     """Arbre de navigation ; accepte les titres glissés depuis le tableau (ajout à une playlist)."""
 
+    def _counts_for_level(self) -> None:
+        from .. import text_density
+
+        self.setColumnHidden(1, not text_density.shows(text_density.METRIC))
+
     def __init__(self, view: "LibraryView") -> None:
         super().__init__()
         self.view = view
@@ -196,6 +201,9 @@ class NavTree(RowTree):
         self.header().setSectionResizeMode(1, QHeaderView.ResizeToContents)
         self.setIconSize(QSize(theme.px(16), theme.px(16)))
         self.setSelectionMode(QAbstractItemView.SingleSelection)
+        from .. import text_density                    # 1.5.0-rc.7 (C353) : compteurs cachés en minimaliste
+        self._counts_for_level()
+        text_density.on_change(self._counts_for_level)
         self.setAcceptDrops(True)
         self.setDropIndicatorShown(False)
         self.setIndentation(theme.px(14))

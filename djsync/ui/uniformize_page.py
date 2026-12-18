@@ -34,7 +34,7 @@ from ..models import LibraryTrack
 from . import theme
 from .icons import qicon
 from .widgets import ElidedLabel, FlowLayout, button, chip, hbox, label, more_help, restyle, vbox
-from .text_density import help_text, metric  # 1.5.0-rc.7 (C352)
+from .text_density import detail, help_text, metric  # 1.5.0-rc.7 (C352, C353)
 
 log = logging.getLogger(__name__)
 
@@ -619,7 +619,7 @@ class UniformizePage(QWidget):
         self.tools_box = QWidget()                        # C343 : légende et validation en masse, avec des propositions
         self.tools_box.setProperty("role", "row")
         bulk = FlowLayout(self.tools_box, spacing=theme.px(6))
-        bulk.addWidget(_legend())                                           # 1.4.5 (C253)
+        bulk.addWidget(detail(_legend()))                                   # 1.4.5 (C253) ; C353 : détail
         self.bulk_btns: Dict[str, QPushButton] = {}
         for key in BULK:
             b = button("", lambda k=key: self.ask_bulk(k), kind="flat", icon="check",

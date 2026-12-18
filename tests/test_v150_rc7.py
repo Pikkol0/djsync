@@ -485,7 +485,7 @@ def test_c352_levels_hide_only_marked_texts(density_reset):
         lay.addWidget(w)
     root.show()
     own.hide()                                                   # la page cache ce texte elle-même
-    expected = {"all": (True, True), "metrics": (False, True), "help": (True, False), "minimal": (False, False)}
+    expected = {"all": (True, True), "essential": (False, True), "minimal": (False, False)}       # C353 : 3 niveaux
     for level, (h, m) in expected.items():
         td.set_level(level)
         QApplication.processEvents()
@@ -514,14 +514,14 @@ def test_c352_settings_choice_applies_at_once(quiet, density_reset):  # noqa: F8
     quiet.show_view("settings")
     view = quiet.views["settings"]
     labels = view._density_labels
-    assert list(labels) == ["all", "metrics", "help", "minimal"]
+    assert list(labels) == ["all", "essential", "minimal"]
     home = quiet.views["home"]
     quiet.show_view("home")
     pump(quiet, 1, lambda: home.live_card.sub_lbl.isVisible())
     assert home.live_card.sub_lbl.isVisible() and home.live_card.title_lbl.isVisible()
-    view.density_menu.setCurrentText(labels["metrics"])
+    view.density_menu.setCurrentText(labels["essential"])
     pump(quiet, 0.3, lambda: False)
-    assert quiet.ctrl.settings.text_density == "metrics"
+    assert quiet.ctrl.settings.text_density == "essential"
     assert not home.live_card.sub_lbl.isVisible() and home.live_card.title_lbl.isVisible()
     view.density_menu.setCurrentText(labels["all"])
     pump(quiet, 0.3, lambda: False)
@@ -534,10 +534,68 @@ def test_c352_welcome_offers_the_choice(quiet, density_reset):  # noqa: F811
 
     w = WelcomeDialog(quiet, quiet.ctrl)
     w.go("ready")
-    assert w.density_menu.count() == 4
-    w.density_menu.setCurrentText(w._density_labels["help"])
-    assert quiet.ctrl.settings.text_density == "help" and density_reset.level() == "help"
+    assert w.density_menu.count() == 3
+    w.density_menu.setCurrentText(w._density_labels["minimal"])
+    assert quiet.ctrl.settings.text_density == "minimal" and density_reset.level() == "minimal"
     w.close()
+
+
+# ------------------------------------------------------------------ C353
+def test_c353_three_levels_and_details(density_reset):
+    """Complet, Essentiel (chiffres et détails, sans aide), Minimaliste (ni aide, ni chiffres, ni détails) ; les
+    réglages de C352 sont convertis."""
+    from PySide6.QtWidgets import QLabel, QProgressBar, QVBoxLayout
+
+    from djsync.settings import Settings
+
+    td = density_reset
+    assert td.LEVELS == ("all", "essential", "minimal")
+    assert Settings(text_density="metrics").normalize().text_density == "essential"
+    assert Settings(text_density="help").normalize().text_density == "all"
+    assert Settings(text_density=3).normalize().text_density == "all"
+    assert td.normalize("metrics") == "essential" and td.normalize("bogus") == "all"
+    QApplication.instance() or QApplication([])
+    root = QWidget()
+    lay = QVBoxLayout(root)
+    helped, figure, bar = td.help_text(QLabel("How it works")), td.metric(QLabel("57 tracks")), td.detail(QProgressBar())
+    for w in (helped, figure, bar):
+        lay.addWidget(w)
+    root.show()
+    calls = []
+    td.on_change(lambda: calls.append(td.level()))
+    for level, want in {"all": (1, 1, 1), "essential": (0, 1, 1), "minimal": (0, 0, 0)}.items():
+        td.set_level(level)
+        QApplication.processEvents()
+        assert (helped.isVisible(), figure.isVisible(), bar.isVisible()) == tuple(map(bool, want)), level
+    assert calls[-3:] == ["all", "essential", "minimal"]
+    root.close()
+
+
+def test_c353_minimal_home_and_library(quiet, density_reset):  # noqa: F811
+    """Minimaliste : plus de compteurs de sons et de playlists ni de jauge sur l'accueil, plus de compteurs dans
+    l'arbre de la Bibliothèque ; l'alerte « sons à analyser » reste."""
+    td = density_reset
+    quiet.show_view("home")
+    home = quiet.views["home"]
+    pump(quiet, 1, lambda: home.findChild(QWidget, "home_info") is not None)
+    info = home.findChild(QWidget, "home_info")
+    assert info is not None and info.isVisible()
+    td.set_level("minimal")
+    pump(quiet, 0.3, lambda: False)
+    info = home.findChild(QWidget, "home_info")
+    assert info is not None and not info.isVisible()
+    warn = home.findChild(QWidget, "home_unanalysed")
+    assert warn is None or warn.isVisible()
+    assert not quiet.usb_bar.isVisible()
+    quiet.show_view("library")
+    nav = quiet.views["library"].nav
+    pump(quiet, 0.5, lambda: False)
+    assert nav.isColumnHidden(1)
+    td.set_level("essential")
+    pump(quiet, 0.3, lambda: False)
+    assert not nav.isColumnHidden(1)
+    td.set_level("all")
+    assert not quiet.errors
 
 
 # ------------------------------------------------------------------ B161

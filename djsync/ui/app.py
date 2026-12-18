@@ -40,7 +40,7 @@ from .views.library_view import LibraryView
 from .views.search_view import SearchView
 from .views.settings_view import SettingsView
 from .widgets import ElidedLabel, button, hbox, icon_button, icon_label, label, panel, restyle, vbox
-from .text_density import metric  # 1.5.0-rc.7 (C352)
+from .text_density import detail, metric  # 1.5.0-rc.7 (C352, C353)
 
 log = logging.getLogger(__name__)
 
@@ -609,6 +609,7 @@ class DJSyncApp(QMainWindow):
         self.usb_bar = QProgressBar()
         self.usb_bar.setRange(0, 1000)
         self.usb_bar.setTextVisible(False)
+        detail(self.usb_bar)                                # 1.5.0-rc.7 (C353) : jauge : détail
         self.usb_free = metric(label("", "dim", wrap=True))
         for w in (self.usb_label, self.usb_bar, self.usb_free, self.eject_text_btn):
             ul.addWidget(w)

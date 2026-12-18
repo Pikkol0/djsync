@@ -2809,10 +2809,9 @@ STRINGS = {
     "search.link_hint": "Spotify, Deezer, YouTube, YouTube Music, SoundCloud, Apple Music, Tidal, Amazon Music, ou une liste « Artiste - Titre », un son par ligne.",
     "search.selected_one": "{n} son choisi",
     "search.selected_many": "{n} sons choisis",
-    "settings.density": "Texte à l'écran",  # 1.5.0-rc.7 (C352)
-    "settings.density_all": "Tout",  # 1.5.0-rc.7 (C352)
-    "settings.density_metrics": "Chiffres, sans aide",  # 1.5.0-rc.7 (C352)
-    "settings.density_help": "Aide, sans chiffres",  # 1.5.0-rc.7 (C352)
-    "settings.density_minimal": "Peu de texte",  # 1.5.0-rc.7 (C352)
-    "settings.density_tip": "Aide : les phrases qui expliquent une page ou un réglage. Chiffres : compteurs, tailles et résumés. Les titres, les noms des sons et leurs infos, les boutons et les alertes restent toujours.",  # 1.5.0-rc.7 (C352)
+    "settings.density": "Affichage",  # 1.5.0-rc.7 (C352, C353)
+    "settings.density_all": "Complet",  # 1.5.0-rc.7 (C352, C353)
+    "settings.density_essential": "Essentiel",  # 1.5.0-rc.7 (C353)
+    "settings.density_minimal": "Minimaliste",  # 1.5.0-rc.7 (C352, C353)
+    "settings.density_tip": "Complet : tout. Essentiel : les chiffres, les tailles et les détails, sans les phrases d'aide. Minimaliste : seulement ce qu'il faut pour comprendre et agir, sans aide, ni chiffres, ni détails secondaires. Les titres, les noms des sons et leurs infos, les boutons et les alertes restent toujours.",  # 1.5.0-rc.7 (C352, C353)
 }

@@ -81,14 +81,14 @@ class SpaceCard:
         self._pending: Optional[str] = None     # mesure en cours (clé), pour ne pas la lancer deux fois
         self.usage: Optional[space.Usage] = None
         # 1.4.3 (C200) : place totale de DJSync sur cet ordinateur, en tête de la carte, avec le détail
-        self.footprint = label("", "", wrap=True)
+        self.footprint = metric(label("", "", wrap=True))                     # 1.5.0-rc.7 (C353)
         self.footprint.setObjectName("djsync_footprint")
         self.footprint.hide()
         layout.addWidget(self.footprint)
-        self.footprint_detail = label("", "dim", wrap=True)
+        self.footprint_detail = metric(label("", "dim", wrap=True))           # 1.5.0-rc.7 (C353)
         self.footprint_detail.hide()
         layout.addWidget(self.footprint_detail)
-        self.footprint_music = label("", "", wrap=True)          # 1.4.3-rc.2 (C228) : sons téléchargés, à part
+        self.footprint_music = metric(label("", "", wrap=True))          # 1.4.3-rc.2 (C228) : sons téléchargés, à part
         self.footprint_music.setObjectName("djsync_music")
         self.footprint_music.hide()
         layout.addWidget(self.footprint_music)

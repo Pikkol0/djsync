@@ -26,7 +26,7 @@ from ..search_progress import SearchProgress
 from ..table import Column, Row
 from ..widgets import TrackTable, button, hbox, label, line_edit, panel, restyle
 from .common import View, ask_and_download, focus_list, result_row
-from ..text_density import help_text  # 1.5.0-rc.7 (C352)
+from ..text_density import detail as secondary, help_text  # 1.5.0-rc.7 (C352, C353)
 
 SLSK_WAIT_S = 8.0             # délai d'écoute des réponses Soulseek (core.soulseek.SEARCH_SECONDS)
 
@@ -178,7 +178,7 @@ class HqView(View):
         # zone 2 : état de Soulseek (les réglages restent dans Paramètres)
         self.slsk_box = panel()
         sl = hbox(self.slsk_box, margins=theme.px(10), spacing=theme.px(8))
-        self.slsk_state = label("", "dim", wrap=True)
+        self.slsk_state = secondary(label("", "dim", wrap=True))              # 1.5.0-rc.7 (C353)
         sl.addWidget(self.slsk_state, 1)
         self.slsk_btn = button(t("hq.slsk_settings"), lambda: self.ctrl._emit("open_settings_section", "download"),
                                kind="flat", icon="settings")

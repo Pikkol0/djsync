@@ -20,6 +20,7 @@ from ..core.duplicates import best_keeper, split_display
 from ..i18n import date_text, plural, t
 from ..models import SOURCE_LABELS, LibraryTrack, format_duration
 from . import theme
+from .text_density import detail as secondary, metric  # 1.5.0-rc.7 (C353)
 from .dialogs import BaseDialog, ConfirmDialog
 from .widgets import CamelotPill, SideBar, button, chip, hbox, icon_button, label, panel, vbox
 
@@ -134,7 +135,7 @@ class DuplicatesDialog(BaseDialog):
         head = hbox()
         head.addWidget(label(t("dup.title"), "title"))
         head.addStretch(1)
-        self.count = label(t("dup.searching"), "dim")
+        self.count = metric(label(t("dup.searching"), "dim"))               # 1.5.0-rc.7 (C353)
         self.count.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         head.addWidget(self.count)
         # 1.4.4 (C236) : pause / reprise ici aussi (pas seulement dans le volet), vérification automatique ou
@@ -825,7 +826,7 @@ class DuplicatesDialog(BaseDialog):
             strip.set_cues(self._group_cues[x.content_id])
         self._cue_strips[x.content_id] = strip
         text.addWidget(strip)
-        pl = label("", "faint", wrap=True)
+        pl = secondary(label("", "faint", wrap=True))                         # 1.5.0-rc.7 (C353)
         self._pl_labels[x.content_id] = pl
         text.addWidget(pl)
         lay.addLayout(text, 1)

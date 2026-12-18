@@ -471,7 +471,7 @@ class SettingsView(View):
                                          info=t("settings.show_tooltips_tip"))
         self.tooltips_var.toggled.connect(self._tooltips_toggled)
         # 1.5.0-rc.7 (C352) : texte à l'écran : tout, chiffres sans aide, aide sans chiffres, peu de texte
-        self._density_labels = {k: t(f"settings.density_{k}") for k in ("all", "metrics", "help", "minimal")}
+        self._density_labels = {k: t(f"settings.density_{k}") for k in ("all", "essential", "minimal")}
         self.density_menu = self._segments(self._density_labels, getattr(s, "text_density", "all"), "all")
         self.density_menu.currentTextChanged.connect(self._density_changed)
         self._row(card, t("settings.density"), self.density_menu, info=t("settings.density_tip"))

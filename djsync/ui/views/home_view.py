@@ -18,7 +18,7 @@ from ..ctrl.library_ops import DriveSummary
 from ..icons import qicon
 from ..widgets import ColumnsBox, FlowLayout, button, chip, hbox, icon_label, label, line_edit, panel, vbox
 from .common import View, human_size
-from ..text_density import help_text, metric  # 1.5.0-rc.7 (C352)
+from ..text_density import detail as secondary, help_text, metric  # 1.5.0-rc.7 (C352, C353)
 
 log = logging.getLogger(__name__)
 
@@ -294,7 +294,7 @@ class HomeView(View):
             self.todo_row.add(b)
             self.todo[key] = b
         self.root.addWidget(self.todo_row)
-        self.todo_hint = label(t("home.todo_none"), "dim", wrap=True)
+        self.todo_hint = help_text(label(t("home.todo_none"), "dim", wrap=True))     # 1.5.0-rc.7 (C353)
         self.root.addWidget(self.todo_hint)
         self._todo_refresh()
         controller.on("diag_counts", self._todo_refresh)
@@ -498,7 +498,7 @@ class HomeView(View):
         if u.kind == "legacy":                                 # 1.4.2 (C24) : quoi faire, en clair
             mid.addWidget(label(t("home.unprepared_legacy_todo"), wrap=True))
         if compat == "unsupported":
-            mid.addWidget(label(t("home.unprepared_fs", fs=u.filesystem), "dim", wrap=True))
+            mid.addWidget(secondary(label(t("home.unprepared_fs", fs=u.filesystem), "dim", wrap=True)))   # C353
         elif u.kind == "blank":                                # 1.4.2 (C24) : « Préparer cette clé »
             actions = hbox()
             prep = button(t("prepare.button"), lambda _c=False, d=u: self.prepare_drive(d), kind="primary", icon="usb")
@@ -585,7 +585,7 @@ class HomeView(View):
         name.setStyleSheet(f"font-size: {theme.font_pt(5):.1f}pt; background: transparent;")
         top.addWidget(name)
         kind = t("local.collection") if s.is_local else t("home.kind_usb")
-        state = label(f"{kind}, {t('home.connected') if s.connected else t('home.detected')}", "dim")
+        state = secondary(label(f"{kind}, {t('home.connected') if s.connected else t('home.detected')}", "dim"))   # C353
         state.setObjectName("home_state")
         state.setStyleSheet(f"font-size: {theme.font_pt(0.5):.1f}pt; background: transparent;")
         state_tip = []
@@ -604,16 +604,22 @@ class HomeView(View):
                      plural("home.playlists_one", "home.playlists_many", s.playlists)]
         elif not s.connected:
             bits.append(t("home.open_to_see"))
-        if s.unanalysed > 0:
-            bits.append(f'<span style="color: {theme.WARN}; font-weight: 600;">'
-                        + plural("home.unanalysed_one", "home.unanalysed_many", s.unanalysed) + "</span>")
+        # 1.5.0-rc.7 (C353) : les compteurs sont des chiffres (cachés en minimaliste) ; l'alerte « à analyser » à part
+        line = hbox(spacing=theme.px(10))
         if bits:
-            info = label("  ·  ".join(bits), "", wrap=True)
+            info = metric(label("  ·  ".join(bits), "", wrap=True))
             info.setObjectName("home_info")
-            if s.unanalysed <= 0:                       # C352 : chiffres seuls (l'alerte « à analyser » reste)
-                metric(info)
             info.setStyleSheet(f"font-size: {theme.font_pt(1.5):.1f}pt; background: transparent;")
-            mid.addWidget(info)
+            line.addWidget(info)
+        if s.unanalysed > 0:
+            warn = label(plural("home.unanalysed_one", "home.unanalysed_many", s.unanalysed), "", wrap=True)
+            warn.setObjectName("home_unanalysed")
+            warn.setStyleSheet(f"font-size: {theme.font_pt(1.5):.1f}pt; color: {theme.WARN}; font-weight: 600;"
+                               " background: transparent;")
+            line.addWidget(warn)
+        if bits or s.unanalysed > 0:
+            line.addStretch(1)
+            mid.addLayout(line)
         chips = FlowLayout(spacing=theme.px(6))        # alertes seulement (export.pdb, système de fichiers)
         alerts = 0
         stale_detail = None                         # 1.3.0-rc.3 (C36) : export.pdb pas à jour sur cette clé
@@ -692,6 +698,7 @@ class HomeView(View):
             bar.setValue(int(used * 1000))
             bar.setMinimumWidth(theme.px(60))
             bar.setMaximumWidth(theme.px(180))
+            secondary(bar)                                       # 1.5.0-rc.7 (C353) : barre d'espace : détail
             free = metric(label(t("nav.free_space", free=human_size(s.free), total=human_size(s.total))))
             free.setStyleSheet(f"font-size: {theme.font_pt(0.5):.1f}pt; background: transparent;")
             if s.connected:                                   # 1.3.1 (C27) : détail de l'espace
