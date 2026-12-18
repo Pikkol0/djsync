@@ -243,9 +243,12 @@ def wallpaper(w: int, h: int, ratio: float = 1.0) -> Any:
         _WALL.clear()
     pm = QPixmap(max(1, int(w * ratio)), max(1, int(h * ratio)))
     pm.setDevicePixelRatio(ratio)
-    pure = theme.CURRENT_BRIGHTNESS == "oled"                      # noir pur choisi : halos plus faibles, fond noir
+    pure = theme.CURRENT_BRIGHTNESS == "oled"                      # noir pur choisi
     base = theme.BG if pure else theme.mix(theme.BG, theme.ACCENT, 0.16 if c["dark"] else 0.06)
     pm.fill(QColor(base))
+    if pure:                       # 1.5.0-rc.7 (B160) : vrai noir derrière le verre : ni fondu ni halos de couleur
+        _WALL[key] = pm
+        return pm
     p = QPainter(pm)
     fh = min(theme.fade_height(), h)
     g = QLinearGradient(0, 0, 0, fh)

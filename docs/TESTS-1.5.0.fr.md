@@ -427,3 +427,11 @@ toujours cette place. Trouvé avant le tag de la rc.7.
 |---|---|---|---|---|
 | RCH-2 | Auteur | Windows | Liquid, DJSync relancé : Rechercher ▸ Lien ou playlist, coller un lien de playlist, Lire le lien ; réduire puis agrandir la fenêtre ; écouter un son. | « Télécharger la sélection » et « Écouter » toujours entiers au-dessus du lecteur, avant et pendant l'écoute. |
 | RCH-3 | Auteur | Windows | Liquid, DJSync relancé : taper une recherche depuis l'Accueil, choisir un son ; même chose dans Haute qualité. | « Écouter » et « Télécharger » entiers au-dessus du lecteur. |
+
+### Liquid en Noir pur (B160)
+
+En Liquid, le fond « Noir pur » gardait le fondu et les halos de la couleur choisie derrière le verre : le noir n'était pas vraiment noir. Le fond est maintenant noir pur dans ce cas. Trouvé en filmant la visite, avant le tag de la rc.7.
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| STY-39 | Auteur | Windows | Liquid, luminosité « Noir pur » (B160) : Accueil, Bibliothèque, Paramètres ; puis une autre couleur d'accent ; puis luminosité « Sombre ». | En Noir pur, fond de la fenêtre vraiment noir partout (plus de fondu ni de halos de couleur) ; cartes et volet en verre gris très sombre, texte lisible. En Sombre, fondu et halos de la couleur reviennent. |

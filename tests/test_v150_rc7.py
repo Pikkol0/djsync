@@ -432,3 +432,32 @@ def test_b159_selection_buttons_stay_above_the_floating_player(quiet, key):  # n
     low = page.sel_bar.mapTo(quiet, page.sel_bar.rect().bottomLeft()).y()
     top = bar.mapTo(quiet, bar.rect().topLeft()).y()
     assert low < top, f"{key}: buttons end at {low}, player starts at {top}"
+
+
+# ------------------------------------------------------------------ B160
+@pytest.mark.parametrize("tint", ["default", "navy"])
+def test_b160_liquid_oled_background_is_true_black(tint):
+    """Liquid sur fond OLED : derrière le verre, le fond doit rester noir pur (pas de fondu ni de halos de la
+    couleur choisie) ; en sombre, le fondu et les halos restent."""
+    from PySide6.QtGui import QColor
+
+    from djsync.ui import liquid, theme
+
+    QApplication.instance() or QApplication([])
+    old = (theme.CURRENT_BACKGROUND, theme.CURRENT_BRIGHTNESS, theme.ACCENT)
+    try:
+        theme.ACCENT = "#8B6CF0"
+        theme.apply_background(tint, "oled")
+        liquid._WALL.clear()
+        img = liquid.wallpaper(400, 600).toImage()
+        worst = max(max(QColor(img.pixel(x, y)).getRgb()[:3]) for x in range(0, 400, 20) for y in range(0, 600, 20))
+        assert worst <= 12, f"OLED Liquid background not black: max channel {worst}"
+        assert theme.liquid_colors()["fade"] == theme.BG
+        theme.apply_background(tint, "dark")
+        liquid._WALL.clear()
+        img = liquid.wallpaper(400, 600).toImage()
+        assert QColor(img.pixel(200, 5)).getRgb()[:3] != QColor(theme.BG).getRgb()[:3]     # fondu coloré en sombre
+    finally:
+        theme.apply_background(old[0], old[1])
+        theme.ACCENT = old[2]
+        liquid._WALL.clear()

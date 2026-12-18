@@ -744,7 +744,7 @@ def liquid_colors() -> dict:
         "outline": FAINT,
         "row_hover": mix(BG, TEXT, 0.08 if dark else 0.05),
         "row_sel": mix(BG, TEXT, 0.15 if dark else 0.10),
-        "fade": mix(BG, ACCENT, 0.55 if dark else 0.25),
+        "fade": BG if CURRENT_BRIGHTNESS == "oled" else mix(BG, ACCENT, 0.55 if dark else 0.25),   # B160 : noir pur
         "glass": "255, 255, 255" if dark else "0, 0, 0",
     }
 
