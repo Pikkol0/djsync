@@ -45,7 +45,7 @@ def shoot(lang: str, base: Path) -> dict:
     from djsync.ui.views.library_view import ALL
 
     set_language(lang)
-    app, _ctx = tour_demo.build_app(base, SIZE, zoom=100, theme="default", lang=lang)
+    app, _ctx = tour_demo.build_app(base, SIZE, zoom=100, theme="liquid", lang=lang)   # 1.5.0 : style Liquid, comme une installation neuve
     shots = {}
     pump(2.5)
     lib = app.views["library"]

@@ -261,7 +261,9 @@ def cached_data(base: Path) -> Tuple[Path, Path, Path, Path, Path]:
 
 
 THEMES = {"midnight": ("indigo", "oled", "lilac"), "night": ("navy", "dark", "sky"),
-          "neon": ("default", "oled", "neon_green"), "default": ("default", "dark", "violet_light")}
+          "neon": ("default", "oled", "neon_green"), "default": ("default", "dark", "violet_light"),
+          "liquid": ("ios", "dark", "violet")}       # 1.5.0 : apparence d'une installation neuve (Settings.NEW_INSTALL_LOOK)
+STYLES = {"liquid": "ios"}                          # thème -> style d'interface (sinon celui des réglages)
 
 
 def build_app(base: Path, size: Tuple[int, int], zoom: int = 125, theme: str = "midnight", lang: str = "en",
@@ -317,6 +319,8 @@ def build_app(base: Path, size: Tuple[int, int], zoom: int = 125, theme: str = "
     settings.language = lang
     settings.zoom = zoom
     settings.background, settings.brightness, settings.theme = THEMES[theme]
+    if theme in STYLES:
+        settings.ui_style = STYLES[theme]
     settings.local_db_dir, settings.local_music_dir = str(db_dir), str(music)
     settings.active_drive = "" if fresh else str(usb)
     settings.tour_state = "never"
