@@ -83,13 +83,12 @@ English interface with a full French translation, 48 colours, dark, OLED or ligh
 
 ## Videos
 
-| Full tour — every page (7 min 41, 1080p, subtitles) | Short — DJSync in under two minutes (1 min 44, vertical) |
-|---|---|
-| [![DJSync video tour](docs/videos/djsync-tour.jpg)](docs/videos/djsync-tour.mp4) | [![DJSync short video](docs/videos/djsync-short.jpg)](docs/videos/djsync-short.mp4) |
+| Short — DJSync in two minutes (2 min, 1080p) | Vertical — for phones (32 s) | Full tour — every page (8 min 22, 1080p) |
+|---|---|---|
+| [![DJSync short video](docs/videos/djsync-short.jpg)](docs/videos/djsync-short.mp4) | [![DJSync vertical video](docs/videos/djsync-vertical.jpg)](docs/videos/djsync-vertical.mp4) | [![DJSync video tour](docs/videos/djsync-tour.jpg)](docs/videos/djsync-tour.mp4) |
 
-Click a picture to play the video. English voice-over with subtitles, demo library with made-up artists.
-Regenerate them with `python tools/tour_video.py out/` and `python tools/teaser_video.py out/` (the voice needs
-`pip install kokoro-onnx soundfile scipy`; see the top of each tool).
+Click a picture to play the video, or watch them on the [website](https://pikkol0.github.io/djsync/#videos).
+English voice-over with captions, demo library with made-up artists.
 
 ## Screenshots
 

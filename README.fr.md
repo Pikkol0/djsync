@@ -84,12 +84,12 @@ sombre, OLED ou clair, zoom de 80 à 200 %.
 
 ## Vidéos
 
-| Visite complète, page par page (7 min 41, 1080p, sous-titres) | Courte : DJSync en moins de deux minutes (1 min 44, verticale) |
-|---|---|
-| [![Visite de DJSync en vidéo](docs/videos/djsync-tour.jpg)](docs/videos/djsync-tour.mp4) | [![Vidéo courte de DJSync](docs/videos/djsync-short.jpg)](docs/videos/djsync-short.mp4) |
+| Courte : DJSync en deux minutes (2 min, 1080p) | Verticale, pour le téléphone (32 s) | Visite complète, page par page (8 min 22, 1080p) |
+|---|---|---|
+| [![Vidéo courte de DJSync](docs/videos/djsync-short.jpg)](docs/videos/djsync-short.mp4) | [![Vidéo verticale de DJSync](docs/videos/djsync-vertical.jpg)](docs/videos/djsync-vertical.mp4) | [![Visite de DJSync en vidéo](docs/videos/djsync-tour.jpg)](docs/videos/djsync-tour.mp4) |
 
-Cliquez sur une image pour lancer la vidéo. Voix off en anglais avec sous-titres, bibliothèque de démonstration aux
-artistes inventés.
+Cliquez sur une image pour lancer la vidéo, ou regardez-les sur le [site](https://pikkol0.github.io/djsync/#videos-fr).
+Voix off en anglais avec sous-titres, bibliothèque de démonstration aux artistes inventés.
 
 ## Captures
 

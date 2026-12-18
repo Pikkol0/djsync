@@ -125,29 +125,29 @@
       </div>
       <div class="hero-shot">
         <div class="stack" id="hero-stack">
-          <div class="window" data-v="short">
-            <div class="chrome"><span><span class="en">Short version, 1 min 44</span><span class="fr" lang="fr">Version courte, 1 min 44</span></span></div>
+          <div class="window" data-v="vertical">
+            <div class="chrome"><span><span class="en">Vertical, 32 s</span><span class="fr" lang="fr">Verticale, 32 s</span></span></div>
             <div class="player tall">
-              <video playsinline preload="none" poster="videos/djsync-short.jpg" width="1080" height="1920" src="videos/djsync-short.mp4"></video>
+              <video playsinline preload="none" poster="videos/djsync-vertical.jpg" width="1080" height="1920" src="videos/djsync-vertical.mp4"></video>
               <button class="cover" type="button" aria-label="Play / Lire">
                 <span class="round glass"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>
-                <span class="label"><span class="en">DJSync in under two minutes</span><span class="fr" lang="fr">DJSync en moins de deux minutes</span>
-                  <small><span class="en">1 min 44, English voice with subtitles</span><span class="fr" lang="fr">1 min 44, voix anglaise sous-titrée</span></small></span>
+                <span class="label"><span class="en">DJSync in 32 seconds</span><span class="fr" lang="fr">DJSync en 32 secondes</span>
+                  <small><span class="en">32 s, made for phones</span><span class="fr" lang="fr">32 s, fait pour le téléphone</span></small></span>
               </button>
             </div>
-            <button class="swap" type="button"><span class="sr"><span class="en">Bring to front: Short version, 1 min 44</span><span class="fr" lang="fr">Mettre devant&nbsp;: Version courte, 1 min 44</span></span></button>
+            <button class="swap" type="button"><span class="sr"><span class="en">Bring to front: Vertical, 32 s</span><span class="fr" lang="fr">Mettre devant&nbsp;: Verticale, 32 s</span></span></button>
           </div>
-          <div class="window front" data-v="tour">
-            <div class="chrome"><span><span class="en">Full tour, 7 min 41</span><span class="fr" lang="fr">Visite complète, 7 min 41</span></span></div>
+          <div class="window front" data-v="short">
+            <div class="chrome"><span><span class="en">Short version, 2 min</span><span class="fr" lang="fr">Version courte, 2 min</span></span></div>
             <div class="player">
-              <video playsinline preload="none" poster="clips/tour-poster.jpg" width="1280" height="720" src="videos/djsync-tour.mp4"></video>
+              <video playsinline preload="none" poster="videos/djsync-short.jpg" width="1920" height="1080" src="videos/djsync-short.mp4"></video>
               <button class="cover" type="button" aria-label="Play / Lire">
                 <span class="round glass"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>
-                <span class="label"><span class="en">Watch the full tour</span><span class="fr" lang="fr">Regarder la visite complète</span>
-                  <small><span class="en">7 min 41, every page, English voice with subtitles</span><span class="fr" lang="fr">7 min 41, toutes les pages, voix anglaise sous-titrée</span></small></span>
+                <span class="label"><span class="en">DJSync in two minutes</span><span class="fr" lang="fr">DJSync en deux minutes</span>
+                  <small><span class="en">2 min, English voice with captions</span><span class="fr" lang="fr">2 min, voix anglaise sous-titrée</span></small></span>
               </button>
             </div>
-            <button class="swap" type="button"><span class="sr"><span class="en">Bring to front: Full tour, 7 min 41</span><span class="fr" lang="fr">Mettre devant&nbsp;: Visite complète, 7 min 41</span></span></button>
+            <button class="swap" type="button"><span class="sr"><span class="en">Bring to front: Short version, 2 min</span><span class="fr" lang="fr">Mettre devant&nbsp;: Version courte, 2 min</span></span></button>
           </div>
         </div>
       </div>
@@ -389,32 +389,40 @@
     <p class="kicker"><span class="en">Videos</span><span class="fr" lang="fr">Vidéos</span></p>
     <h2><span class="en">See it in two minutes.</span><span class="fr" lang="fr">Le voir en deux minutes.</span></h2>
     <div class="tabs glass" role="tablist" aria-label="Videos">
-      <button role="tab" id="t-short" aria-controls="p-short" aria-selected="true"><span class="en">Short, 1 min 44</span><span class="fr" lang="fr">Court, 1 min 44</span></button>
-      <button role="tab" id="t-tour" aria-controls="p-tour" aria-selected="false" tabindex="-1"><span class="en">Full tour, 7 min 41</span><span class="fr" lang="fr">Visite complète, 7 min 41</span></button>
+      <button role="tab" id="t-short" aria-controls="p-short" aria-selected="true"><span class="en">Short, 2 min</span><span class="fr" lang="fr">Courte, 2 min</span></button>
+      <button role="tab" id="t-vertical" aria-controls="p-vertical" aria-selected="false" tabindex="-1"><span class="en">Vertical, 32 s</span><span class="fr" lang="fr">Verticale, 32 s</span></button>
+      <button role="tab" id="t-tour" aria-controls="p-tour" aria-selected="false" tabindex="-1"><span class="en">Tour, 8 min 22</span><span class="fr" lang="fr">Visite, 8 min 22</span></button>
     </div>
-    <div class="tabpanel rise" id="p-short" role="tabpanel" aria-labelledby="t-short">
+    <div class="tabpanel vid-tour rise" id="p-short" role="tabpanel" aria-labelledby="t-short">
+      <video controls playsinline preload="none" poster="videos/djsync-short.jpg" width="1920" height="1080">
+        <source src="videos/djsync-short.mp4" type="video/mp4">
+      </video>
+      <p class="vid-cap"><span class="en">From a link to a drive ready for the decks, in two minutes. English voice with captions, demo library with made-up artists.</span>
+        <span class="fr" lang="fr">D'un lien à une clé prête pour les platines, en deux minutes. Voix anglaise sous-titrée, bibliothèque de démo avec des artistes inventés.</span></p>
+    </div>
+    <div class="tabpanel" id="p-vertical" role="tabpanel" aria-labelledby="t-vertical" hidden>
       <div class="vid-short">
-        <video controls playsinline preload="none" poster="videos/djsync-short.jpg" width="1080" height="1920">
-          <source src="videos/djsync-short.mp4" type="video/mp4">
+        <video controls playsinline preload="none" poster="videos/djsync-vertical.jpg" width="1080" height="1920">
+          <source src="videos/djsync-vertical.mp4" type="video/mp4">
         </video>
         <div>
-          <h3><span class="en">DJSync in under two minutes</span><span class="fr" lang="fr">DJSync en moins de deux minutes</span></h3>
-          <p class="intro" style="margin-bottom: 0"><span class="en">Vertical, made for phones: from a link to a drive ready for the decks.</span>
-            <span class="fr" lang="fr">Vertical, fait pour le téléphone&nbsp;: d'un lien à une clé prête pour les platines.</span></p>
+          <h3><span class="en">DJSync in 32 seconds</span><span class="fr" lang="fr">DJSync en 32 secondes</span></h3>
+          <p class="intro" style="margin-bottom: 0"><span class="en">Vertical, made for phones: a playlist lands on your USB drive, no Rekordbox needed.</span>
+            <span class="fr" lang="fr">Verticale, faite pour le téléphone&nbsp;: une playlist arrive sur votre clé USB, sans Rekordbox.</span></p>
           <ul>
-            <li><span class="en">Find a track and download it</span><span class="fr" lang="fr">Trouver un son et le télécharger</span></li>
-            <li><span class="en">Analysis and cues, without Rekordbox</span><span class="fr" lang="fr">Analyse et cues, sans Rekordbox</span></li>
-            <li><span class="en">Eject, plug into the decks, play</span><span class="fr" lang="fr">Éjecter, brancher sur les platines, jouer</span></li>
+            <li><span class="en">Paste a playlist link</span><span class="fr" lang="fr">Coller le lien d'une playlist</span></li>
+            <li><span class="en">Import, analyse, export, without Rekordbox</span><span class="fr" lang="fr">Importer, analyser, exporter, sans Rekordbox</span></li>
+            <li><span class="en">Plug into the decks and play</span><span class="fr" lang="fr">Brancher sur les platines et jouer</span></li>
           </ul>
-          <p class="vid-cap"><span class="en">English voice with subtitles, demo library with made-up artists.</span><span class="fr" lang="fr">Voix anglaise sous-titrée, bibliothèque de démo avec des artistes inventés.</span></p>
+          <p class="vid-cap"><span class="en">Demo library with made-up artists.</span><span class="fr" lang="fr">Bibliothèque de démo avec des artistes inventés.</span></p>
         </div>
       </div>
     </div>
     <div class="tabpanel vid-tour" id="p-tour" role="tabpanel" aria-labelledby="t-tour" hidden>
-      <video controls playsinline preload="none" poster="clips/tour-poster.jpg" width="1280" height="720">
+      <video controls playsinline preload="none" poster="videos/djsync-tour.jpg" width="1920" height="1080">
         <source src="videos/djsync-tour.mp4" type="video/mp4">
       </video>
-      <p class="vid-cap"><span class="en">Every page, from the first launch to ejecting the drive. English voice with subtitles.</span>
+      <p class="vid-cap"><span class="en">Every page, from the first launch to ejecting the drive. English voice with captions.</span>
         <span class="fr" lang="fr">Toutes les pages, du premier lancement à l'éjection de la clé. Voix anglaise sous-titrée.</span></p>
     </div>
   </div>
