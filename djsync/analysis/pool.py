@@ -121,12 +121,31 @@ _local_registry = _Registry()
 
 
 def shutdown() -> None:
-    """Fermeture de l'application."""
+    """Fermeture de l'application.
+
+    1.5.0 (B163) : les processus d'analyse sont arrêtés, pas seulement prévenus : un processus au milieu d'un long
+    son continuait jusqu'au bout après la fermeture, gardait les fichiers de l'application ouverts et bloquait
+    l'installation de la version suivante par le lanceur."""
     global _executor
     with _lock:
-        if _executor is not None:
-            _executor.shutdown(wait=False, cancel_futures=True)
-            _executor = None
+        ex, _executor = _executor, None
+    if ex is None:
+        return
+    procs = list((getattr(ex, "_processes", None) or {}).values())
+    ex.shutdown(wait=False, cancel_futures=True)
+    for proc in procs:
+        try:
+            if proc.is_alive():
+                proc.terminate()
+        except Exception:  # noqa: BLE001
+            log.debug("Ignored error stopping an analysis process", exc_info=True)
+    for proc in procs:
+        try:
+            proc.join(2.0)
+            if proc.is_alive():
+                proc.kill()
+        except Exception:  # noqa: BLE001
+            log.debug("Ignored error stopping an analysis process", exc_info=True)
 
 
 class Prefetch:
