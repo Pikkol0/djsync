@@ -37,6 +37,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <commctrl.h>
+#include <tlhelp32.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <wchar.h>
@@ -50,6 +51,14 @@
 static HWND g_win;
 
 /* ------------------------------------------------------------------ messages */
+static void show_error(const wchar_t *msg) {
+    OutputDebugStringW(msg);                       /* visible dans un débogueur */
+    fwprintf(stderr, L"%ls\n", msg);               /* CI / Wine : sortie d'erreur héritée */
+    fflush(stderr);
+    if (g_win) ShowWindow(g_win, SW_HIDE);         /* le message passe devant l'écran de démarrage */
+    MessageBoxW(NULL, msg, L"DJSync", MB_ICONERROR | MB_OK);
+}
+
 static void fail(const wchar_t *what, DWORD code) {
     wchar_t msg[1024];
     swprintf(msg, 1024,
@@ -58,11 +67,18 @@ static void fail(const wchar_t *what, DWORD code) {
              L"Check that the drive is not full or read-only, then try again.\n"
              L"Vérifiez que la clé n'est ni pleine ni protégée en écriture, puis réessayez.",
              what, (unsigned long)code);
-    OutputDebugStringW(msg);                       /* visible dans un débogueur */
-    fwprintf(stderr, L"%ls\n", msg);               /* CI / Wine : sortie d'erreur héritée */
-    fflush(stderr);
-    if (g_win) ShowWindow(g_win, SW_HIDE);         /* le message passe devant l'écran de démarrage */
-    MessageBoxW(NULL, msg, L"DJSync", MB_ICONERROR | MB_OK);
+    show_error(msg);
+}
+
+/* 1.5.0 (B163) : message complet, sans le conseil « clé pleine » (hors sujet quand un fichier est verrouillé) */
+static void fail_plain(const wchar_t *en, const wchar_t *fr, DWORD code) {
+    wchar_t msg[1024];
+    if (code)
+        swprintf(msg, 1024, L"DJSync could not start.\n%ls (error %lu)\n\nDJSync n'a pas pu démarrer.\n%ls (erreur %lu)",
+                 en, (unsigned long)code, fr, (unsigned long)code);
+    else
+        swprintf(msg, 1024, L"DJSync could not start.\n%ls\n\nDJSync n'a pas pu démarrer.\n%ls", en, fr);
+    show_error(msg);
 }
 
 /* ---------------------------------------------------- écran de démarrage (C311) */
@@ -339,6 +355,8 @@ static int make_dirs(wchar_t *path) {            /* crée tous les dossiers de `
     return CreateDirectoryW(path, NULL) || GetLastError() == ERROR_ALREADY_EXISTS;
 }
 
+static DWORD g_rm_error;                         /* 1.5.0 (B163) : première erreur de suppression (vrai code) */
+
 static void remove_tree(const wchar_t *path) {
     wchar_t pattern[MAX_PATH * 2];
     swprintf(pattern, MAX_PATH * 2, L"%ls\\*", path);
@@ -351,12 +369,71 @@ static void remove_tree(const wchar_t *path) {
             swprintf(child, MAX_PATH * 2, L"%ls\\%ls", path, fd.cFileName);
             SetFileAttributesW(child, FILE_ATTRIBUTE_NORMAL);
             if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) remove_tree(child);
-            else DeleteFileW(child);
+            else if (!DeleteFileW(child) && !g_rm_error) g_rm_error = GetLastError();
         } while (FindNextFileW(h, &fd));
         FindClose(h);
     }
     SetFileAttributesW(path, FILE_ATTRIBUTE_NORMAL);
-    RemoveDirectoryW(path);
+    if (!RemoveDirectoryW(path) && !g_rm_error && GetLastError() != ERROR_FILE_NOT_FOUND
+        && GetLastError() != ERROR_PATH_NOT_FOUND)
+        g_rm_error = GetLastError();
+}
+
+/* 1.5.0 (B163) : programmes lancés depuis <app>\ (ancien DJSync, processus d'analyse, ffmpeg…) encore ouverts.
+   kill = 1 : les ferme (TerminateProcess) et attend jusqu'à 5 s chacun. Rend le nombre trouvé. */
+static int app_processes(const wchar_t *app, int kill) {
+    wchar_t prefix[MAX_PATH * 2];
+    swprintf(prefix, MAX_PATH * 2, L"%ls\\", app);
+    size_t plen = wcslen(prefix);
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return 0;
+    PROCESSENTRY32W pe;
+    pe.dwSize = sizeof(pe);
+    int found = 0;
+    DWORD me = GetCurrentProcessId();
+    for (BOOL more = Process32FirstW(snap, &pe); more; more = Process32NextW(snap, &pe)) {
+        if (pe.th32ProcessID == me || !pe.th32ProcessID) continue;
+        DWORD rights = PROCESS_QUERY_LIMITED_INFORMATION | (kill ? PROCESS_TERMINATE | SYNCHRONIZE : 0);
+        HANDLE ph = OpenProcess(rights, FALSE, pe.th32ProcessID);
+        if (!ph) continue;
+        wchar_t image[MAX_PATH * 2];
+        DWORD n = MAX_PATH * 2;
+        if (QueryFullProcessImageNameW(ph, 0, image, &n) && n > plen && !_wcsnicmp(image, prefix, plen)) {
+            found++;
+            if (kill && TerminateProcess(ph, 1)) WaitForSingleObject(ph, 5000);
+        }
+        CloseHandle(ph);
+    }
+    CloseHandle(snap);
+    return found;
+}
+
+/* 1.5.0 (B163) : attendre (jusqu'à `ms`) qu'il n'y ait plus de programme ouvert dans <app>\ */
+static int wait_app_closed(const wchar_t *app, DWORD ms) {
+    DWORD t0 = GetTickCount();
+    for (;;) {
+        if (!app_processes(app, 0)) return 1;
+        if (GetTickCount() - t0 >= ms) return 0;
+        Sleep(250);
+        pump();
+    }
+}
+
+/* 1.5.0 (B163) : un ancien DJSync tourne encore : on demande s'il faut le fermer. 1 = la voie est libre. */
+static int free_old_app(const wchar_t *app) {
+    if (wait_app_closed(app, 10000)) return 1;     /* le temps qu'il finisse de se fermer */
+    if (g_win) ShowWindow(g_win, SW_HIDE);
+    int fr = is_french();
+    int r = MessageBoxW(NULL,
+                        fr ? L"Une ancienne version de DJSync est encore ouverte (parfois sans fenêtre, par exemple "
+                             L"une analyse qui se termine).\n\nLa fermer pour installer la nouvelle version ?"
+                           : L"An older DJSync is still running (sometimes without a window, for example an analysis "
+                             L"that is finishing).\n\nClose it to install the new version?",
+                        L"DJSync", MB_ICONWARNING | MB_YESNO | MB_DEFBUTTON1);
+    if (g_win) ShowWindow(g_win, SW_SHOW);
+    if (r != IDYES) return 0;
+    app_processes(app, 1);
+    return wait_app_closed(app, 5000);
 }
 
 static size_t write_cb(void *opaque, mz_uint64 ofs, const void *buf, size_t n) {
@@ -438,6 +515,15 @@ static int extract(const wchar_t *self, uint64_t start, uint64_t size, const wch
     DWORD n;
     if (h != INVALID_HANDLE_VALUE) { WriteFile(h, version, (DWORD)strlen(version), &n, NULL); CloseHandle(h); }
 
+    /* 1.5.0 (B163) : rien n'est effacé tant qu'un ancien DJSync tourne (sinon l'ancienne version était à moitié
+       effacée puis le remplacement échouait, avec un code d'erreur sans rapport) */
+    if (GetFileAttributesW(app) != INVALID_FILE_ATTRIBUTES && !free_old_app(app)) {
+        remove_tree(staging);
+        fail_plain(L"An older DJSync is still open: close it (or restart the computer), then start DJSync again.",
+                   L"Une ancienne version de DJSync est encore ouverte : fermez-la (ou redémarrez l'ordinateur), "
+                   L"puis relancez DJSync.", 0);
+        return 0;
+    }
     wchar_t pattern[MAX_PATH * 2];
     swprintf(pattern, MAX_PATH * 2, L"%ls\\*", base);
     WIN32_FIND_DATAW fd;
@@ -453,8 +539,23 @@ static int extract(const wchar_t *self, uint64_t start, uint64_t size, const wch
         } while (FindNextFileW(fh, &fd));
         FindClose(fh);
     }
-    if (GetFileAttributesW(app) != INVALID_FILE_ATTRIBUTES || !MoveFileExW(staging, app, 0)) {
-        fail(L"An older DJSync is still open: close it, then start DJSync again", GetLastError());
+    /* 1.5.0 (B163) : un fichier encore verrouillé (antivirus, Explorateur) : on réessaie pendant 10 s */
+    g_rm_error = 0;
+    for (DWORD t0 = GetTickCount(); GetFileAttributesW(app) != INVALID_FILE_ATTRIBUTES && GetTickCount() - t0 < 10000;) {
+        g_rm_error = 0;
+        remove_tree(app);
+        if (GetFileAttributesW(app) == INVALID_FILE_ATTRIBUTES) break;
+        Sleep(500);
+        pump();
+    }
+    DWORD err = 0;
+    if (GetFileAttributesW(app) != INVALID_FILE_ATTRIBUTES) err = g_rm_error ? g_rm_error : ERROR_SHARING_VIOLATION;
+    else if (!MoveFileExW(staging, app, 0)) err = GetLastError();
+    if (err) {
+        fail_plain(L"A file of the previous version is still in use (antivirus, Explorer window or older DJSync): "
+                   L"close it or restart the computer, then start DJSync again.",
+                   L"Un fichier de l'ancienne version est encore utilisé (antivirus, fenêtre de l'Explorateur ou "
+                   L"ancien DJSync) : fermez-le ou redémarrez l'ordinateur, puis relancez DJSync.", err);
         return 0;
     }
     (void)data;
