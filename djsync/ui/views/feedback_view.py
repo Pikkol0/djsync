@@ -25,6 +25,7 @@ from ...i18n import plural, t
 from .. import theme
 from ..widgets import button, hbox, icon_button, label, panel, vbox
 from .common import View, alive
+from ..text_density import help_text  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -69,7 +70,7 @@ class RemarkCard(QWidget):
         self.remove_btn = icon_button("trash", lambda: view.remove_card(self), t("fb.remove"))
         head.addWidget(self.remove_btn)
         lay.addLayout(head)
-        self.msg_hint = label(t("fb.msg_hint"), "dim", wrap=True)
+        self.msg_hint = help_text(label(t("fb.msg_hint"), "dim", wrap=True))
         self.msg_hint.setVisible(False)
         lay.addWidget(self.msg_hint)
         self.text = QPlainTextEdit()
@@ -179,7 +180,7 @@ class FeedbackView(View):
         self.cards: List[RemarkCard] = []
         self._sending = False
         self.root.addLayout(self.header(t("tab.feedback")))
-        self.root.addWidget(label(t("fb.intro"), "dim", wrap=True))
+        self.root.addWidget(help_text(label(t("fb.intro"), "dim", wrap=True)))
         # 1.4.5 : remerciements seulement dans Paramètres ▸ DJSync (plus discrets)
 
         area = QScrollArea()
@@ -231,7 +232,7 @@ class FeedbackView(View):
         head = hbox(spacing=theme.px(8))
         title = label(t("fb.logs_title"), "h2")
         head.addWidget(title)
-        hint = label(t("fb.logs_hint"), "dim", wrap=True)
+        hint = help_text(label(t("fb.logs_hint"), "dim", wrap=True))
         head.addWidget(hint, 1)
         ll.addLayout(head)
         row = hbox(spacing=theme.px(8))

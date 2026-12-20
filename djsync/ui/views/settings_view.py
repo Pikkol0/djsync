@@ -31,6 +31,7 @@ from ..widgets import (
     set_tooltips_enabled, vbox,
 )
 from .common import View
+from ..text_density import help_text  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -58,7 +59,7 @@ LINKS = {"space": ("storage", "space_box"), "backups": ("storage", "points_btn")
          "style": ("appearance", "style_grid"), "motion": ("general", "motion_menu"),
          "pdb": ("libraries", "pdb_card"), "watch": ("libraries", "watch_folder"),
          "soulseek": ("download", "slsk_var"), "youtube": ("download", "yt_browser"),
-         "tooltips": ("general", "tooltips_var")}
+         "tooltips": ("general", "tooltips_var"), "density": ("general", "density_menu")}
 FIELD_PX = 360           # 1.4.0-rc.5 (C165) : largeur des champs de texte courts (nom, mot de passe, jeton)
 NARROW_PX = 760          # en dessous (à 100 %), le volet devient une liste déroulante
 
@@ -469,6 +470,11 @@ class SettingsView(View):
         self.tooltips_var = self._switch(card, t("settings.show_tooltips"), getattr(s, "show_tooltips", True),
                                          info=t("settings.show_tooltips_tip"))
         self.tooltips_var.toggled.connect(self._tooltips_toggled)
+        # 1.5.0-rc.7 (C352) : texte à l'écran : tout, chiffres sans aide, aide sans chiffres, peu de texte
+        self._density_labels = {k: t(f"settings.density_{k}") for k in ("all", "essential", "minimal")}
+        self.density_menu = self._segments(self._density_labels, getattr(s, "text_density", "all"), "all")
+        self.density_menu.currentTextChanged.connect(self._density_changed)
+        self._row(card, t("settings.density"), self.density_menu, info=t("settings.density_tip"))
         self._row(card, t("settings.welcome_label"), button(t("settings.welcome_again"), self._welcome_again,
                                                              icon="info"))
         # 1.5.0-rc.5 (C315) : Animations : Toutes / Essentielles / Aucune, appliqué tout de suite
@@ -491,6 +497,20 @@ class SettingsView(View):
             except OSError:
                 log.debug("Ignored error in _motion_changed", exc_info=True)
         motion.set_level(level)
+
+    def _density_changed(self, text: str) -> None:
+        """1.5.0-rc.7 (C352) : appliqué tout de suite, sans reconstruire les pages."""
+        from .. import text_density
+
+        level = next((k for k, v in self._density_labels.items() if v == text), "all")
+        s = self.ctrl.settings
+        if level != getattr(s, "text_density", "all"):
+            s.text_density = level
+            try:
+                s.save()
+            except OSError:
+                log.debug("Ignored error in _density_changed", exc_info=True)
+        text_density.set_level(level)
 
     def _tooltips_toggled(self, on: bool) -> None:
         """1.4.4 (C219) : appliqué tout de suite, dans toute l'app, sans redémarrer."""
@@ -703,7 +723,7 @@ class SettingsView(View):
         # défilement : sa hauteur était recalculée à chaque redessin)
         self.quality_table = quality_grid(t("quality.real_rows"))
         qlay.addWidget(self.quality_table)
-        qlay.addWidget(label(t("quality.real_note"), "dim", wrap=True))
+        qlay.addWidget(help_text(label(t("quality.real_note"), "dim", wrap=True)))
         self.quality_box.hide()
         card.addWidget(self.quality_box)
         self.quality_toggle.toggled.connect(lambda on: (self.quality_box.setVisible(on),
@@ -1126,7 +1146,7 @@ class SettingsView(View):
         head.addStretch(1)
         lay.addLayout(head)
         if hint and show_hint:
-            lay.addWidget(label(hint, "dim", wrap=True))
+            lay.addWidget(help_text(label(hint, "dim", wrap=True)))
         self.page.addWidget(box)
         self._cards.append((self._section, box))
         if not fold:
@@ -1175,7 +1195,7 @@ class SettingsView(View):
             head.setContentsMargins(0, theme.px(6), 0, 0)
             self._heads[key] = head
             self.page.addWidget(head)
-            sub = label(t(f"settings.page_{key}_sub"), "dim", wrap=True)
+            sub = help_text(label(t(f"settings.page_{key}_sub"), "dim", wrap=True))
             self._subs[key] = sub
             self.page.addWidget(sub)
             for box in boxes:

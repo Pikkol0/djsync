@@ -20,6 +20,7 @@ from ..i18n import plural, t
 from . import theme
 from .dialogs import BaseDialog, ConfirmDialog
 from .widgets import button, hbox, label, vbox
+from .text_density import metric  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 LISTEN_S = 8                      # passage fort : la fenêtre de 8 s la plus énergique
@@ -353,7 +354,7 @@ class PrepareDialog(BaseDialog):
         self.cues_box.setToolTip(t("prep.cues_tip"))
         self.cues_box.setChecked(bool(controller.settings.prep_cues))
         self.body.addWidget(self.cues_box)
-        self.count = label(t("prep.counting"), "dim", wrap=True)
+        self.count = metric(label(t("prep.counting"), "dim", wrap=True))
         self.body.addWidget(self.count)
         self.ok_btn = self.footer(t("prep.start"), self.start)
         self.ok_btn.setEnabled(False)

@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QPushButton, QWidget
 from ..i18n import t
 from . import theme
 from .widgets import hbox
+from .text_density import help_text  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -156,7 +157,7 @@ def idle_panel(page: Any, controller: Any, tab: str, start: Any) -> QWidget:
         text.addWidget(label(t("diag.idle_last", n=last[0], date=date_text(last[1])), "h2"))
     else:
         text.addWidget(label(t("diag.idle_never"), "h2"))
-    text.addWidget(label(t("diag.idle_why"), "dim", wrap=True))
+    text.addWidget(help_text(label(t("diag.idle_why"), "dim", wrap=True)))
 
     def open_setting() -> None:
         win = page.window()

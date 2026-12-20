@@ -16,6 +16,7 @@ from ..models import SEARCH_MODE_LABELS, PlaylistInfo, SearchMode
 from . import theme
 from .icons import qicon
 from .widgets import RowTree, button, hbox, label, vbox
+from .text_density import help_text  # 1.5.0-rc.7 (C352)
 
 
 class BaseDialog(QDialog):
@@ -60,7 +61,7 @@ class BaseDialog(QDialog):
         # 1.5.0-rc.7 (C349) : même en-tête sur toutes les pages : Retour, grand titre, une phrase
         self.body.addWidget(label(text, "title" if self._host is not None else "h2"))
         if sub:
-            self.body.addWidget(label(sub, "dim", wrap=True))
+            self.body.addWidget(help_text(label(sub, "dim", wrap=True)))
 
     def footer(self, ok_text: str, on_ok: Callable[[], None], danger: bool = False, cancel_text: str = "",
                show_cancel: bool = True, stretch: bool = True) -> Any:

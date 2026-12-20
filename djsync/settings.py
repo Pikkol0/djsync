@@ -201,6 +201,7 @@ class Settings:
     ui_style: str = "recoredbox"       # C267 ; 1.5.0-rc.3 : recoredbox (Rekordbox) | vibe (1.4.5) | ios | vintage
     style_looks: dict = field(default_factory=dict)   # 1.5.0-rc.2 (C297) : style -> [fond, luminosité, couleur] choisis
     animations: str = "all"            # 1.5.0-rc.5 (C315) : all | essential | none (Accessibilité ▸ Animations)
+    text_density: str = "all"          # 1.5.0-rc.7 (C352, C353) : all | essential | minimal (détails à l'écran)
     playlist_images: dict = field(default_factory=dict)   # 1.5.0-rc.5 (C319) : clé de playlist -> photo choisie
     icons_version: str = ""            # 1.5.0-rc.2 (B141) : version pour laquelle les icônes du système ont été rafraîchies
 
@@ -289,6 +290,10 @@ class Settings:
         self.style_looks = looks
         self.show_tooltips = bool(self.show_tooltips)                                              # 1.4.4 (C219)
         self.animations = self.animations if self.animations in ("all", "essential", "none") else "all"   # C315
+        if isinstance(self.text_density, str):                                                     # C353 : anciens niveaux
+            self.text_density = {"metrics": "essential", "help": "all"}.get(self.text_density, self.text_density)
+        self.text_density = self.text_density if self.text_density in ("all", "essential", "minimal") \
+            else "all"                                                                             # C352, C353
         self.playlist_images = {str(k): str(v) for k, v in self.playlist_images.items()} \
             if isinstance(self.playlist_images, dict) else {}                                      # C319
         self.language = self.language if self.language in LANGUAGE_CODES else DEFAULT_LANGUAGE

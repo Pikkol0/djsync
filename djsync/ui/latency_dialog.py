@@ -20,6 +20,7 @@ from ..i18n import t
 from . import theme
 from .dialogs import BaseDialog
 from .widgets import button, hbox, label
+from .text_density import help_text  # 1.5.0-rc.7 (C352)
 
 BPM = 120
 BEAT = 60.0 / BPM
@@ -121,7 +122,7 @@ class LatencyDialog(BaseDialog):
         row.addStretch(1)
         row.addWidget(button(t("latency.reset"), lambda: self.slider.setValue(0), kind="flat"))
         self.body.addLayout(row)
-        self.body.addWidget(label(t("latency.note"), "faint", wrap=True))
+        self.body.addWidget(help_text(label(t("latency.note"), "faint", wrap=True)))
         self.footer(t("action.save"), self._save, stretch=False)
         self._changed(self.slider.value())
         self._path = click_track()

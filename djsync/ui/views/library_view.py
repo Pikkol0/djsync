@@ -31,6 +31,7 @@ from ..widgets import (
 )
 from .common import focus_list, View
 from .cue_column import cue_values, cue_column
+from ..text_density import metric  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -185,6 +186,11 @@ def track_marks(tracks: Any) -> Dict[int, Any]:
 class NavTree(RowTree):
     """Arbre de navigation ; accepte les titres glissés depuis le tableau (ajout à une playlist)."""
 
+    def _counts_for_level(self) -> None:
+        from .. import text_density
+
+        self.setColumnHidden(1, not text_density.shows(text_density.METRIC))
+
     def __init__(self, view: "LibraryView") -> None:
         super().__init__()
         self.view = view
@@ -195,6 +201,9 @@ class NavTree(RowTree):
         self.header().setSectionResizeMode(1, QHeaderView.ResizeToContents)
         self.setIconSize(QSize(theme.px(16), theme.px(16)))
         self.setSelectionMode(QAbstractItemView.SingleSelection)
+        from .. import text_density                    # 1.5.0-rc.7 (C353) : compteurs cachés en minimaliste
+        self._counts_for_level()
+        text_density.on_change(self._counts_for_level)
         self.setAcceptDrops(True)
         self.setDropIndicatorShown(False)
         self.setIndentation(theme.px(14))
@@ -371,7 +380,7 @@ class LibraryView(View):
         if shown_in_style():
             titles.addStretch(1)                                    # titre en bas, à côté de l'image (maquette)
         self.title_lbl = label(t("lib.all_tracks"), "title")
-        self.sub_lbl = label("", "dim", wrap=True)                    # 1.4.2 (A2-3) : plus coupé à 860 px
+        self.sub_lbl = metric(label("", "dim", wrap=True))                    # 1.4.2 (A2-3) : plus coupé à 860 px
         titles.addWidget(self.title_lbl)
         titles.addWidget(self.sub_lbl)
         head.addLayout(titles, 1)

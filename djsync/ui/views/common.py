@@ -12,6 +12,7 @@ from ...models import TrackResult
 from .. import theme
 from ..dialogs import PlaylistPicker
 from ..widgets import Column, Row, TrackTable, hbox, label, vbox
+from ..text_density import help_text  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -88,7 +89,7 @@ class View(QWidget):
         row = hbox(spacing=theme.px(10))
         row.addWidget(label(text, "title"))
         if sub:
-            row.addWidget(label(sub, "faint"))
+            row.addWidget(help_text(label(sub, "faint")))
         row.addStretch(1)
         return row
 

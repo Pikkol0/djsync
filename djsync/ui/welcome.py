@@ -533,6 +533,22 @@ class WelcomeDialog(QFrame):
         self.tooltips_box.setChecked(bool(self.ctrl.settings.show_tooltips))
         self.tooltips_box.toggled.connect(self._set_tooltips)
         self.body.addWidget(self.tooltips_box)
+        # 1.5.0-rc.7 (C352) : quantité de texte à l'écran, choisie dès le premier lancement
+        from .settings_kit import Segmented
+
+        self._density_labels = {k: t(f"settings.density_{k}") for k in ("all", "essential", "minimal")}
+        self.density_menu = Segmented()
+        for key, text in self._density_labels.items():
+            self.density_menu.addItem(text, key)
+        self.density_menu.setCurrentText(self._density_labels.get(getattr(self.ctrl.settings, "text_density", "all"),
+                                                                  self._density_labels["all"]))
+        self.density_menu.currentTextChanged.connect(self._set_density)
+        drow = hbox(spacing=theme.px(8))
+        drow.addWidget(label(t("settings.density"), "dim"))
+        drow.addWidget(self.density_menu)
+        drow.addStretch(1)
+        self.body.addLayout(drow)
+        self.body.addWidget(label(t("settings.density_tip"), "faint", wrap=True))
         self.body.addWidget(label(t("welcome.help_more"), "faint", wrap=True))
         self._section("welcome.light_title")
         self._light_labels = {m: t(f"settings.light_{m}") for m in MODES}
@@ -739,6 +755,15 @@ class WelcomeDialog(QFrame):
         self.ctrl.settings.show_tooltips = bool(on)
         self.ctrl.settings.save()
         set_tooltips_enabled(bool(on))
+
+    def _set_density(self, text: str) -> None:
+        """1.5.0-rc.7 (C352)."""
+        from . import text_density
+
+        level = next((k for k, v in self._density_labels.items() if v == text), "all")
+        self.ctrl.settings.text_density = level
+        self.ctrl.settings.save()
+        text_density.set_level(level)
 
     def _set_light(self, mode: str, rebuild: bool = False) -> None:
         s = self.ctrl.settings

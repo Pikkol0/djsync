@@ -40,6 +40,7 @@ from .views.library_view import LibraryView
 from .views.search_view import SearchView
 from .views.settings_view import SettingsView
 from .widgets import ElidedLabel, button, hbox, icon_button, icon_label, label, panel, restyle, vbox
+from .text_density import detail, metric  # 1.5.0-rc.7 (C352, C353)
 
 log = logging.getLogger(__name__)
 
@@ -182,6 +183,9 @@ class DJSyncApp(QMainWindow):
         from .widgets import set_tooltips_enabled
 
         set_tooltips_enabled(getattr(settings, "show_tooltips", True))            # 1.4.4 (C219)
+        from . import text_density
+
+        text_density.set_level(getattr(settings, "text_density", "all"))           # 1.5.0-rc.7 (C352)
         super().__init__()
         self.setWindowTitle("DJSync")
         self.setWindowIcon(QIcon(logo_pixmap(64, theme.ACCENT)))
@@ -605,7 +609,8 @@ class DJSyncApp(QMainWindow):
         self.usb_bar = QProgressBar()
         self.usb_bar.setRange(0, 1000)
         self.usb_bar.setTextVisible(False)
-        self.usb_free = label("", "dim", wrap=True)
+        detail(self.usb_bar)                                # 1.5.0-rc.7 (C353) : jauge : détail
+        self.usb_free = metric(label("", "dim", wrap=True))
         for w in (self.usb_label, self.usb_bar, self.usb_free, self.eject_text_btn):
             ul.addWidget(w)
         # 1.4.2 (C182) : carte cliquable (Espace, Sauvegardes, Éjecter) ; replié, l'anneau ouvre le même menu
@@ -2036,6 +2041,7 @@ class DJSyncApp(QMainWindow):
         # 1.4.2 (A2-5) : au-dessus de la dernière rangée de boutons de la page affichée (la hauteur fixe de 64 px
         # recouvrait « Télécharger » sur les pages qui ont une barre de plus, comme Haute qualité)
         self.toast.move(x, self._toast_bottom(x, x + self.toast.width()) - self.toast.height())
+        self.toast.raise_()          # 1.5.0-rc.7 (B161) : la page affichée passe devant à chaque changement de page
 
     def _toast_bottom(self, left: int, right: int) -> int:
         """Bas de la bulle : juste au-dessus des boutons du bas de la page sous la bulle (bande de 160 px)."""

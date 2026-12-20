@@ -427,3 +427,23 @@ toujours cette place. Trouvé avant le tag de la rc.7.
 |---|---|---|---|---|
 | RCH-2 | Auteur | Windows | Liquid, DJSync relancé : Rechercher ▸ Lien ou playlist, coller un lien de playlist, Lire le lien ; réduire puis agrandir la fenêtre ; écouter un son. | « Télécharger la sélection » et « Écouter » toujours entiers au-dessus du lecteur, avant et pendant l'écoute. |
 | RCH-3 | Auteur | Windows | Liquid, DJSync relancé : taper une recherche depuis l'Accueil, choisir un son ; même chose dans Haute qualité. | « Écouter » et « Télécharger » entiers au-dessus du lecteur. |
+
+### Liquid en Noir pur (B160)
+
+En Liquid, le fond « Noir pur » gardait le fondu et les halos de la couleur choisie derrière le verre : le noir n'était pas vraiment noir. Le fond est maintenant noir pur dans ce cas. Trouvé en filmant la visite, avant le tag de la rc.7.
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| STY-39 | Auteur | Windows | Liquid, luminosité « Noir pur » (B160) : Accueil, Bibliothèque, Paramètres ; puis une autre couleur d'accent ; puis luminosité « Sombre ». | En Noir pur, fond de la fenêtre vraiment noir partout (plus de fondu ni de halos de couleur) ; cartes et volet en verre gris très sombre, texte lisible. En Sombre, fondu et halos de la couleur reviennent. |
+
+### Texte à l'écran (C352) et message sous la page (B161)
+
+Demande de l'auteur avant le tag : choisir combien de texte l'app affiche. Quatre niveaux : Tout (par défaut), Chiffres sans aide, Aide sans chiffres, Peu de texte. « Aide » = les phrases qui expliquent une page, une carte ou un réglage ; « Chiffres » = compteurs, tailles et résumés (« 46 tracks · 1 h 24 min », « 51,2 Go libres », « 6 résultats »). Les titres, les noms des sons et leurs infos, les boutons, les alertes (« 3 sons pas encore analysés ») et les messages restent toujours. Les infobulles gardent leur réglage. Choix dans Paramètres ▸ Général ▸ Aide à l'écran et sur la dernière page de l'accueil. B161 : le message « N téléchargements ajoutés » passait sous la page ouverte ensuite (en Liquid, les boutons de la liste d'analyse le recouvraient).
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| TXT-2 | Auteur | Windows | (remplacé par TXT-4, C353) Paramètres ▸ Général ▸ « Texte à l'écran » : essayer les quatre niveaux, en regardant l'Accueil, une playlist, Rechercher, Téléchargements, Diagnostic et les Paramètres. | Changement immédiat, sans rechargement. « Peu de texte » : plus de phrases d'aide ni de compteurs ; titres, noms et données des sons, boutons et alertes toujours là ; rien ne se chevauche. « Tout » : tout revient. Choix gardé après relance. |
+| TXT-3 | Auteur | Windows | (remplacé par TXT-5, C353) Paramètres ▸ Aide ▸ Revoir l'accueil, jusqu'à la dernière page ; choisir « Aide, sans chiffres ». | Le choix est sur la page « Presque prêt », appliqué tout de suite, retrouvé dans les Paramètres. |
+| TXT-4 | Auteur | Windows | (C353) Paramètres ▸ Général ▸ « Affichage » : essayer Complet, Essentiel, Minimaliste en regardant l'Accueil, une playlist, Rechercher, Téléchargements, Diagnostic (Vérifier, Fichiers introuvables, Doublons, Corriger les infos) et les Paramètres ▸ Sauvegardes. | Changement immédiat. Essentiel : plus de phrases d'aide, chiffres et détails gardés. Minimaliste : en plus, plus de nombre de sons et de playlists sur les cartes, plus de jauges d'espace ni de tailles, plus de compteurs dans l'arbre de la Bibliothèque, plus de légende des niveaux de sûreté, plus de chemins et de « Dans : … » dans les fichiers introuvables et doublons ; l'alerte « N sons pas encore analysés », les titres, les données des sons, les boutons restent ; rien ne se chevauche. Choix gardé après relance. |
+| TXT-5 | Auteur | Windows | (C353) Une version qui avait « Aide, sans chiffres » ou « Chiffres, sans aide » (rc.7 non publiée : modifier `text_density` dans settings.json à "help" puis "metrics"), relancer. | "help" devient Complet, "metrics" devient Essentiel ; la page « Presque prêt » de l'accueil propose les trois niveaux. |
+| NOT-1 | Auteur | Windows | Liquid : télécharger une playlist (message « N téléchargements ajoutés »), puis ouvrir Téléchargements tant que le message est affiché. | Le message reste au-dessus de la page : aucun bouton de la liste d'analyse ne passe par-dessus. |

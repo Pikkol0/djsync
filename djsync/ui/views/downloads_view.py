@@ -21,6 +21,7 @@ from ..widgets import Column, Row, TrackTable, button, hbox, icon_button, icon_l
 from .common import focus_list, View
 from .cue_column import cue_column, cue_values
 from .cue_column import fill as cue_column_fill
+from ..text_density import metric  # 1.5.0-rc.7 (C352)
 
 
 class DownloadsView(View):
@@ -47,7 +48,7 @@ class DownloadsView(View):
         head.addWidget(self._dl_fold)
         head.addWidget(icon_label("download", 18, theme.ACCENT))
         head.addWidget(label(t("dl.section"), "h2"))
-        self.summary = label("", "dim")
+        self.summary = metric(label("", "dim"))
         head.addWidget(self.summary)
         self.dl_bar = QProgressBar()                     # 1.2.1 (C21) : avancement de la série en cours
         self.dl_bar.setRange(0, 1000)
@@ -100,7 +101,7 @@ class DownloadsView(View):
         head.addWidget(self._an_fold)
         head.addWidget(icon_label("wave", 18, theme.ACCENT))
         head.addWidget(label(t("an.section"), "h2"))
-        self.an_summary = label("", "dim")
+        self.an_summary = metric(label("", "dim"))
         head.addWidget(self.an_summary)
         head.addStretch(1)
         self.an_bar = QProgressBar()

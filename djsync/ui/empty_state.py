@@ -100,6 +100,9 @@ class EmptyState(QWidget):
         self.sub.setAlignment(Qt.AlignCenter)
         self.sub.setWordWrap(True)
         self.sub.setProperty("role", "dim")
+        from .text_density import help_text                 # 1.5.0-rc.7 (C352) : le titre reste, la phrase est de l'aide
+
+        help_text(self.sub)
         lay.addWidget(self.sub)
         self.buttons_row = hbox(spacing=theme.px(8))
         lay.addSpacing(theme.px(4))

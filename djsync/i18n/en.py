@@ -2809,4 +2809,9 @@ STRINGS = {
     "search.link_hint": "Spotify, Deezer, YouTube, YouTube Music, SoundCloud, Apple Music, Tidal, Amazon Music, or a list “Artist - Title”, one track per line.",
     "search.selected_one": "{n} track selected",
     "search.selected_many": "{n} tracks selected",
+    "settings.density": "On-screen detail",  # 1.5.0-rc.7 (C352, C353)
+    "settings.density_all": "Full",  # 1.5.0-rc.7 (C352, C353)
+    "settings.density_essential": "Essential",  # 1.5.0-rc.7 (C353)
+    "settings.density_minimal": "Minimal",  # 1.5.0-rc.7 (C352, C353)
+    "settings.density_tip": "Full: everything. Essential: figures, sizes and details, without the help sentences. Minimal: only what you need to understand and act, without help, figures or secondary details. Titles, track names and their details, buttons and alerts always stay.",  # 1.5.0-rc.7 (C352, C353)
 }

@@ -36,6 +36,7 @@ from .cursor import draw_cursor
 from .dialogs import ConfirmDialog
 from .icons import qicon
 from .widgets import button, hbox, icon_button, label, panel, restyle, vbox
+from .text_density import help_text  # 1.5.0-rc.7 (C352)
 
 log = logging.getLogger(__name__)
 
@@ -682,7 +683,7 @@ class GridEditor(QWidget):
         kick_row.addWidget(self.kick_btn)
         kick_row.addWidget(self.kick2_btn)
         tv.addWidget(kick_row_box)
-        self.kick_hint = label("", "dim", wrap=True)
+        self.kick_hint = help_text(label("", "dim", wrap=True))
         self.kick_hint.hide()
         tv.addWidget(self.kick_hint)
         # 1.4.3 (C16) : grille fixe (un seul tempo) <-> grille par passage trouvée par l'analyse

@@ -432,3 +432,180 @@ def test_b159_selection_buttons_stay_above_the_floating_player(quiet, key):  # n
     low = page.sel_bar.mapTo(quiet, page.sel_bar.rect().bottomLeft()).y()
     top = bar.mapTo(quiet, bar.rect().topLeft()).y()
     assert low < top, f"{key}: buttons end at {low}, player starts at {top}"
+
+
+# ------------------------------------------------------------------ B160
+@pytest.mark.parametrize("tint", ["default", "navy"])
+def test_b160_liquid_oled_background_is_true_black(tint):
+    """Liquid sur fond OLED : derrière le verre, le fond doit rester noir pur (pas de fondu ni de halos de la
+    couleur choisie) ; en sombre, le fondu et les halos restent."""
+    from PySide6.QtGui import QColor
+
+    from djsync.ui import liquid, theme
+
+    QApplication.instance() or QApplication([])
+    old = (theme.CURRENT_BACKGROUND, theme.CURRENT_BRIGHTNESS, theme.ACCENT)
+    try:
+        theme.ACCENT = "#8B6CF0"
+        theme.apply_background(tint, "oled")
+        liquid._WALL.clear()
+        img = liquid.wallpaper(400, 600).toImage()
+        worst = max(max(QColor(img.pixel(x, y)).getRgb()[:3]) for x in range(0, 400, 20) for y in range(0, 600, 20))
+        assert worst <= 12, f"OLED Liquid background not black: max channel {worst}"
+        assert theme.liquid_colors()["fade"] == theme.BG
+        theme.apply_background(tint, "dark")
+        liquid._WALL.clear()
+        img = liquid.wallpaper(400, 600).toImage()
+        assert QColor(img.pixel(200, 5)).getRgb()[:3] != QColor(theme.BG).getRgb()[:3]     # fondu coloré en sombre
+    finally:
+        theme.apply_background(old[0], old[1])
+        theme.ACCENT = old[2]
+        liquid._WALL.clear()
+
+
+# ------------------------------------------------------------------ C352
+@pytest.fixture
+def density_reset():
+    from djsync.ui import text_density
+
+    yield text_density
+    text_density.set_level("all")
+
+
+def test_c352_levels_hide_only_marked_texts(density_reset):
+    from PySide6.QtWidgets import QLabel, QVBoxLayout
+
+    td = density_reset
+    QApplication.instance() or QApplication([])
+    root = QWidget()
+    lay = QVBoxLayout(root)
+    title, helped, figure, own = QLabel("Title"), td.help_text(QLabel("How it works")), td.metric(QLabel("57 tracks")), \
+        td.help_text(QLabel("hidden by the page"))
+    for w in (title, helped, figure, own):
+        lay.addWidget(w)
+    root.show()
+    own.hide()                                                   # la page cache ce texte elle-même
+    expected = {"all": (True, True), "essential": (False, True), "minimal": (False, False)}       # C353 : 3 niveaux
+    for level, (h, m) in expected.items():
+        td.set_level(level)
+        QApplication.processEvents()
+        assert title.isVisible(), level                          # jamais touché
+        assert (helped.isVisible(), figure.isVisible()) == (h, m), level
+        assert not own.isVisible(), level                        # reste caché, même au niveau « Tout »
+    td.set_level("minimal")
+    figure.show()                                                # la page réaffiche un chiffre : il reste caché
+    QApplication.processEvents()
+    assert not figure.isVisible()
+    late = td.metric(QLabel("6 results"))                        # texte créé après le choix du niveau
+    lay.addWidget(late)
+    QApplication.processEvents()
+    assert not late.isVisible()
+    td.set_level("all")
+    QApplication.processEvents()
+    assert figure.isVisible() and late.isVisible() and helped.isVisible() and not own.isVisible()
+    root.close()
+
+
+def test_c352_settings_choice_applies_at_once(quiet, density_reset):  # noqa: F811
+    from djsync.settings import Settings
+
+    assert Settings(text_density="bogus").normalize().text_density == "all"
+    view = quiet.views["settings"] if "settings" in quiet.views else None
+    quiet.show_view("settings")
+    view = quiet.views["settings"]
+    labels = view._density_labels
+    assert list(labels) == ["all", "essential", "minimal"]
+    home = quiet.views["home"]
+    quiet.show_view("home")
+    pump(quiet, 1, lambda: home.live_card.sub_lbl.isVisible())
+    assert home.live_card.sub_lbl.isVisible() and home.live_card.title_lbl.isVisible()
+    view.density_menu.setCurrentText(labels["essential"])
+    pump(quiet, 0.3, lambda: False)
+    assert quiet.ctrl.settings.text_density == "essential"
+    assert not home.live_card.sub_lbl.isVisible() and home.live_card.title_lbl.isVisible()
+    view.density_menu.setCurrentText(labels["all"])
+    pump(quiet, 0.3, lambda: False)
+    assert home.live_card.sub_lbl.isVisible()
+    assert not quiet.errors
+
+
+def test_c352_welcome_offers_the_choice(quiet, density_reset):  # noqa: F811
+    from djsync.ui.welcome import WelcomeDialog
+
+    w = WelcomeDialog(quiet, quiet.ctrl)
+    w.go("ready")
+    assert w.density_menu.count() == 3
+    w.density_menu.setCurrentText(w._density_labels["minimal"])
+    assert quiet.ctrl.settings.text_density == "minimal" and density_reset.level() == "minimal"
+    w.close()
+
+
+# ------------------------------------------------------------------ C353
+def test_c353_three_levels_and_details(density_reset):
+    """Complet, Essentiel (chiffres et détails, sans aide), Minimaliste (ni aide, ni chiffres, ni détails) ; les
+    réglages de C352 sont convertis."""
+    from PySide6.QtWidgets import QLabel, QProgressBar, QVBoxLayout
+
+    from djsync.settings import Settings
+
+    td = density_reset
+    assert td.LEVELS == ("all", "essential", "minimal")
+    assert Settings(text_density="metrics").normalize().text_density == "essential"
+    assert Settings(text_density="help").normalize().text_density == "all"
+    assert Settings(text_density=3).normalize().text_density == "all"
+    assert td.normalize("metrics") == "essential" and td.normalize("bogus") == "all"
+    QApplication.instance() or QApplication([])
+    root = QWidget()
+    lay = QVBoxLayout(root)
+    helped, figure, bar = td.help_text(QLabel("How it works")), td.metric(QLabel("57 tracks")), td.detail(QProgressBar())
+    for w in (helped, figure, bar):
+        lay.addWidget(w)
+    root.show()
+    calls = []
+    td.on_change(lambda: calls.append(td.level()))
+    for level, want in {"all": (1, 1, 1), "essential": (0, 1, 1), "minimal": (0, 0, 0)}.items():
+        td.set_level(level)
+        QApplication.processEvents()
+        assert (helped.isVisible(), figure.isVisible(), bar.isVisible()) == tuple(map(bool, want)), level
+    assert calls[-3:] == ["all", "essential", "minimal"]
+    root.close()
+
+
+def test_c353_minimal_home_and_library(quiet, density_reset):  # noqa: F811
+    """Minimaliste : plus de compteurs de sons et de playlists ni de jauge sur l'accueil, plus de compteurs dans
+    l'arbre de la Bibliothèque ; l'alerte « sons à analyser » reste."""
+    td = density_reset
+    quiet.show_view("home")
+    home = quiet.views["home"]
+    pump(quiet, 1, lambda: home.findChild(QWidget, "home_info") is not None)
+    info = home.findChild(QWidget, "home_info")
+    assert info is not None and info.isVisible()
+    td.set_level("minimal")
+    pump(quiet, 0.3, lambda: False)
+    info = home.findChild(QWidget, "home_info")
+    assert info is not None and not info.isVisible()
+    warn = home.findChild(QWidget, "home_unanalysed")
+    assert warn is None or warn.isVisible()
+    assert not quiet.usb_bar.isVisible()
+    quiet.show_view("library")
+    nav = quiet.views["library"].nav
+    pump(quiet, 0.5, lambda: False)
+    assert nav.isColumnHidden(1)
+    td.set_level("essential")
+    pump(quiet, 0.3, lambda: False)
+    assert not nav.isColumnHidden(1)
+    td.set_level("all")
+    assert not quiet.errors
+
+
+# ------------------------------------------------------------------ B161
+def test_b161_message_stays_above_the_page_shown_after_it(quiet):  # noqa: F811
+    """Le message « 16 téléchargements ajoutés » restait sous la page Téléchargements ouverte ensuite : en Liquid,
+    les boutons de la liste d'analyse passaient par-dessus."""
+    _use(quiet, "ios")
+    quiet.show_view("home")
+    quiet._message("info", "16 downloads queued")
+    quiet.show_view("downloads")
+    pump(quiet, 0.5, lambda: False)
+    kids = [c for c in quiet.stack.children() if isinstance(c, QWidget)]
+    assert kids.index(quiet.toast) > kids.index(quiet.stack.currentWidget())

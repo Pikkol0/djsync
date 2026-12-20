@@ -18,6 +18,7 @@ from ..i18n import t
 from . import theme
 from .dialogs import BaseDialog, ConfirmDialog
 from .widgets import button, hbox, icon_button, label, vbox
+from .text_density import help_text  # 1.5.0-rc.7 (C352)
 
 
 class GenrePlaylistsDialog(BaseDialog):
@@ -36,7 +37,7 @@ class GenrePlaylistsDialog(BaseDialog):
         self.auto = QCheckBox(t("genre.auto"))
         self.auto.setChecked(bool(self.config.get("auto", True)))
         self.body.addWidget(self.auto)
-        self.body.addWidget(label(t("genre.hint"), "faint", wrap=True))
+        self.body.addWidget(help_text(label(t("genre.hint"), "faint", wrap=True)))
         area = QScrollArea()
         area.setWidgetResizable(True)
         inner = QWidget()

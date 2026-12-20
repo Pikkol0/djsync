@@ -24,6 +24,7 @@ from ..core.duplicates import split_display
 from ..i18n import plural, t
 from ..models import Candidate, format_duration
 from . import theme
+from .text_density import detail as secondary, metric  # 1.5.0-rc.7 (C353)
 from .dialogs import BaseDialog
 from .diag_tabs import add_tabs
 from .duplicates_dialog import _drop_layout
@@ -51,7 +52,7 @@ class MissingFilesDialog(BaseDialog):
         head = hbox()
         head.addWidget(label(t("missing.title"), "title"))
         head.addStretch(1)
-        self.count = label(t("missing.searching"), "dim")
+        self.count = metric(label(t("missing.searching"), "dim"))           # 1.5.0-rc.7 (C353)
         head.addWidget(self.count)
         self.body.addLayout(head)
 
@@ -238,12 +239,12 @@ class MissingFilesDialog(BaseDialog):
         self.detail_lay.addWidget(label(title, "h2"))
         self.detail_lay.addWidget(label(f"{artist or '—'}  ·  {format_duration(x.duration_seconds)}"
                                         + (f"  ·  {x.bpm:.0f} BPM" if x.bpm else ""), "dim"))
-        path = label(t("missing.expected", path=it.path), "faint", wrap=True)
+        path = secondary(label(t("missing.expected", path=it.path), "faint", wrap=True))   # C353
         path.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.detail_lay.addWidget(path)
-        self.detail_lay.addWidget(label(t("dup.in_playlists", names=", ".join(it.playlists)) if it.playlists
-                                        else t("dup.in_no_playlist"), "dim" if it.playlists else "warn",
-                                        wrap=True))                  # 1.4.1-rc.2 (C195) : mis en valeur
+        where = label(t("dup.in_playlists", names=", ".join(it.playlists)) if it.playlists
+                      else t("dup.in_no_playlist"), "dim" if it.playlists else "warn", wrap=True)
+        self.detail_lay.addWidget(secondary(where) if it.playlists else where)    # C353 : « dans aucune » reste                  # 1.4.1-rc.2 (C195) : mis en valeur
         if it.offline:
             self.detail_lay.addWidget(label(t("missing.offline", drive=it.volume or "?"), "warn", wrap=True))
         self._show_versions(it)

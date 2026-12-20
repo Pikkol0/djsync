@@ -20,6 +20,7 @@ from ..models import LibraryTrack
 from . import theme
 from .dialogs import BaseDialog
 from .widgets import button, hbox, label
+from .text_density import help_text  # 1.5.0-rc.7 (C352)
 
 SECONDS_PER_TRACK = 4          # ordre de grandeur mesuré (un son de 4 min, PC récent) : estimation affichée
 
@@ -60,14 +61,14 @@ class AnalysisDialog(BaseDialog):
         self.force.toggled.connect(lambda _c: self._describe())
         self.force.setVisible(not self._missing_mode)
         self.body.addWidget(self.force)
-        self.force_hint = label(t("analysis.force_hint"), "faint", wrap=True)
+        self.force_hint = help_text(label(t("analysis.force_hint"), "faint", wrap=True))
         self.force_hint.setVisible(not self._missing_mode)
         self.body.addWidget(self.force_hint)
 
         self.list = QListWidget()
         self.list.itemChanged.connect(self._item_toggled)
         self.body.addWidget(self.list, 1)
-        self.note = label(t("analysis.rekordbox_note"), "faint", wrap=True)
+        self.note = help_text(label(t("analysis.rekordbox_note"), "faint", wrap=True))
         self.body.addWidget(self.note)
 
         controller.on("analysis", self._progress)
