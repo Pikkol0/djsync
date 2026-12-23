@@ -11,7 +11,7 @@ jobs:
       matrix:
         include:
           - {os: macos-15, req: packaging/constraints.txt}
-          - {os: macos-26, req: packaging/constraints.txt}
+          - {os: macos-14, req: packaging/constraints.txt}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
