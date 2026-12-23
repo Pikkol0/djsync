@@ -51,7 +51,7 @@ def fonts(when):
 class Spy(QObject):
     def eventFilter(self, o, e):  # noqa: N802
         k = e.type()
-        if k in (QEvent.ThemeChange, QEvent.ApplicationFontChange, QEvent.ApplicationPaletteChange) and \
+        if k in (QEvent.ThemeChange, QEvent.ApplicationFontChange) and \
                 (o is QApplication.instance() or (isinstance(o, QWidget) and o.isWindow())):
             log("EVENT", k.name, type(o).__name__)
         return False
@@ -114,12 +114,21 @@ def hook():
         from PySide6.QtGui import QGuiApplication
 
         log("dpi", QGuiApplication.primaryScreen().logicalDotsPerInch(), "scale", getattr(theme, "pt_scale", lambda: 0)())
+        def shots():
+            for v in ("home", "library", "settings"):
+                self.show_view(v)
+                end = time.time() + .4
+                while time.time() < end:
+                    QApplication.processEvents()
+                self.grab().save(f"{out}/{style}-{v}.png")
+
+        QTimer.singleShot(5400, shots)
         if os.environ.get("DARK"):
             import subprocess
 
             QTimer.singleShot(3200, lambda: log("osascript", subprocess.run(["osascript", "-e", 'tell app "System Events" to tell appearance preferences to set dark mode to not dark mode'], capture_output=True, text=True, timeout=4)))
             QTimer.singleShot(4800, lambda: fonts("after dark / light"))
-        QTimer.singleShot(5400, lambda: os._exit(0))
+        QTimer.singleShot(8000, lambda: os._exit(0))
 
     DJSyncApp.reveal = reveal
 
