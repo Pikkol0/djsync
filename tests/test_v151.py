@@ -80,9 +80,10 @@ def test_b165_the_screen_is_shown_before_the_modules_load(monkeypatch):
         clock = QElapsedTimer()
         clock.start()
         assert macos.wait_shown(screen.widget) >= macos.SHOW_MIN_MS and clock.elapsed() < 2000
+        monkeypatch.setattr(startup.sys, "platform", "win32")
         startup.load_modules(30, 64)                                                 # Windows, Linux : rien ne change
         startup.building(1, 2)
-        assert sys.platform == "darwin" or screen.percent == 0
+        assert screen.percent == 0
         monkeypatch.setattr(startup.sys, "platform", "darwin")
         monkeypatch.setattr(macos, "flush", lambda: True)
         startup.load_modules(30, 64)
