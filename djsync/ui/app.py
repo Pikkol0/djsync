@@ -279,12 +279,6 @@ class DJSyncApp(QMainWindow):
             # 1.4.2 (A2-11) : au premier lancement, la case de l'accueil a déjà posé la question
             self.queue_startup("tour", lambda: None if getattr(self, "_tour_asked", False) else tour.offer(self))
 
-    def event(self, e: Any) -> bool:
-        """1.5.1 (B164) : Mac : passage clair / sombre du système : Qt reprend ses tailles de texte, on remet les nôtres."""
-        if e.type() == QEvent.ThemeChange and sys.platform == "darwin":
-            QTimer.singleShot(0, lambda: theme.same_font_everywhere(self.qapp))
-        return super().event(e)
-
     # ----------------------------------------------------------------- fenêtre à l'écran
     def _place_window(self, settings: Settings) -> None:
         """Taille et position de départ TOUJOURS dans l'écran : la géométrie enregistrée est
@@ -326,6 +320,11 @@ class DJSyncApp(QMainWindow):
         if not getattr(self, "_app_state_watched", False):     # 1.3.0-rc.9 (B32)
             self._app_state_watched = True
             self._watch_app_state()
+            if sys.platform == "darwin":
+                # 1.5.1 (B164) : passage clair / sombre du système : Qt reprend ses tailles de texte, on remet les nôtres
+                qapp = self.qapp
+                qapp.styleHints().colorSchemeChanged.connect(
+                    lambda *_a: QTimer.singleShot(0, lambda: theme.same_font_everywhere(qapp)))
         splash, self._splash = self._splash, None
         if splash is not None:
             splash.close()
