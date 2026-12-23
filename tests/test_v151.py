@@ -224,3 +224,100 @@ def test_c355_the_next_track_waits_when_the_setting_is_off(run_page, monkeypatch
     assert settings.prep_autoplay
     run.loaded(app.grid_editor)
     assert len(plays) == 1 and not app.errors
+
+
+# ------------------------------------------------------------------ B167
+def _eject_slowly(app, monkeypatch):
+    """Éjection retenue tant que `gate` n'est pas ouverte ; la clé « disparaît » à la fin."""
+    import threading
+
+    import djsync.ui.controller as controller
+
+    gate, drive = threading.Event(), app.ctrl.drive
+
+    def eject(root):
+        gate.wait(10)
+        monkeypatch.setattr(controller, "find_usb_drives", lambda: [])
+        drive.root.rename(drive.root.with_name("parti"))
+        return True
+
+    monkeypatch.setattr(controller, "eject_volume", eject)
+    app.ctrl.eject()
+    return gate, drive
+
+
+def test_b167_a_drive_being_ejected_cannot_be_opened(demo, monkeypatch):  # noqa: F811
+    from PySide6.QtWidgets import QPushButton
+
+    from djsync.i18n import t
+    from djsync.ui.library_switch import LibrarySwitch
+
+    ctrl, home = demo.ctrl, demo.views["home"]
+    demo.show_view("home")
+    said, asked = [], []
+    ctrl.on("message", lambda kind, text: said.append((kind, text)))
+    monkeypatch.setattr(ctrl.error_reporter, "report", lambda *a: asked.append(a))
+    gate, drive = _eject_slowly(demo, monkeypatch)
+    try:
+        assert ctrl.is_ejecting(drive) and ctrl.is_ejecting(str(drive.root)) and not ctrl.is_ejecting(None)
+        assert pump(demo, 6, lambda: home.cards.findChild(QPushButton, "home_ejecting") is not None)
+        assert not home.cards.findChild(QPushButton, "home_ejecting").isEnabled()    # plus de « Ouvrir »
+        assert drive not in demo.findChild(LibrarySwitch).others()
+        ctrl.connect(drive)                                                          # clic resté dans la file
+        assert ("info", t("eject.wait")) in said and not ctrl._connecting
+    finally:
+        gate.set()
+    assert pump(demo, 8, lambda: not ctrl.is_ejecting(drive))
+    assert ctrl.drives == [] and any(k == "ok" for k, _x in said)
+    ctrl.connect(drive)                                                              # la clé n'est plus là
+    assert pump(demo, 8, lambda: ("warn", t("msg.drive_gone", drive=drive.label)) in said)
+    assert not asked and not any(k == "error" for k, _x in said) and not demo.errors
+
+
+def test_b167_eject_is_written_in_the_log(monkeypatch, caplog):
+    import logging
+    import subprocess
+
+    import djsync.ui.controller as controller
+
+    codes = iter((0, 1))
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **k: subprocess.CompletedProcess(cmd, next(codes), b"", b"busy"))
+    monkeypatch.setattr(sys, "platform", "darwin")
+    with caplog.at_level(logging.INFO):
+        assert controller.eject_volume("/Volumes/KEY") and not controller.eject_volume("/Volumes/KEY")
+    assert "Drive /Volumes/KEY ejected (diskutil)" in caplog.text and "not ejected (diskutil, code 1): busy" in caplog.text
+
+
+# ------------------------------------------------------------------ B168
+def test_b168_read_only_errors_are_recognised(monkeypatch, tmp_path):
+    import errno
+
+    from djsync.core import readonly
+    from djsync.db.backups import BackupError
+
+    lock = OSError(errno.EROFS, "Read-only file system")
+    try:
+        try:
+            raise lock
+        except OSError as exc:
+            raise BackupError(f"Backup failed: {exc}") from exc
+    except BackupError as exc:
+        assert readonly.is_read_only_error(exc)
+    assert not readonly.is_read_only_error(OSError(errno.EACCES, "Permission denied"))
+    assert not readonly.volume_read_only(tmp_path) and not readonly.volume_read_only(None)
+    held = RuntimeError("attempt to write a readonly database")                      # souvent Rekordbox ouvert
+    assert not readonly.is_read_only_error(held, tmp_path)
+    monkeypatch.setattr(readonly, "volume_read_only", lambda root: True)
+    assert readonly.is_read_only_error(held, tmp_path)
+
+
+def test_b168_clear_message_and_no_report(demo, monkeypatch):  # noqa: F811
+    from djsync.db import backups
+    from djsync.i18n import t
+
+    ctrl, said, asked = demo.ctrl, [], []
+    ctrl.on("message", lambda kind, text: said.append((kind, text)))
+    monkeypatch.setattr(ctrl.error_reporter, "report", lambda *a: asked.append(a))
+
+    ctrl._on_error(backups.BackupError("Backup failed: [Errno 30] Read-only file system: '/Volumes/KEY'"))
+    assert said[-1] == ("error", t("error.drive_read_only")) and not asked and not demo.errors

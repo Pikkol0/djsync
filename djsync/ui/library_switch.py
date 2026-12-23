@@ -75,7 +75,8 @@ class LibrarySwitch(QWidget):
             libs.append(local)
         active = getattr(self.ctrl, "drive", None)
         key = library_key(active) if active is not None else None
-        return [d for d in libs if library_key(d) != key]
+        busy = getattr(self.ctrl, "is_ejecting", lambda _d: False)               # 1.5.1 (B167)
+        return [d for d in libs if library_key(d) != key and not busy(d)]
 
     def refresh(self, compact: bool = False) -> None:
         try:
