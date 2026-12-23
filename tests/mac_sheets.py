@@ -23,9 +23,4 @@ def sheet(name, files, cols, w):
         print(f"B64 {name} {t[k:k + 4000]}", flush=True)
 
 
-S = ["recoredbox", "vibe", "ios", "vintage"]
-sheet("lib", [f"{s}-library.png" for s in S], 2, 950)
-sheet("home", [f"{s}-home.png" for s in S], 2, 800)
-sheet("settings", [f"{s}-settings.png" for s in S], 2, 800)
-sheet("start", sorted(glob.glob("start-*.jpg")), 5, 420)
-sheet("icon", ["icon.png", "splash-10.png", "splash-60.png"], 3, 400)
+sheet("start", sorted(glob.glob("start-*.jpg")), 3, 700)

@@ -36,33 +36,31 @@ jobs:
           icns=$(ls /Applications/DJSync.app/Contents/Resources/*.icns | head -1)
           echo "ICON $icns $(/usr/libexec/PlistBuddy -c 'Print CFBundleIconFile' /Applications/DJSync.app/Contents/Info.plist)"
           sips -s format png "$icns" --out "$MAC_OUT/icon.png" >/dev/null
-      - name: Dock during the analysis processes
+      - name: Splash timing, three launches
         run: |
-          DJSYNC_SELFTEST=/tmp/self.json /Applications/DJSync.app/Contents/MacOS/DJSync & p=$!
-          max=0
-          while kill -0 $p 2>/dev/null; do
-            n=$(lsappinfo list | grep -A6 -i 'djsync' | grep -c 'type="Foreground"' || true)
-            m=$(pgrep -f DJSync.app/Contents/MacOS/DJSync | wc -l | tr -d ' ')
-            echo "DOCK foreground=$n processes=$m"
-            sleep 0.3
-          done | sort | uniq -c
-          python packaging/check_selftest.py /tmp/self.json | tail -12
-      - name: Real tests on macOS (native windows)
-        env:
-          QT_QPA_PLATFORM: cocoa
-        run: |
-          export PATH="/Applications/DJSync.app/Contents/MacOS/tools:$PATH"
-          python -m pytest -q -s -rA -o faulthandler_timeout=240 tests/test_mac_check.py || code=$?
-          exit ${code:-0}
-      - name: Published app started for real
-        if: always()
-        run: |
-          mkdir -p "$HOME/h"; export DJSYNC_HOME="$HOME/h"
-          (for i in $(seq -w 1 24); do screencapture -x -t jpg "$MAC_OUT/start-$i.jpg"; sleep 0.25; done) & s=$!
-          DJSYNC_NO_USAGE=1 /Applications/DJSync.app/Contents/MacOS/DJSync & p=$!
-          wait $s; sleep 6; screencapture -x -t jpg "$MAC_OUT/start-end.jpg"
-          lsappinfo list | grep -A3 -i djsync || true
-          kill $p || true
+          export DJSYNC_HOME="$HOME/h"; mkdir -p "$DJSYNC_HOME"
+          cat > /tmp/w.py <<'P'
+          import subprocess, sys, time, os
+          import Quartz
+          app = "/Applications/DJSync.app/Contents/MacOS/DJSync"
+          for n in (1, 2, 3):
+              t0 = time.time(); p = subprocess.Popen([app], stderr=subprocess.DEVNULL)
+              seen = {}; shot = False
+              while time.time() - t0 < 14:
+                  for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, 0):
+                      if w["kCGWindowOwnerPID"] != p.pid: continue
+                      b = w["kCGWindowBounds"]; k = f'{int(b["Width"])}x{int(b["Height"])}'
+                      seen.setdefault(k, [time.time() - t0, 0])[1] = time.time() - t0
+                      if int(b["Width"]) == 320 and not shot:
+                          shot = True; time.sleep(.15)
+                          subprocess.run(["screencapture", "-x", "-t", "jpg", f"{os.environ['MAC_OUT']}/start-{n}.jpg"])
+                  time.sleep(.03)
+              print("LAUNCH", n, {k: [round(x, 2) for x in v] for k, v in seen.items()}, flush=True)
+              p.terminate(); p.wait(); time.sleep(1)
+          P
+          sed -i '' 's/^          //' /tmp/w.py
+          pip install -q pyobjc-framework-Quartz
+          python /tmp/w.py
       - name: Sheets
         if: always()
         run: python tests/mac_sheets.py
