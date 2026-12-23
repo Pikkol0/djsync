@@ -23,4 +23,4 @@ def sheet(name, files, cols, w):
         print(f"B64 {name} {t[k:k + 4000]}", flush=True)
 
 
-sheet("start", sorted(glob.glob("start-*.jpg")), 3, 700)
+sheet("start", sorted(glob.glob("start-*.png")), 2, 900)

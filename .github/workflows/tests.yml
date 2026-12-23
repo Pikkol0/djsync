@@ -36,30 +36,12 @@ jobs:
           icns=$(ls /Applications/DJSync.app/Contents/Resources/*.icns | head -1)
           echo "ICON $icns $(/usr/libexec/PlistBuddy -c 'Print CFBundleIconFile' /Applications/DJSync.app/Contents/Info.plist)"
           sips -s format png "$icns" --out "$MAC_OUT/icon.png" >/dev/null
-      - name: Splash timing, three launches
+      - name: Font at startup
+        env:
+          PYTHONPATH: .
         run: |
-          export DJSYNC_HOME="$HOME/h"; mkdir -p "$DJSYNC_HOME"
-          cat > /tmp/w.py <<'P'
-          import subprocess, sys, time, os
-          import Quartz
-          app = "/Applications/DJSync.app/Contents/MacOS/DJSync"
-          for n in (1, 2, 3):
-              t0 = time.time(); p = subprocess.Popen([app], stderr=subprocess.DEVNULL)
-              seen = {}; shot = False
-              while time.time() - t0 < 14:
-                  for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionOnScreenOnly, 0):
-                      if w["kCGWindowOwnerPID"] != p.pid: continue
-                      b = w["kCGWindowBounds"]; k = f'{int(b["Width"])}x{int(b["Height"])}'
-                      seen.setdefault(k, [time.time() - t0, 0])[1] = time.time() - t0
-                      if int(b["Width"]) == 320 and not shot:
-                          shot = True; time.sleep(.15)
-                          subprocess.run(["screencapture", "-x", "-t", "jpg", f"{os.environ['MAC_OUT']}/start-{n}.jpg"])
-                  time.sleep(.03)
-              print("LAUNCH", n, {k: [round(x, 2) for x in v] for k, v in seen.items()}, flush=True)
-              p.terminate(); p.wait(); time.sleep(1)
-          P
-          pip install -q pyobjc-framework-Quartz
-          python /tmp/w.py
+          export DJSYNC_HOME="$HOME/h2"
+          for st in recoredbox ios; do python tests/mac_font.py $st 2>&1 | grep -E "FONT|SPLASHTIME|Error|error" || true; done
       - name: Sheets
         if: always()
         run: python tests/mac_sheets.py
