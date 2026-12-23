@@ -77,9 +77,16 @@ def main(argv: List[str]) -> int:
     p.add_argument("folder", type=Path)
     p.add_argument("version")
     p.add_argument("--arch", default="arm64")
+    p.add_argument("--report-only", action="store_true", help="one summary line, never fails on a newer version")
     a = p.parse_args(argv)
     major, _, minor = a.version.partition(".")
     count, bad, top = check(a.folder, (int(major), int(minor or 0)), a.arch)
+    if a.report_only and count:
+        print(f"::notice title=macOS version::{count} files read, {len(bad)} built for a newer macOS than {a.version} "
+              f"(highest: {top[0]}.{top[1]}, {a.arch}); libraries still load when they use nothing newer")
+        for b in bad:
+            print("  " + b)
+        return 0
     for b in bad:
         print(f"::error title=macOS {a.version}::{b}")
     print(f"::notice title=macOS version::{count} files read, all run from macOS {top[0]}.{top[1]} ({a.arch})"

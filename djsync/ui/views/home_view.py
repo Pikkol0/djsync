@@ -679,6 +679,11 @@ class HomeView(View):
                 out.setObjectName("home_eject")
                 out.setToolTip(t("eject.hint"))
                 actions.addWidget(out)
+        elif self.ctrl.is_ejecting(s.drive):                     # 1.5.1 (B167) : pas de « Ouvrir » avant la fin
+            wait = button(t("eject.busy"), icon="eject")
+            wait.setObjectName("home_ejecting")
+            wait.setEnabled(False)
+            actions.addWidget(wait)
         else:
             actions.addWidget(button(t("action.connect"), lambda d=s.drive: self.ctrl.connect(d), kind="primary",
                                      icon=icon))

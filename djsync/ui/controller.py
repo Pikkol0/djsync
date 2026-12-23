@@ -24,6 +24,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple, Un
 
 from .. import portable
 from ..audio.player import AudioPlayer
+from ..core.readonly import is_read_only_error
 from ..core.service import MusicService
 from ..core.spotify import SpotifyError, parse_text_list
 from ..core.urlimport import UrlImportError
@@ -91,6 +92,11 @@ def _same_path(a: Any, b: Any) -> bool:
         return str(a) == str(b)
 
 
+def _open_root(ctrl: Any) -> Any:
+    """Racine de la clé ouverte (None : aucune, ou bibliothèque de l'ordinateur)."""
+    return None if getattr(ctrl, "is_local", False) else getattr(getattr(ctrl, "drive", None), "root", None)
+
+
 def _flush() -> None:
     import os
 
@@ -131,10 +137,16 @@ def eject_volume(root: Any) -> bool:
             proc = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
                                   capture_output=True, timeout=30, creationflags=flags)
             return proc.returncode == 0
-        if sys.platform == "darwin":
-            return subprocess.run(["diskutil", "eject", root], capture_output=True, timeout=30).returncode == 0
-        return subprocess.run(["gio", "mount", "-e", root], capture_output=True, timeout=30).returncode == 0
-    except (OSError, subprocess.SubprocessError):
+        cmd = ["diskutil", "eject", root] if sys.platform == "darwin" else ["gio", "mount", "-e", root]
+        proc = subprocess.run(cmd, capture_output=True, timeout=30, creationflags=flags)
+        if proc.returncode == 0:                    # 1.5.1 (B167) : noté au journal, comme sous Windows
+            log.info("Drive %s ejected (%s)", root, cmd[0])
+            return True
+        said = (proc.stderr or proc.stdout or b"").decode("utf-8", "replace").strip()
+        log.info("Drive %s not ejected (%s, code %s): %s", root, cmd[0], proc.returncode, said[:300])
+        return False
+    except (OSError, subprocess.SubprocessError) as exc:
+        log.info("Drive %s not ejected: %s", root, exc)
         return False
 
 
@@ -252,6 +264,7 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
         self._job_seq = 0
         self._connecting = False
         self._connect_failed: Set[str] = set()
+        self._ejecting: Any = None                   # 1.5.1 (B167) : clé en cours d'éjection
         self._user_disconnected = False
         self._preview_dir: Optional[Path] = None
         self._preview_files: Dict[str, str] = {}
@@ -411,6 +424,8 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
         les autres langues, les autres restent en anglais."""
         if is_offline_error(exc):
             return t("error.offline")
+        if is_read_only_error(exc, _open_root(self)):         # 1.5.1 (B168)
+            return t("error.drive_read_only")
         if known_error(exc):
             return t(known_error(exc))
         if isinstance(exc, ShmRepairError):            # 1.4.3 (B105) : nomme la clé, dit quoi faire
@@ -539,6 +554,25 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
             log.debug("Handled error in full_on_open", exc_info=True)  # 1.4.3 (A3-4)
             return False
 
+    def is_ejecting(self, drive: Any) -> bool:
+        """1.5.1 (B167) : cette clé (UsbDrive, lettre ou chemin) est-elle en cours d'éjection ?"""
+        busy = self._ejecting
+        if busy is None or drive is None:
+            return False
+        if isinstance(drive, str):
+            return drive.rstrip(":\\/").upper() == str(busy.letter or "?").upper() or _same_path(drive, busy.root)
+        root = getattr(drive, "root", None)
+        return root is not None and not getattr(drive, "is_local", False) and _same_path(root, busy.root)
+
+    def _gone_on_open(self, drive: Any, exc: BaseException) -> bool:
+        """1.5.1 (B167) : la clé qu'on voulait ouvrir n'est plus là (éjectée ou retirée entre-temps)."""
+        if not isinstance(drive, UsbDrive) or not isinstance(exc, (DatabaseOpenError, DriveNotFoundError)):
+            return False
+        try:
+            return not Path(drive.root).exists()
+        except OSError:
+            return True
+
     def free_key_space(self, drive: UsbDrive) -> None:
         """Règle 4 : « Libérer de la place » : copies automatiques purgées (2 gardées de chaque sorte, points
         intacts), place gagnée annoncée, puis la clé est rouverte si elle n'est plus pleine."""
@@ -560,12 +594,18 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
 
         self.dispatcher.submit(work, ok, self._on_error, pool="db")
 
-    def _on_error(self, exc: BaseException) -> None:
+    def _on_error(self, exc: BaseException, root: Any = None) -> None:
+        """`root` : la clé concernée, si ce n'est pas celle qui est ouverte (échec à l'ouverture)."""
+        root = root or _open_root(self)
         if self.drive_gone():                          # B22 : plus de « disk I/O error » brut
             self._drive_removed(exc)
             return
         if self._after_removal(exc):                   # rc.4 (B22) : suites du retrait, déjà annoncé
             log.info("Error after the drive was removed, not shown: %s", exc)
+            return
+        if is_read_only_error(exc, root):              # 1.5.1 (B168) : ni texte brut, ni proposition de rapport
+            log.info("Read-only drive %s: %s", root or "?", exc)
+            self.message("error", t("error.drive_read_only"))
             return
         full = self.full_error(exc)                    # 1.4.2 (A6-6) : avant la piste du rebranchement (B28)
         if full is not None:
@@ -757,6 +797,9 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
         """Ouvre la bibliothèque d'une clé (lettre forcée « E », chemin, ou UsbDrive détecté)."""
         if self._connecting:
             return
+        if self.is_ejecting(drive):                  # 1.5.1 (B167) : le clic attendait, puis la clé n'était plus là
+            self.message("info", t("eject.wait"))
+            return
         self._connecting = True
         self._user_disconnected = False
         self.flush_merges()                         # 1.3.2 (C82) : fusions en attente écrites avant de changer
@@ -838,12 +881,17 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
         def err(exc: BaseException) -> None:
             self._connecting = False
             failed = str(drive.root if isinstance(drive, (UsbDrive, LocalRekordbox)) else drive)
+            if self._gone_on_open(drive, exc):          # 1.5.1 (B167) : message clair, sans rapport
+                log.info("Drive %s no longer present, not opened: %s", failed, exc)
+                self.message("warn", t("msg.drive_gone", drive=drive.label or failed))
+                self.refresh_drives()
+                return
             self._connect_failed.add(failed)
             if self.full_on_open(drive):               # 1.4.2 (A6-6, règle 4) : clé pleine, ne s'ouvre plus
                 log.info("Drive %s full, cannot be opened: %s", failed, exc)
                 self._emit("key_full_open", drive)
                 return
-            self._on_error(exc)
+            self._on_error(exc, drive.root if isinstance(drive, UsbDrive) else None)
 
         self.dispatcher.submit(work, ok, err, pool="db")
 
@@ -924,6 +972,7 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
             self.analysis.cancel()
         self.player.stop()
         self.library, self.drive = None, None
+        self._ejecting = drive                      # 1.5.1 (B167) : ne peut plus être rouverte avant la fin
         self._user_disconnected = True
         self.playlists = []
         self.service.set_library(None)
@@ -950,6 +999,10 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
             return True if same else eject_volume(drive.root)
 
         def ok(ejected: bool) -> None:
+            self._ejecting = None
+            if ejected and not same:                  # 1.5.1 (B167) : plus proposée, sans attendre le prochain contrôle
+                self.drives = [d for d in self.drives if not _same_path(d.root, drive.root)]
+            self._emit("drives")
             self.libraries.note()                     # 1.4.4 (A08) : mémoire notée au journal
             if pdb_left:
                 self.message("warn", t("eject.pdb_stale", detail=pdb_left[0]))
@@ -968,7 +1021,12 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
                 self.message("warn", text)
             self.refresh_drives()
 
-        self.dispatcher.submit(work, ok, self._on_error, pool="db")
+        def err(exc: BaseException) -> None:
+            self._ejecting = None
+            self._emit("drives")
+            self._on_error(exc)
+
+        self.dispatcher.submit(work, ok, err, pool="db")
 
     def _poll(self) -> None:
         """Surveille le branchement/débranchement des clés (toutes les 4 s, hors thread UI)."""

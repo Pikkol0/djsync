@@ -3,7 +3,7 @@
 Numérotation : thème en 3 lettres + n° (voir `revues/numerotation-tests.md`) ; dans le suivi : « 151 · STY-40 ».
 Règle : un test OK sous Windows est validé ; Mac et Linux seulement pour un point qui leur est propre.
 
-Fiches codées : B162, B164, B165, B166, C354, C355.
+Fiches codées : B162, B164, B165, B166, B167, B168, C354, C355.
 Tests automatiques : `tests/test_v151.py`. La suite complète tourne aussi avec Qt 6.7.3, celui de la version Mac Intel
 (`ci/full/*`, lots « tests Qt 6.7 »). Pour chaque build Mac, `packaging/check_macos_min.py` vérifie que tous les
 fichiers de l'app acceptent la version de macOS annoncée.
@@ -23,6 +23,13 @@ fichiers de l'app acceptent la version de macOS annoncée.
 |---|---|---|---|---|
 | PSN-6 | Auteur | Windows | Accueil ▸ « Préparer les nouveaux sons », Commencer. Décocher « Lancer la lecture au son suivant » (sous le compteur), puis Entrée, puis Passer. | Le son suivant s'ouvre sans jouer, curseur sur le passage fort ; Espace le lance de là. La case reste décochée d'un son à l'autre et au lancement suivant. |
 | PSN-7 | Auteur | Windows | Paramètres ▸ Téléchargement et analyse ▸ Grille et repères : « Préparer les nouveaux sons : lancer la lecture au son suivant ». Le remettre, puis rouvrir le mode. | Même réglage aux deux endroits ; activé par défaut ; activé, chaque son joue dès qu'il s'ouvre, comme en 1.5.0. |
+
+### Clé éjectée ou en lecture seule (B167, B168)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| CLE-14 | Auteur | Windows | Clé ouverte : Accueil ▸ « Éjecter », et regarder aussitôt la carte de la clé et le volet. | Pendant l'éjection, la carte montre « Éjection… » (bouton grisé) au lieu d'« Ouvrir », et le volet ne propose plus d'y passer. À la fin, message « vous pouvez la débrancher », la carte disparaît. Aucune erreur « Database not found ». |
+| CLE-15 | Auteur | Windows | Carte SD avec son verrou mis (ou clé en lecture seule) : l'ouvrir, puis créer une playlist. | Message « Cette clé est en lecture seule : vérifiez le verrou de la carte SD, puis rebranchez-la. » ; ni « Errno 30 », ni proposition de rapport. |
 
 ### Mac : textes et démarrage (B164, B165)
 
