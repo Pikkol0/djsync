@@ -25,7 +25,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 KINDS = (("exe", lambda n: n == "DJSync.exe" or n.endswith("windows.zip")),
-         ("dmg", lambda n: n.endswith(".dmg")),
+         ("dmg_intel", lambda n: n == "DJSync-macOS-Intel.dmg"),               # 1.5.1 (C354)
+         ("dmg", lambda n: n.endswith(".dmg") and "Intel" not in n),
          ("linux", lambda n: n.endswith(".tar.gz")))
 
 

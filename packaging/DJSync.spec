@@ -109,6 +109,11 @@ else:
               icon="djsync_icon.png")
     coll = COLLECT(exe, a.binaries, a.datas, name="DJSync", upx=False)
     if sys.platform == "darwin":
+        # 1.5.1 (B166, C354): the macOS version Qt really needs (6.12 on Apple silicon: 14; 6.7 on Intel: 11).
+        # packaging/check_macos_min.py checks every file of the app against it.
+        import platform as _platform
+
+        MACOS_MIN = "14.0" if _platform.machine() == "arm64" else "11.0"
         app = BUNDLE(coll, name="DJSync.app", icon="djsync_icon.png", bundle_identifier="io.github.pikkol0.djsync",
                      info_plist={"CFBundleShortVersionString": __import__("os").environ.get("DJSYNC_VERSION", "1.0").split("-")[0],
-                                 "NSHighResolutionCapable": True, "LSMinimumSystemVersion": "11.0"})
+                                 "NSHighResolutionCapable": True, "LSMinimumSystemVersion": MACOS_MIN})

@@ -345,7 +345,24 @@ def px(n: float) -> int:
 def font_pt(rel: float = 0.0) -> float:
     """Taille de police (points) : base x zoom, + `rel` points (titres). Vibe garde 10 pt (1.4.5). 1.5.0-rc.3 :
     reCOREdbox 8,25 pt = 11 px (C297, Rekordbox), iOS 10,5 pt (ergonomie iPad), Vintage 9 pt (Tahoma 12 px)."""
-    return (base_pt() + rel) * _ZOOM
+    return (base_pt() + rel) * _ZOOM * pt_scale()
+
+
+def pt_scale() -> float:
+    """1.5.1 (B164) : un point vaut 1 px sur Mac (72 par pouce), 1,33 px ailleurs (96) : les tailles en points sont
+    converties pour que le texte ait la même hauteur en pixels que sous Windows et Linux (1 : rien à convertir)."""
+    if sys.platform != "darwin":
+        return 1.0
+    dpi = 72.0
+    try:
+        from PySide6.QtGui import QGuiApplication
+
+        screen = QGuiApplication.primaryScreen() if QGuiApplication.instance() is not None else None
+        if screen is not None:
+            dpi = screen.logicalDotsPerInchY() or dpi
+    except Exception:  # noqa: BLE001 - valeur normale d'un Mac
+        pass
+    return 96.0 / dpi
 
 
 def base_pt() -> float:
@@ -1152,7 +1169,28 @@ def apply(app: object, zoom_percent: Optional[float] = None) -> None:
     except (AttributeError, TypeError):
         pass
     app.setFont(f)                              # type: ignore[attr-defined]
+    if sys.platform == "darwin":
+        same_font_everywhere(app)
     app.setStyleSheet(stylesheet())             # type: ignore[attr-defined]
+
+
+# Types de widgets pour lesquels macOS donne à Qt une police à part (QApplicationPrivate::initializeWidgetFontHash)
+SYSTEM_FONT_CLASSES = ("QMenu", "QMenuBar", "QMessageBox", "QLabel", "QTipLabel", "QTitleBar", "QStatusBar",
+                       "QMdiSubWindowTitleBar", "QDockWidgetTitle", "QPushButton", "QCheckBox", "QRadioButton",
+                       "QToolButton", "QAbstractItemView", "QListView", "QHeaderView", "QListBox", "QComboMenuItem",
+                       "QComboLineEdit", "QSmallFont", "QMiniFont")
+
+
+def same_font_everywhere(app: object) -> int:
+    """1.5.1 (B164) : macOS donne une police à part (10 à 13 pt) aux textes, boutons, menus et listes ; Qt ne les oublie
+    au `setFont` de l'application qu'une fois sa boucle lancée : au démarrage, une partie des textes gardait la taille
+    du système. Chaque type qui s'écarte de la police de l'application la reprend. Nombre de types remis."""
+    font, n = app.font(), 0                      # type: ignore[attr-defined]
+    for name in SYSTEM_FONT_CLASSES:
+        if app.font(name) != font:               # type: ignore[attr-defined]
+            app.setFont(font, name)              # type: ignore[attr-defined]
+            n += 1
+    return n
 
 
 # ------------------------------------------------------------------ aperçus (1.5.0-rc.2, C288, C291)

@@ -105,7 +105,10 @@ class PrepRun:
         self.cues_box.setToolTip(t("prep.cues_tip"))
         self.cues_box.setChecked(self.cues)
         self.cues_box.toggled.connect(lambda on: self._set_cues(ed, on))
-        row.addWidget(self.cues_box)
+        self.play_box = QCheckBox(t("prep.autoplay"))            # 1.5.1 (C355)
+        self.play_box.setToolTip(t("prep.autoplay_tip"))
+        self.play_box.setChecked(bool(self.ctrl.settings.prep_autoplay))
+        self.play_box.toggled.connect(self._set_autoplay)
         self.all_btn = button(t("prep.cues_all"), lambda: self.ask_cues_for_rest(ed), tooltip=t("prep.cues_all_tip"))
         self.all_btn.setEnabled(self.index + 1 < len(self.tracks))
         row.addWidget(self.all_btn)
@@ -118,7 +121,11 @@ class PrepRun:
         bar.setRange(0, len(self.tracks))
         bar.setValue(self.index)
         bar.setTextVisible(False)
-        col.addWidget(bar)
+        opts = hbox(spacing=theme.px(14))                        # 1.5.1 (C355) : choix du mode à côté de l'avancement
+        opts.addWidget(self.cues_box)
+        opts.addWidget(self.play_box)
+        opts.addWidget(bar, 1)
+        col.addLayout(opts)
         for key, fn in ((Qt.Key_Return, self._enter), (Qt.Key_Enter, self._enter), (Qt.Key_PageDown, self.skip)):
             sc = QShortcut(QKeySequence(key), ed)
             sc.setContext(Qt.WidgetWithChildrenShortcut)
@@ -143,9 +150,17 @@ class PrepRun:
         else:
             ed.cue_panel.remove_suggested()
 
+    def _set_autoplay(self, on: bool) -> None:
+        """1.5.1 (C355) : même réglage que dans les Paramètres ; vaut dès le son suivant."""
+        s = self.ctrl.settings
+        if s.prep_autoplay != on:
+            s.prep_autoplay = on
+            self.ctrl.save_settings_quiet()
+            self.ctrl._emit("prep_autoplay", on)
+
     # ---------------------------------------------------------------- son ouvert
     def loaded(self, ed: Any) -> None:
-        """Grille et cues du son lus : lecture depuis un passage fort, cues proposés."""
+        """Grille et cues du son lus : lecture depuis un passage fort (réglable, C355), cues proposés."""
         ed.canvas.setFocus()
         at = float(ed._downbeat_service_call("downbeat_at", -1.0)) * 1000.0 if ed._db_pending else -1.0
         if at >= 0:
@@ -154,7 +169,10 @@ class PrepRun:
             ms = strong_ms([h for h, _c in ed.detail], ed.beats)
         if not ed.ctrl.file_missing(ed.track):
             ed.ctrl.player.stop()
-            ed.play_from(ms)
+            if self.ctrl.settings.prep_autoplay:
+                ed.play_from(ms)
+            else:                                            # 1.5.1 (C355) : curseur posé au même endroit, Espace lance
+                ed.go_to(ms)
             if self.cues:
                 self._suggest(ed)
             nxt = self.tracks[self.index + 1] if self.index + 1 < len(self.tracks) else None
