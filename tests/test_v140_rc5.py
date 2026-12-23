@@ -78,7 +78,11 @@ def test_b87_pyside_pinned_for_tests_and_builds():
     for wf in ("tests.yml", "windows.yml"):
         text = (ROOT / ".github" / "workflows" / wf).read_text("utf-8")
         installs = [ln for ln in text.splitlines() if "pip install -r requirements.txt" in ln]
-        assert installs and all("-c packaging/constraints.txt" in ln for ln in installs), wf
+        # 1.5.1 (C354) : la version Mac Intel a ses propres versions (Qt 6.7), épinglées elles aussi
+        intel = [ln for ln in installs if "-c packaging/constraints-macos-intel.txt" in ln]
+        rest = [ln for ln in installs if ln not in intel]
+        assert rest and all("-c packaging/constraints.txt" in ln for ln in rest), wf
+    assert "PySide6-Essentials==" in (ROOT / "packaging" / "constraints-macos-intel.txt").read_text("utf-8")
 
 
 # ------------------------------------------------------------------ B85 : barre d'une playlist

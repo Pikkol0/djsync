@@ -1111,6 +1111,8 @@ class DJSyncApp(QMainWindow):
                 self._set_compact_small(False)
                 small = self._sidebar_need() > self.sidebar.height()
             self._set_compact_small(small)
+        except RuntimeError:                       # 1.5.1 (C354) : fenêtre fermée entre-temps (Qt 6.7 appelle quand même)
+            log.debug("Sidebar gone in _fit_sidebar", exc_info=True)
         finally:
             self._fitting = False
 
