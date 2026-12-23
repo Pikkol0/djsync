@@ -1169,9 +1169,9 @@ def apply(app: object, zoom_percent: Optional[float] = None) -> None:
     except (AttributeError, TypeError):
         pass
     app.setFont(f)                              # type: ignore[attr-defined]
-    if sys.platform == "darwin":
-        same_font_everywhere(app)
     app.setStyleSheet(stylesheet())             # type: ignore[attr-defined]
+    if sys.platform == "darwin":                # 1.5.1 (B164) : après la feuille de style, qui les fait reprendre à Qt
+        same_font_everywhere(app)
 
 
 # Types de widgets pour lesquels macOS donne à Qt une police à part (QApplicationPrivate::initializeWidgetFontHash)
@@ -1182,9 +1182,10 @@ SYSTEM_FONT_CLASSES = ("QMenu", "QMenuBar", "QMessageBox", "QLabel", "QTipLabel"
 
 
 def same_font_everywhere(app: object) -> int:
-    """1.5.1 (B164) : macOS donne une police à part (10 à 13 pt) aux textes, boutons, menus et listes ; Qt ne les oublie
-    au `setFont` de l'application qu'une fois sa boucle lancée : au démarrage, une partie des textes gardait la taille
-    du système. Chaque type qui s'écarte de la police de l'application la reprend. Nombre de types remis."""
+    """1.5.1 (B164) : macOS donne une police à part (10 à 13 pt) aux textes, boutons, menus et listes ; Qt les reprend
+    à la première feuille de style posée (et à un changement clair / sombre du système), même après `setFont` : au
+    démarrage, une partie des textes gardait la taille du système. Chaque type qui s'écarte de la police de
+    l'application la reprend. Nombre de types remis."""
     font, n = app.font(), 0                      # type: ignore[attr-defined]
     for name in SYSTEM_FONT_CLASSES:
         if app.font(name) != font:               # type: ignore[attr-defined]

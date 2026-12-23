@@ -57,6 +57,8 @@ def test_b164_every_kind_of_text_takes_the_app_font():
         assert theme.same_font_everywhere(app) == 3
         assert all(app.font(n).pointSizeF() == before.pointSizeF() for n in theme.SYSTEM_FONT_CLASSES)
         assert theme.same_font_everywhere(app) == 0                                  # rien à refaire
+        src = Path(theme.__file__).read_text(encoding="utf-8").split("def apply(app")[1]
+        assert src.index("app.setStyleSheet(") < src.index("same_font_everywhere(app)")     # Qt les reprend à la feuille
     finally:
         app.setFont(before)
 
