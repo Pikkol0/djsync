@@ -6,7 +6,11 @@ permissions:
   contents: read
 jobs:
   mac-check:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-14, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
       DJSYNC_ERROR_REPORTS: "off"
