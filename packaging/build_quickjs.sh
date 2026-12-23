@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# 1.5.1 (C354): QuickJS-NG (qjs) built for the machine running the script. Used for the Intel Mac build: the published
-# qjs-darwin-x86_64 follows the macOS of the machine that built it, this one runs from macOS 11.
+# 1.5.1 (B166, C354): QuickJS-NG (qjs) built for the machine running the script. Used for the two Mac builds: the
+# published qjs-darwin-* follow the macOS of the machine that built them (26 for v0.18.0), these run from the macOS
+# given in MACOSX_DEPLOYMENT_TARGET (14 on Apple silicon, 11 on Intel).
 #   MACOSX_DEPLOYMENT_TARGET=11.0 packaging/build_quickjs.sh out/      # -> out/qjs
 set -euo pipefail
 OUT="$(mkdir -p "${1:-out}" && cd "${1:-out}" && pwd)"
