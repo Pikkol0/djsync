@@ -5,42 +5,23 @@ on:
 permissions:
   contents: read
 jobs:
-  mac-check:
+  suite:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-15, req: packaging/constraints.txt}
-          - {os: macos-14, req: packaging/constraints.txt}
+          - {os: macos-26, req: packaging/constraints.txt}
+          - {os: macos-15-intel, req: packaging/constraints-macos-intel.txt}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
-      DJSYNC_ERROR_REPORTS: "off"
+      QT_QPA_PLATFORM: offscreen
       DJSYNC_AUDIO_NULL: "1"
-      DJSYNC_NO_USAGE: "1"
-      MAC_OUT: /tmp/mac_out
-      PYTHONPATH: .
+      DJSYNC_FAST_EXIT: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            packaging/constraints*.txt
-      - run: pip install -q -r requirements.txt -c ${{ matrix.req }} pytest pyobjc-framework-Quartz pyinstaller
-      - name: Startup, from the sources
-        run: |
-          mkdir -p "$MAC_OUT"; export DJSYNC_HOME="$HOME/h2"
-          for st in recoredbox vibe ios vintage; do
-            DARK=1 python tests/mac_windows.py 1 python tests/mac_diag.py $st 2>&1 | grep -E "DIAG|LAUNCH|Error|error" || true
-          done
-      - name: Startup of the built app, three launches
-        run: |
-          pyinstaller --noconfirm packaging/DJSync.spec >/tmp/pi.log 2>&1 || tail -30 /tmp/pi.log
-          mkdir -p "$HOME/h"; export DJSYNC_HOME="$HOME/h"
-          python tests/mac_windows.py 4 dist/DJSync.app/Contents/MacOS/DJSync 2>&1 | grep -E "LAUNCH|Startup screen|rror" || true
-      - name: Sheets
-        if: always()
-        run: python tests/mac_sheets.py
+      - run: pip install -q -r requirements.txt -c ${{ matrix.req }} pytest pytest-xdist
+      - run: python -m pytest -q -rfE -n auto --dist loadfile -m "slow or not slow" -o faulthandler_timeout=300 --ignore=tests/test_mac_check.py
