@@ -22,7 +22,7 @@ fichiers de l'app acceptent la version de macOS annoncée.
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
 | PSN-6 | Auteur | Windows | Accueil ▸ « Préparer les nouveaux sons », Commencer. Décocher « Lancer la lecture au son suivant » (sous le compteur), puis Entrée, puis Passer. | Le son suivant s'ouvre sans jouer, curseur sur le passage fort ; Espace le lance de là. La case reste décochée d'un son à l'autre et au lancement suivant. |
-| PSN-7 | Auteur | Windows | Paramètres ▸ Téléchargement ▸ Grille et repères : « Préparer les nouveaux sons : lancer la lecture au son suivant ». Le remettre, puis rouvrir le mode. | Même réglage aux deux endroits ; activé par défaut ; activé, chaque son joue dès qu'il s'ouvre, comme en 1.5.0. |
+| PSN-7 | Auteur | Windows | Paramètres ▸ Téléchargement et analyse ▸ Grille et repères : « Préparer les nouveaux sons : lancer la lecture au son suivant ». Le remettre, puis rouvrir le mode. | Même réglage aux deux endroits ; activé par défaut ; activé, chaque son joue dès qu'il s'ouvre, comme en 1.5.0. |
 
 ### Mac : textes et démarrage (B164, B165)
 

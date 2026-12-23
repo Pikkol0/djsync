@@ -332,11 +332,12 @@ def test_buy_links_clean_the_query():
 
 
 def test_buy_entry_is_a_submenu_that_opens_the_store():
-    from PySide6.QtWidgets import QMenu
+    from PySide6.QtWidgets import QApplication, QMenu
 
     from djsync.ui.table import _fill_menu
     from djsync.ui.views.common import buy_entry
 
+    app = QApplication.instance() or QApplication([])  # noqa: F841 - gardée le temps du test
     opened = []
 
     class Ctrl:
@@ -346,7 +347,8 @@ def test_buy_entry_is_a_submenu_that_opens_the_store():
     entry = buy_entry(Ctrl(), "Bicep", "Glue")
     menu = QMenu()
     _fill_menu(menu, [entry])
-    sub = menu.actions()[0].menu()
+    first = menu.actions()[0]                          # gardée : avec Qt 6.7, son sous-menu part avec elle
+    sub = first.menu()
     assert sub is not None and [a.text() for a in sub.actions()][0] == "Beatport"
     sub.actions()[1].trigger()
     assert opened == [("open_url", "https://bandcamp.com/search?q=Bicep+Glue&item_type=t")]
