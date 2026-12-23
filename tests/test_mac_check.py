@@ -69,7 +69,7 @@ def test_accessible_names_seen_by_qt(quiet):  # noqa: F811
         pump(quiet, 0.6, lambda: False)
         name_icon_buttons(quiet)
         for b in quiet.findChildren(QAbstractButton):
-            if not b.isVisible() or b.text().strip():
+            if not b.isVisible() or b.text().strip() or b.metaObject().className() == "QLineEditIconButton":   # loupe de Qt
                 continue
             iface = QAccessible.queryAccessibleInterface(b)
             name = iface.text(QAccessible.Name) if iface else ""

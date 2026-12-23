@@ -63,8 +63,6 @@ jobs:
           wait $s; sleep 6; screencapture -x -t jpg "$MAC_OUT/start-end.jpg"
           lsappinfo list | grep -A3 -i djsync || true
           kill $p || true
-      - uses: actions/upload-artifact@v7
+      - name: Sheets
         if: always()
-        with:
-          name: mac-check
-          path: /tmp/mac_out
+        run: python tests/mac_sheets.py
