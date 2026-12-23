@@ -1,0 +1,5 @@
+# 1.5.1 (C354): exact versions of the macOS build for Intel Macs (DJSync-macOS-Intel.dmg, macOS 11 and later).
+# Qt 6.12 needs macOS 14; PySide6 6.7.3 is the last one whose wheels run on macOS 11. Windows, Linux and Apple silicon
+# keep packaging/constraints.txt. The "Tests" workflow also runs the suite with these versions (job tests-qt67).
+PySide6-Essentials==6.7.3
+rapidfuzz==3.14.7

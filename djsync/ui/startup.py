@@ -74,6 +74,39 @@ def report(step: int, percent: int) -> None:
             log.debug("startup screen", exc_info=True)
 
 
+# 1.5.1 (B165) : modules lourds, chargés l'un après l'autre sur Mac pour rendre la main entre deux (sinon, l'écran de
+# démarrage reste figé, ou n'apparaît pas) ; ailleurs, `from .app import DJSyncApp` les charge d'un coup, comme avant
+HEAVY = ("requests", "mutagen", "numpy", "PIL.Image", "sqlalchemy", "djsync.core.engine", "djsync.core.search",
+         "djsync.db.usb_library", "djsync.db.local_library", "djsync.audio.player", "djsync.ui.controller",
+         "djsync.ui.widgets", "djsync.ui.table", "djsync.ui.views.library_view", "djsync.ui.views.settings_view")
+
+
+def load_modules(first: int, last: int) -> None:
+    """1.5.1 (B165) : Mac : modules lourds chargés un par un, avancement redessiné entre chaque."""
+    if sys.platform != "darwin" or _qt_screen is None:
+        return
+    import importlib
+
+    for i, name in enumerate(HEAVY):
+        try:
+            importlib.import_module(name)
+        except Exception:  # noqa: BLE001 - la vraie erreur, s'il y en a une, viendra de l'import normal
+            log.debug("startup import %s", name, exc_info=True)
+        report(STEP_MODULES, first + (last - first) * (i + 1) // len(HEAVY))
+
+
+def building(done: int, total: int) -> None:
+    """1.5.1 (B165) : Mac : une page de plus est construite (aucun évènement traité : la fenêtre n'est pas prête)."""
+    global _last
+    if sys.platform != "darwin" or _qt_screen is None:
+        return
+    _last = (STEP_LIBRARY, 65 + 30 * done // max(1, total))
+    try:
+        _qt_screen.paint_step(*_last)
+    except Exception:  # noqa: BLE001
+        log.debug("startup screen", exc_info=True)
+
+
 def ready() -> None:
     """La fenêtre est prête : l'écran du lanceur se ferme (l'écran Qt est fermé par la fenêtre)."""
     _post(WM_DJ_READY, 0, 0)

@@ -1,4 +1,4 @@
-# dmgbuild settings: the macOS disk image (DJSync-macOS.dmg), the usual way to get an app on a Mac.
+# dmgbuild settings: the macOS disk image (DJSync-macOS.dmg, DJSync-macOS-Intel.dmg), the usual way to get an app on a Mac.
 #   pip install dmgbuild
 #   dmgbuild -s packaging/dmg_settings.py -D app=dist/DJSync.app -D background=packaging/dmg_background.png \
 #            "DJSync" out/DJSync-macOS.dmg

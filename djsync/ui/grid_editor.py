@@ -338,7 +338,7 @@ class WaveStyleBar(QWidget):
             b.setCursor(Qt.PointingHandCursor)
             b.setFocusPolicy(Qt.NoFocus)
             f = b.font()
-            f.setPointSizeF(max(6.0, f.pointSizeF() * 0.8))
+            f.setPointSizeF(max(6.0 * theme.pt_scale(), f.pointSizeF() * 0.8))
             b.setFont(f)
             b.clicked.connect(lambda _c=False, x=st: self._pick(x))
             lay.addWidget(b)

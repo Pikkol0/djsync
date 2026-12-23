@@ -9,6 +9,7 @@ l'application (core/selfupdate.py) ; `include_prerelease` permet aussi de choisi
 from __future__ import annotations
 
 import json
+import platform
 import re
 import sys
 from dataclasses import dataclass
@@ -47,7 +48,8 @@ def asset_name() -> str:
     if sys.platform == "win32":
         return "DJSync.exe"
     if sys.platform == "darwin":
-        return "DJSync-macOS.dmg"
+        # 1.5.1 (C354) : la version Intel reste Intel, même sur une puce Apple (Rosetta) : elle marche dès macOS 11
+        return "DJSync-macOS.dmg" if platform.machine() == "arm64" else "DJSync-macOS-Intel.dmg"
     return "DJSync-Linux-x86_64.tar.gz"
 
 

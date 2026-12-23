@@ -61,6 +61,7 @@ DWMWCP_ROUNDSMALL = 3
 BLUR_STEP = 6                               # réduction avant agrandissement lissé (≈ flou gaussien)
 CLEAR_STEP = 1                              # 1.5.0-rc.7 (C339) : flou très léger, comme le verre « clair » d'iOS
 REFRESH_MS = 120                            # copie floutée du contenu de dessous, ≈ 8 fois par seconde
+SCROLL_MS = 15                              # 1.5.1 (B162) : pendant un défilement, une copie par image d'écran au plus
 
 
 def blurred(pixmap: Any, step: int = BLUR_STEP) -> Any:
@@ -88,18 +89,21 @@ BACKDROP_SCALE = 0.5                        # 1.5.0-rc.4 (C305) : image de la pa
 
 
 class _Shared:
-    """1.5.0-rc.4 (C305, B148) : une seule image floutée par page (source : la pile des pages de la fenêtre), partagée
-    par tous les cadres en verre (lecteur, haut de page) ; refaite seulement quand le contenu a été redessiné
-    (`dirty`, marqué par le filtre de l'application en Liquid), au plus ≈ 8 fois par seconde ; une fois, puis figée,
-    en mode léger (jusqu'au prochain changement de page ou de taille)."""
+    """1.5.0-rc.4 (C305, B148) : image floutée de la page (source : la pile des pages de la fenêtre) pour tous les
+    cadres en verre (lecteur, haut de page) ; refaite seulement quand le contenu a été redessiné (`dirty`, marqué par le
+    filtre de l'application en Liquid), au plus ≈ 8 fois par seconde ; une fois, puis figée, en mode léger (jusqu'au
+    prochain changement de page ou de taille).
+
+    1.5.1 (B162) : seule la bande de page située derrière chaque cadre est copiée (`strips`), plus la page entière ; et un
+    défilement refait ces bandes tout de suite, à chaque image d'écran : le fond du lecteur suit la liste au lieu de
+    sauter 8 fois par seconde. Même flou, même rendu."""
 
     def __init__(self, source: Any) -> None:
-        from PySide6.QtCore import QTimer
+        from PySide6.QtCore import QElapsedTimer, QTimer
 
         self.source = source
         self.frames: "weakref.WeakSet[Any]" = weakref.WeakSet()
-        self.pixmap: Any = None
-        self._soft: Any = None
+        self.strips: "weakref.WeakKeyDictionary[Any, Any]" = weakref.WeakKeyDictionary()   # cadre -> (image, origine)
         self.dirty = True
         self.stale = True                     # page ou taille changée : à refaire même en mode léger
         self.rendering = False
@@ -108,11 +112,21 @@ class _Shared:
         self._timer.setInterval(REFRESH_MS)
         self._timer.timeout.connect(self.refresh)
         self._timer.start()
+        self._since = QElapsedTimer()         # B162 : dernière copie
+        self._since.start()
+        self._late = QTimer(source)           # B162 : plusieurs pas de défilement dans la même image d'écran
+        self._late.setSingleShot(True)
+        self._late.timeout.connect(self.refresh)
         _SHARED.add(self)
         try:
             source.currentChanged.connect(lambda *_a: self.invalidate())
         except (AttributeError, RuntimeError):
             pass
+
+    @property
+    def pixmap(self) -> Any:
+        """Une des bandes floutées (None : aucune encore)."""
+        return next((pm for pm, _at in self.strips.values()), None)
 
     def invalidate(self) -> None:
         self.dirty = self.stale = True
@@ -127,28 +141,25 @@ class _Shared:
             for sb in (page.findChildren(QScrollBar) if page is not None else ()):
                 if not sb.property("glassWatched"):
                     sb.setProperty("glassWatched", True)
-                    sb.valueChanged.connect(lambda *_a: self.mark())
+                    sb.valueChanged.connect(lambda *_a: self.scrolled())
         except RuntimeError:
             pass
 
-    def soft(self) -> Any:
-        """1.5.0-rc.7 (C339) : la même image, bien plus floue (haut de page : texte par-dessus du texte)."""
-        pm = self.pixmap
-        if pm is None:
-            return None
-        if self._soft is None or self._soft[0] != pm.cacheKey():
-            self._soft = (pm.cacheKey(), blurred(pm, 5))
-        return self._soft[1]
+    def scrolled(self) -> None:
+        """1.5.1 (B162) : la page vient de défiler (elle est déjà à sa nouvelle place) : bandes refaites avant le dessin
+        de cette image d'écran, une fois au plus par image."""
+        self.mark()
+        wait = SCROLL_MS - self._since.elapsed()
+        if wait <= 0:
+            self.refresh()
+        elif not self._late.isActive():
+            self._late.start(int(wait))
 
     def mark(self) -> None:
         if not self.rendering:
             self.dirty = True
 
     def refresh(self, force: bool = False) -> None:
-        from PySide6.QtCore import QPoint
-        from PySide6.QtGui import QColor, QPainter, QPixmap, QRegion
-        from PySide6.QtWidgets import QWidget
-
         from . import motion
 
         from shiboken6 import isValid
@@ -161,31 +172,57 @@ class _Shared:
             frames = [f for f in list(self.frames) if isValid(f) and f.isVisible()]
             if not frames or src.window().isMinimized():
                 return
-            if not force and not self.dirty and not self.stale and self.pixmap is not None:
+            ready = all(f in self.strips for f in frames)
+            if not force and not self.dirty and not self.stale and ready:
                 return
-            if not force and motion.light() and not self.stale and self.pixmap is not None:
+            if not force and motion.light() and not self.stale and ready:
                 return                                        # mode léger : une copie, figée
             if self.stale:
                 self.watch_scrolls()
-            w, h = max(1, int(src.width() * BACKDROP_SCALE)), max(1, int(src.height() * BACKDROP_SCALE))
-            pm = QPixmap(w, h)
-            pm.fill(QColor(0, 0, 0, 0))
-            p = QPainter(pm)
-            p.scale(BACKDROP_SCALE, BACKDROP_SCALE)
             self.rendering = True
             try:
-                src.render(p, QPoint(0, 0), QRegion(src.rect()), QWidget.RenderFlag.DrawChildren
-                           | QWidget.RenderFlag.DrawWindowBackground)
+                for f in frames:
+                    self._copy_behind(f)
             finally:
                 self.rendering = False
-                p.end()
-            self.pixmap = blurred(pm, CLEAR_STEP)                 # 1.5.0-rc.7 (C339) : on devine ce qu'il y a dessous
+            self._late.stop()
+            self._since.restart()
             self.dirty = self.stale = False
             self.renders += 1
             for f in frames:
                 f.update()
         except RuntimeError:                                  # interface en cours de reconstruction
             self.rendering = False
+
+    def _copy_behind(self, frame: Any) -> None:
+        """1.5.1 (B162) : bande de page derrière ce cadre, avec une marge (le flou prend un peu autour) ; bords calés sur
+        une grille fixe, pour que le flou ne tremble pas d'une copie à l'autre."""
+        from PySide6.QtCore import QPoint, QRect
+        from PySide6.QtGui import QColor, QPainter, QPixmap, QRegion
+        from PySide6.QtWidgets import QWidget
+
+        src = self.source
+        win = src.window()
+        at = src.mapFrom(win, frame.mapTo(win, QPoint(0, 0)))
+        soft = bool(getattr(frame, "hairline", False))        # C339 : haut de page, bien plus flou (texte sur texte)
+        grid = 64 if soft else 16
+        x0, y0 = ((v - grid) // grid * grid for v in (at.x(), at.y()))
+        x1, y1 = (-(-(v + grid) // grid) * grid for v in (at.x() + frame.width(), at.y() + frame.height()))
+        box = QRect(x0, y0, x1 - x0, y1 - y0).intersected(src.rect())
+        if box.isEmpty():
+            self.strips.pop(frame, None)
+            return
+        pm = QPixmap(max(1, int(box.width() * BACKDROP_SCALE)), max(1, int(box.height() * BACKDROP_SCALE)))
+        pm.fill(QColor(0, 0, 0, 0))
+        p = QPainter(pm)
+        try:
+            p.scale(BACKDROP_SCALE, BACKDROP_SCALE)
+            src.render(p, QPoint(0, 0), QRegion(box), QWidget.RenderFlag.DrawChildren
+                       | QWidget.RenderFlag.DrawWindowBackground)
+        finally:
+            p.end()
+        pm = blurred(pm, CLEAR_STEP)                          # 1.5.0-rc.7 (C339) : on devine ce qu'il y a dessous
+        self.strips[frame] = (blurred(pm, 5) if soft else pm, box.topLeft())
 
 
 _SHARED: "weakref.WeakSet[_Shared]" = weakref.WeakSet()
@@ -267,16 +304,19 @@ def _make_glass_frame() -> Any:
             self._comp: Any = None
             self._comp_key: Any = None
 
+        def _behind(self) -> Any:
+            """1.5.1 (B162) : (bande floutée derrière ce cadre, sa place dans la page), ou (None, None)."""
+            return self.shared.strips.get(self, (None, None)) if self.shared is not None else (None, None)
+
         @property
         def _backdrop(self) -> Any:
-            if self.shared is None:
-                return None
-            return self.shared.soft() if getattr(self, "hairline", False) else self.shared.pixmap
+            return self._behind()[0]
 
         def set_source(self, source: Optional[QWidget], radius: int = 0) -> None:
             self.source, self.radius = source, radius
             if self.shared is not None:
                 self.shared.frames.discard(self)
+                self.shared.strips.pop(self, None)
             self.shared = shared_backdrop(source) if source is not None else None
             if self.shared is not None:
                 self.shared.frames.add(self)
@@ -336,12 +376,12 @@ def _make_glass_frame() -> Any:
             path = QPainterPath()
             path.addRoundedRect(r, self.radius, self.radius)
             p.setClipPath(path)
-            pm = self._backdrop
+            pm, origin = self._behind()
             if pm is not None:
                 try:
                     win = self.window()
-                    at = self.source.mapFrom(win, self.mapTo(win, QPoint(0, 0)))
-                    k = pm.width() / max(1, self.source.width())
+                    at = self.source.mapFrom(win, self.mapTo(win, QPoint(0, 0))) - origin
+                    k = BACKDROP_SCALE
                     p.setRenderHint(QPainter.SmoothPixmapTransform)
                     if self.lens:
                         p.drawPixmap(0, 0, self._lensed(pm, at, k))
