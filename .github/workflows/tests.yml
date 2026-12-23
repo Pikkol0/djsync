@@ -58,7 +58,6 @@ jobs:
               print("LAUNCH", n, {k: [round(x, 2) for x in v] for k, v in seen.items()}, flush=True)
               p.terminate(); p.wait(); time.sleep(1)
           P
-          sed -i '' 's/^          //' /tmp/w.py
           pip install -q pyobjc-framework-Quartz
           python /tmp/w.py
       - name: Sheets
