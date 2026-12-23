@@ -92,6 +92,11 @@ def _same_path(a: Any, b: Any) -> bool:
         return str(a) == str(b)
 
 
+def _open_root(ctrl: Any) -> Any:
+    """Racine de la clé ouverte (None : aucune, ou bibliothèque de l'ordinateur)."""
+    return None if getattr(ctrl, "is_local", False) else getattr(getattr(ctrl, "drive", None), "root", None)
+
+
 def _flush() -> None:
     import os
 
@@ -133,7 +138,7 @@ def eject_volume(root: Any) -> bool:
                                   capture_output=True, timeout=30, creationflags=flags)
             return proc.returncode == 0
         cmd = ["diskutil", "eject", root] if sys.platform == "darwin" else ["gio", "mount", "-e", root]
-        proc = subprocess.run(cmd, capture_output=True, timeout=30)
+        proc = subprocess.run(cmd, capture_output=True, timeout=30, creationflags=flags)
         if proc.returncode == 0:                    # 1.5.1 (B167) : noté au journal, comme sous Windows
             log.info("Drive %s ejected (%s)", root, cmd[0])
             return True
@@ -419,7 +424,7 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
         les autres langues, les autres restent en anglais."""
         if is_offline_error(exc):
             return t("error.offline")
-        if is_read_only_error(exc, self._drive_root()):      # 1.5.1 (B168)
+        if is_read_only_error(exc, _open_root(self)):         # 1.5.1 (B168)
             return t("error.drive_read_only")
         if known_error(exc):
             return t(known_error(exc))
@@ -549,10 +554,6 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
             log.debug("Handled error in full_on_open", exc_info=True)  # 1.4.3 (A3-4)
             return False
 
-    def _drive_root(self) -> Any:
-        """Racine de la clé ouverte (None : aucune, ou bibliothèque de l'ordinateur)."""
-        return None if self.is_local else getattr(self.drive, "root", None)
-
     def is_ejecting(self, drive: Any) -> bool:
         """1.5.1 (B167) : cette clé (UsbDrive, lettre ou chemin) est-elle en cours d'éjection ?"""
         busy = self._ejecting
@@ -595,7 +596,7 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
 
     def _on_error(self, exc: BaseException, root: Any = None) -> None:
         """`root` : la clé concernée, si ce n'est pas celle qui est ouverte (échec à l'ouverture)."""
-        root = root or self._drive_root()
+        root = root or _open_root(self)
         if self.drive_gone():                          # B22 : plus de « disk I/O error » brut
             self._drive_removed(exc)
             return
