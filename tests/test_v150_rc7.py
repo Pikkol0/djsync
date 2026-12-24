@@ -68,7 +68,7 @@ def test_b156_only_the_main_window_opens_at_startup(tmp_path, monkeypatch, style
 def test_b156_no_console_on_windows(monkeypatch):
     """Tout programme lancé par l'app peut l'être sous Windows sans ouvrir de console."""
     allowed = {"reveal.py", "usb.py", "motion.py", "portable.py"}       # Explorateur, ou Mac / Linux seulement
-    mac = {"diskutil", "gio", "osascript", "hdiutil", "ditto", "/bin/sh"}
+    mac = {"diskutil", "gio", "osascript", "hdiutil", "ditto", "/bin/sh", "/usr/bin/caffeinate"}
     bad = []
     for path in (ROOT / "djsync").rglob("*.py"):
         if path.name in allowed or path.name == "selftest.py":
