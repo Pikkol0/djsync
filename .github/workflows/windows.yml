@@ -1,7 +1,7 @@
 # Builds of DJSync (Windows, macOS, Linux) and GitHub releases.
 #
-# V1.2.0: macOS (DJSync.app, Apple silicon, in a .dmg disk image) and Linux (DJSync folder, tar.gz) are built too,
-# with their own audio-only FFmpeg and QuickJS, self-tested, and attached to the same release.
+# V1.2.0: macOS (DJSync.app, Apple silicon and, from 1.5.1, Intel, in .dmg disk images) and Linux (DJSync folder,
+# tar.gz) are built too, with their own audio-only FFmpeg and QuickJS, self-tested, and attached to the same release.
 #
 # Result: ONE file, DJSync.exe (launcher + application). Users download it, put it anywhere (USB
 # stick root), double-click. On first launch it extracts the application into the hidden folder
@@ -235,22 +235,42 @@ jobs:
             out/DJSync.exe.parts.json
 
   macos:
-    # Apple silicon (arm64). GitHub's Mac runners are sometimes unavailable: the job is then cancelled
-    # without blocking the release; "Re-run failed jobs" on the tag's run later builds the .dmg and
-    # attaches it to the existing release.
-    runs-on: macos-15
+    # Two versions: Apple silicon (arm64, macOS 14+) and, from 1.5.1 (C354, beta), Intel (x86_64, macOS 11+, with
+    # Qt 6.7: packaging/constraints-macos-intel.txt; GitHub's Intel machines stop in autumn 2027).
+    # GitHub's Mac runners are sometimes unavailable: the job is then cancelled without blocking the release;
+    # "Re-run failed jobs" on the tag's run later builds the .dmg and attaches it to the existing release.
+    strategy:
+      fail-fast: false                   # one version failing never holds the other back
+      matrix:
+        include:
+          - {os: macos-15, arch: arm64, dmg: DJSync-macOS.dmg, min: "14.0", artifact: DJSync-macos}
+          - {os: macos-15-intel, arch: x86_64, dmg: DJSync-macOS-Intel.dmg, min: "11.0", artifact: DJSync-macos-intel}
+    name: macos (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 120
+    env:
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.min }}      # FFmpeg, QuickJS: for the announced macOS, not this machine's
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
+        if: matrix.arch == 'arm64'
         with:
           python-version: "3.12"
           cache: pip                       # C64: packages kept from one release to the next
           cache-dependency-path: |
             requirements.txt
             packaging/constraints.txt
+      - name: Python that runs from macOS 11 (Intel)
+        if: matrix.arch == 'x86_64'
+        run: |
+          # the Python of GitHub's machines follows their own macOS; python.org's runs from macOS 10.13
+          curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/python.pkg" https://www.python.org/ftp/python/3.12.10/python-3.12.10-macos11.pkg
+          pkgutil --check-signature "$RUNNER_TEMP/python.pkg" | grep -q "Python Software Foundation"
+          sudo installer -pkg "$RUNNER_TEMP/python.pkg" -target /
+          /Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12 -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Version
         id: name
         run: |
@@ -268,11 +288,23 @@ jobs:
         id: cache
         with:
           path: ffmpeg-out
-          key: ffmpeg-audio-macos-arm64-${{ hashFiles('packaging/build_ffmpeg.sh') }}
+          key: ffmpeg-audio-macos-${{ matrix.arch }}-${{ matrix.min }}-${{ hashFiles('packaging/build_ffmpeg.sh') }}
       - name: Audio-only FFmpeg
         if: steps.cache.outputs.cache-hit != 'true'
-        run: TARGET=native packaging/build_ffmpeg.sh ffmpeg-out
+        run: |
+          command -v nasm >/dev/null || [ "${{ matrix.arch }}" = arm64 ] || brew install -q nasm
+          TARGET=native packaging/build_ffmpeg.sh ffmpeg-out
+      - name: Clean environment (Intel, packages for macOS 11)
+        if: matrix.arch == 'x86_64'
+        run: |
+          python -m pip install -q --upgrade pip
+          # pip would take the packages made for the macOS of this machine (numpy for macOS 14): ask for those of macOS 11
+          pip download -q -d wheels --only-binary=:all: --platform "macosx_11_0_x86_64" --python-version 3.12 \
+            -r requirements.txt -c packaging/constraints-macos-intel.txt
+          pip install -q --no-index --find-links wheels -r requirements.txt -c packaging/constraints-macos-intel.txt
+          pip install -q pyinstaller
       - name: Clean environment
+        if: matrix.arch == 'arm64'
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt -c packaging/constraints.txt pyinstaller
@@ -285,9 +317,14 @@ jobs:
           T=dist/DJSync.app/Contents/MacOS/tools
           mkdir -p "$T"
           cp ffmpeg-out/ffmpeg ffmpeg-out/ffprobe ffmpeg-out/FFMPEG_LICENSE.txt "$T/"
-          curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 --connect-timeout 30 -o "$T/qjs" https://github.com/quickjs-ng/quickjs/releases/latest/download/qjs-darwin-arm64
+          packaging/build_quickjs.sh "$T"          # 1.5.1 (B166): the ready-made one asks for macOS 26
           chmod +x "$T/ffmpeg" "$T/ffprobe" "$T/qjs"
           codesign --force --deep -s - dist/DJSync.app          # ad-hoc signature (required on Apple silicon)
+      - name: Oldest macOS accepted by every file (B166, C354)
+        run: |
+          /usr/libexec/PlistBuddy -c "Print LSMinimumSystemVersion" dist/DJSync.app/Contents/Info.plist | grep -qx "${{ matrix.min }}"
+          # Apple silicon: told in the run, never blocks the release (the Qt 6.12 wheels, made for macOS 14, name newer ones)
+          python packaging/check_macos_min.py dist/DJSync.app ${{ matrix.min }} --arch ${{ matrix.arch }} ${{ matrix.arch == 'arm64' && '--report-only' || '' }}
       - name: Smoke test (DJSync.app alone on a "drive")
         run: |
           usb="$RUNNER_TEMP/usb"; mkdir -p "$usb"
@@ -300,16 +337,16 @@ jobs:
           mkdir -p out
           tiffutil -cathidpicheck packaging/dmg_background.png packaging/dmg_background@2x.png -out "$RUNNER_TEMP/bg.tiff"
           dmgbuild -s packaging/dmg_settings.py -D app=dist/DJSync.app -D background="$RUNNER_TEMP/bg.tiff" \
-            "DJSync" out/DJSync-macOS.dmg
-          hdiutil verify out/DJSync-macOS.dmg
-          mnt=$(hdiutil attach -nobrowse -readonly out/DJSync-macOS.dmg | tail -1 | cut -f3)
+            "DJSync" out/${{ matrix.dmg }}
+          hdiutil verify out/${{ matrix.dmg }}
+          mnt=$(hdiutil attach -nobrowse -readonly out/${{ matrix.dmg }} | tail -1 | cut -f3)
           test -x "$mnt/DJSync.app/Contents/MacOS/DJSync" && test -x "$mnt/DJSync.app/Contents/MacOS/tools/ffmpeg"
           hdiutil detach "$mnt"
-          (cd out && shasum -a 256 DJSync-macOS.dmg > DJSync-macOS.dmg.sha256)
-          echo "::notice title=DJSync-macOS.dmg::$(du -h out/DJSync-macOS.dmg | cut -f1)"
+          (cd out && shasum -a 256 ${{ matrix.dmg }} > ${{ matrix.dmg }}.sha256)
+          echo "::notice title=${{ matrix.dmg }}::$(du -h out/${{ matrix.dmg }} | cut -f1)"
       - uses: actions/upload-artifact@v7
         with:
-          name: DJSync-macos
+          name: ${{ matrix.artifact }}
           path: out/*
       - name: Attach to the release
         if: github.ref_type == 'tag'

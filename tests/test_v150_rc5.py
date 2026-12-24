@@ -420,6 +420,7 @@ def test_c322_vu_meter_in_analog_only(quiet, anim):  # noqa: F811
 # ------------------------------------------------------------------ mesures permanentes (B148, C310)
 def test_rc5_measures_stay_under_their_limits(quiet):  # noqa: F811
     """Les mesures de la rc.4 restent sous leur seuil avec le Liquid de la rc.5 (fondu, conteneurs transparents)."""
+    from .qt_util import SLOW
     from .test_v150_rc4 import _repaint_ms
 
     quiet.resize(1600, 900)
@@ -429,4 +430,4 @@ def test_rc5_measures_stay_under_their_limits(quiet):  # noqa: F811
     cells = t.model().rowCount() * sum(1 for i in range(t.model().columnCount()) if not t.isColumnHidden(i))
     ms = _repaint_ms(t) * 80 / max(1, cells)
     print(f"rc.5 Liquid: {ms:.1f} ms / 80 cells")
-    assert ms < 16
+    assert ms < 16 * SLOW

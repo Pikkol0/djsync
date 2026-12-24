@@ -522,6 +522,13 @@ class SettingsView(View):
             log.debug("Ignored error in _tooltips_toggled", exc_info=True)
         set_tooltips_enabled(on)
 
+    def _prep_play_toggled(self, on: bool) -> None:
+        """1.5.1 (C355)."""
+        s = self.ctrl.settings
+        if s.prep_autoplay != bool(on):
+            s.prep_autoplay = bool(on)
+            self.ctrl.save_settings_quiet()
+
     def _build_usb(self, s: Any) -> None:
         """1.4.3 (A3-8) : Clé USB et dossier de destination (découpé de __init__, même ordre)."""
         # ---- clé USB
@@ -604,6 +611,11 @@ class SettingsView(View):
         self.tempo_grid.setCurrentIndex(max(0, self.tempo_grid.findData(getattr(s, "tempo_grid", "dynamic"))))
         self._row(card, t("settings.analysis_mode"), self.tempo_grid, info=t("settings.analysis_mode_hint"))
         self.cue_var = self._switch(card, t("settings.auto_cue"), s.auto_cue, info=t("settings.auto_cue_hint"))
+        # 1.5.1 (C355) : « Préparer les nouveaux sons », aussi réglable dans le mode lui-même (enregistré tout de suite)
+        self.prep_play_var = self._switch(card, t("settings.prep_autoplay"), s.prep_autoplay,
+                                          info=t("settings.prep_autoplay_hint"))
+        self.prep_play_var.toggled.connect(self._prep_play_toggled)
+        self.ctrl.on("prep_autoplay", self.prep_play_var.setChecked)
 
         card = self._card(t("settings.card_volume"), "volume", key="volume")
         self.gain_var = self._switch(card, t("settings.auto_gain"), s.auto_gain,              # 1.4.3 (C109)

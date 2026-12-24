@@ -6,8 +6,8 @@ Rien à installer sur l'ordinateur : DJSync tourne directement depuis la clé US
 besoin (FFmpeg et le moteur JavaScript pour YouTube sont inclus).
 
 ## Ce qu'il faut
-- Un ordinateur : **Windows 10 ou 11** (64 bits), **macOS 11 ou plus récent** sur puce Apple (M1, M2,
-  M3…) ou **Linux** (x86-64) — macOS et Linux sont en *bêta* — et une connexion internet (recherche,
+- Un ordinateur : **Windows 10 ou 11** (64 bits), **macOS 14 ou plus récent** sur puce Apple (M1, M2,
+  M3…), **macOS 11 ou plus récent** sur Mac Intel (à partir de DJSync 1.5.1) ou **Linux** (x86-64) — macOS et Linux sont en *bêta* — et une connexion internet (recherche,
   téléchargements).
 - **Une clé USB exportée par Rekordbox** : elle doit contenir `PIONEER\rekordbox\exportLibrary.db`.
   Si ce n'est pas le cas, exportez une playlist vers la clé depuis Rekordbox une première fois.
@@ -28,7 +28,9 @@ Choisissez le fichier de votre ordinateur sur la **[page de téléchargement](ht
 
 ### macOS (bêta)
 1. **[Téléchargez DJSync-macOS.dmg](https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-macOS.dmg)**
-   et ouvrez-le.
+   et ouvrez-le. Mac Intel : prenez **DJSync-macOS-Intel.dmg** dans les fichiers de la
+   [version](https://github.com/Pikkol0/djsync/releases) (à partir de la 1.5.1). Un doute ? Menu Pomme ▸ *À propos de ce Mac* : *Puce* = puce
+   Apple, *Processeur* = Intel.
 2. **Glissez DJSync sur votre clé USB** (dans la barre latérale du Finder, sous *Emplacements*).
 3. Ouvrez la clé et **double-cliquez sur DJSync**.
    - **La première fois seulement**, macOS dit qu'il ne peut pas vérifier l'app (elle n'est pas signée par

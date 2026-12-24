@@ -39,7 +39,8 @@ class MissingItem:
     path: str                                      # chemin attendu (affiché)
     playlists: List[str] = field(default_factory=list)
     candidates: List[LibraryTrack] = field(default_factory=list)   # même son, fichier présent
-    found: Optional[Path] = None                   # fichier du même nom trouvé ailleurs (dossier déplacé)
+    found: Optional[Path] = None                   # même son, fichier libre trouvé ailleurs (dossier déplacé)
+    sure: bool = True                              # 1.5.1 (B169) : False : même nom, son pas vérifiable (pas coché d'office)
     offline: bool = False                          # disque du fichier non branché (bibliothèque du PC)
     volume: str = ""                               # 1.3.2-rc.2 (B40) : ce disque (« E: », « /Volumes/Clé »)
     versions: List[LibraryTrack] = field(default_factory=list)   # 1.4.1 (C173) : même son (titre, artiste, ± 3 s)
@@ -111,7 +112,8 @@ def missing_map(lib: Any, tracks: Sequence[LibraryTrack]) -> Dict[int, str]:
 
 
 def index_files(roots: Sequence[Path], names: set, limit: int = 200_000) -> dict:
-    """{nom (casefold): chemin} des fichiers portant l'un des `names`, sous `roots` (parcours borné)."""
+    """{nom (casefold): [chemins]} des fichiers portant l'un des `names`, sous `roots` (parcours borné).
+    1.5.1 (B169) : tous les fichiers du même nom, plus seulement le premier."""
     import os
 
     out: dict = {}
@@ -124,8 +126,10 @@ def index_files(roots: Sequence[Path], names: set, limit: int = 200_000) -> dict
             for f in files:
                 seen += 1
                 k = f.casefold()
-                if k in names and k not in out:
-                    out[k] = Path(folder) / f
+                if k in names:
+                    path = Path(folder) / f
+                    if path not in out.setdefault(k, []):
+                        out[k].append(path)
             if seen > limit:
                 return out
     return out
@@ -418,10 +422,17 @@ class DiagnosticMixin:
                 i.versions += [c for c in i.candidates if c.content_id not in seen]
             wanted = {Path(i.path).name.casefold() for i in out if not i.offline}
             found = index_files(list(dict.fromkeys(roots)), wanted) if wanted else {}
-            for i in out:
-                f = found.get(Path(i.path).name.casefold())
-                if f is not None and not i.offline and f.is_file():
-                    i.found = f
+            if found:                                           # 1.5.1 (B169) : libre, et vraiment le même son
+                from ...core.relink import match_files, owners_of
+
+                free, used = match_files([(i.track, i.path) for i in out if not i.offline], found,
+                                         owners_of([y for y in tracks if present[y.content_id]], lib.absolute_path))
+                for i in out:
+                    if i.track.content_id in free:
+                        i.found, i.sure = free[i.track.content_id]
+                    # le bon fichier sert déjà à un autre son : proposé comme version (« Fusionner avec celle-ci »)
+                    seen = {v.content_id for v in i.versions}
+                    i.versions += [y for y in used.get(i.track.content_id, []) if y.content_id not in seen]
             return out
 
         def done(items: List[MissingItem]) -> None:

@@ -254,7 +254,10 @@ class MissingFilesDialog(BaseDialog):
         if it.found is not None:
             r = self._radio(t("missing.relink", path=str(it.found)), RELINK * 1000)
             r.setToolTip(t("missing.relink_tip"))
-            default = default or r
+            if it.sure:                                          # 1.5.1 (B169) : même nom seulement : à vérifier d'abord
+                default = default or r
+            else:
+                r.setToolTip(t("missing.relink_unsure_tip"))
         dl = self._radio(t("missing.download"), DOWNLOAD * 1000)
         dl.toggled.connect(lambda on: on and self._search_alternatives())
         rm = self._radio(t("missing.remove"), REMOVE * 1000)

@@ -11,8 +11,9 @@ exécutables d'avant.
 """
 from __future__ import annotations
 
-import logging
 import json
+import logging
+import sys
 from typing import Any, Optional
 
 from .. import full_version
@@ -82,6 +83,12 @@ class Splash:
         self._clock = QElapsedTimer()
         self._clock.start()
         self.timer: Any = None
+        if sys.platform == "darwin":            # 1.5.1 (B165) : à l'écran tout de suite, avant tout le reste
+            from .macos import wait_shown
+
+            self.widget.show()
+            self.widget.raise_()
+            log.info("Startup screen shown in %d ms", wait_shown(self.widget))
         from . import motion
 
         motion.set_light(_saved().get("light_mode") == "on")
@@ -106,6 +113,25 @@ class Splash:
         if self.widget is not None:
             self.widget.setPixmap(self.frame(self._scales))
             self.app.processEvents()
+            self._flush()
+
+    def paint_step(self, step: int, percent: int) -> None:
+        """1.5.1 (B165) : avancement redessiné SANS traiter d'évènement : la fenêtre principale se construit."""
+        from .logo import wave_scales
+
+        self.step, self.percent = int(step), max(self.percent, max(0, min(100, int(percent))))
+        if self.widget is not None:
+            if self.timer is not None:
+                self._scales = wave_scales(self._clock.elapsed() / 1000.0)
+            self.widget.setPixmap(self.frame(self._scales))
+            self._flush()
+
+    @staticmethod
+    def _flush() -> None:
+        if sys.platform == "darwin":
+            from .macos import flush
+
+            flush()
 
     def step_text(self) -> str:
         from .startup import STEP_KEYS
@@ -139,12 +165,15 @@ class Splash:
         p.drawRect(0, 0, WIDTH - 1, HEIGHT - 1)
         draw_logo(p, (WIDTH - 56) / 2, 30, 56, accent, scales)
         f = QFont(app.font())
-        f.setPointSizeF(18)
+        from .theme import pt_scale            # 1.5.1 (B164) : mêmes tailles que sous Windows
+
+        scale = pt_scale()
+        f.setPointSizeF(18 * scale)
         f.setBold(True)
         p.setFont(f)
         p.setPen(QColor(TEXT))
         p.drawText(0, 96, WIDTH, 34, Qt.AlignCenter, "DJSync")
-        f.setPointSizeF(9)
+        f.setPointSizeF(9 * scale)
         f.setBold(False)
         p.setFont(f)
         p.setPen(QColor(DIM))

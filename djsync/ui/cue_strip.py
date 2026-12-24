@@ -101,7 +101,7 @@ class CueStrip(QWidget):
             p.end()
             return
         font = QFont(self.font())
-        font.setPointSizeF(max(6.0, theme.font_pt(-3)))
+        font.setPointSizeF(max(6.0 * theme.pt_scale(), theme.font_pt(-3)))
         font.setBold(True)
         p.setFont(font)
         flag_h = mid - theme.px(4)

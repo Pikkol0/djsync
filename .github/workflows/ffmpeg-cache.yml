@@ -36,7 +36,13 @@ jobs:
         run: packaging/build_ffmpeg.sh ffmpeg-out
 
   macos:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15, arch: arm64, min: "14.0"}
+          - {os: macos-15-intel, arch: x86_64, min: "11.0"}          # 1.5.1 (C354): built for macOS 11
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -44,10 +50,13 @@ jobs:
         id: cache
         with:
           path: ffmpeg-out
-          key: ffmpeg-audio-macos-arm64-${{ hashFiles('packaging/build_ffmpeg.sh') }}
+          key: ffmpeg-audio-macos-${{ matrix.arch }}-${{ matrix.min }}-${{ hashFiles('packaging/build_ffmpeg.sh') }}
       - name: Audio-only FFmpeg
         if: steps.cache.outputs.cache-hit != 'true'
-        run: TARGET=native packaging/build_ffmpeg.sh ffmpeg-out
+        run: |
+          export MACOSX_DEPLOYMENT_TARGET=${{ matrix.min }}
+          command -v nasm >/dev/null || [ "${{ matrix.arch }}" = arm64 ] || brew install -q nasm
+          TARGET=native packaging/build_ffmpeg.sh ffmpeg-out
 
   linux:
     runs-on: ubuntu-22.04

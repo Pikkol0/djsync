@@ -18,7 +18,8 @@ INSTALL = """## Download
 | Your computer | File |
 |---|---|
 | **Windows** 10 / 11 | **DJSync.exe** |
-| **macOS** 11+ (Apple silicon: M1, M2, M3…) — *beta* | **DJSync-macOS.dmg** |
+| **macOS** 14+ (Apple silicon: M1, M2, M3…) — *beta* | **DJSync-macOS.dmg** |
+| **macOS** 11+ (Intel Mac) — *beta* | **DJSync-macOS-Intel.dmg** |
 | **Linux** x86-64 — *beta* | **DJSync-Linux-x86_64.tar.gz** |
 
 Put it on your USB drive (or anywhere on the computer) and open it: nothing is installed on the

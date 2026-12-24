@@ -320,6 +320,11 @@ class DJSyncApp(QMainWindow):
         if not getattr(self, "_app_state_watched", False):     # 1.3.0-rc.9 (B32)
             self._app_state_watched = True
             self._watch_app_state()
+            if sys.platform == "darwin":
+                # 1.5.1 (B164) : passage clair / sombre du système : Qt reprend ses tailles de texte, on remet les nôtres
+                qapp = self.qapp
+                qapp.styleHints().colorSchemeChanged.connect(
+                    lambda *_a: QTimer.singleShot(0, lambda: theme.same_font_everywhere(qapp)))
         splash, self._splash = self._splash, None
         if splash is not None:
             splash.close()
@@ -496,20 +501,22 @@ class DJSyncApp(QMainWindow):
         # 1.5.0-rc.2 (C289) : vues construites à la demande (toutes au démarrage, seulement la vue affichée
         # après un changement d'apparence ; les autres à leur ouverture)
         from .lazy_views import LazyViews
+        from .startup import building
 
         classes = {key: cls for key, _label, _icon, cls in TABS}
         stack = self.stack
 
         def make(key: str) -> View:
             view = classes[key](stack, self.ctrl, self.loader)
-            stack.addWidget(view)
+            self._add_page(view)
+            building(len(self.views.values()) + 1, len(TABS))        # 1.5.1 (B165) : écran de démarrage, sur Mac
             return view
 
+        self._float_space = 0
         self.views = LazyViews([key for key, *_rest in TABS], make)
         if not lazy:
             self.views.build_all()
         self.player_bar = PlayerBar(central, self.ctrl, self.loader)
-        self._float_space = 0
         if theme.is_ios():                         # 1.5.0-rc.3 (C299) : lecteur flottant sur le contenu (LiquiDJ)
             self._float_player(central)
         else:
@@ -694,11 +701,16 @@ class DJSyncApp(QMainWindow):
         from .liquid import StickyTops
 
         self._sticky = StickyTops(self, central, self.stack)        # 1.5.0-rc.4 (C305) : haut de page collé
-        self.stack.widgetAdded.connect(lambda i: self._reserve_float(self.stack.widget(i)))
         for i in range(self.stack.count()):
             self._reserve_float(self.stack.widget(i))
         bar.raise_()
         QTimer.singleShot(0, self._place_player)
+
+    def _add_page(self, page: Any) -> None:
+        """Ajoute une page à la pile. 1.5.1 (C354) : place du lecteur flottant gardée ici, sans le signal `widgetAdded`
+        de Qt, absent de Qt 6.7 (version Mac Intel)."""
+        self.stack.addWidget(page)
+        self._reserve_float(page)
 
     def _reserve_float(self, page: Any) -> None:
         """Bas d'une page sous la capsule. 1.5.0-rc.4 (C304) : les listes de toutes les pages défilent sous la capsule
@@ -1098,6 +1110,8 @@ class DJSyncApp(QMainWindow):
                 self._set_compact_small(False)
                 small = self._sidebar_need() > self.sidebar.height()
             self._set_compact_small(small)
+        except RuntimeError:                       # 1.5.1 (C354) : fenêtre fermée entre-temps (Qt 6.7 appelle quand même)
+            log.debug("Sidebar gone in _fit_sidebar", exc_info=True)
         finally:
             self._fitting = False
 
@@ -1401,7 +1415,7 @@ class DJSyncApp(QMainWindow):
             self.stack.removeWidget(ed)
         self._grid_return = back or self._return_target("library")          # 1.3.1 (B29) : page d'origine
         self.grid_editor = GridEditor(self.stack, self.ctrl, track, on_close=self._grid_closed, run=run)
-        self.stack.addWidget(self.grid_editor)
+        self._add_page(self.grid_editor)
         self._show_page(self.grid_editor)
 
     def open_prepare(self, playlist_id: Optional[int] = None, ids: Optional[Sequence[int]] = None,
@@ -1463,7 +1477,7 @@ class DJSyncApp(QMainWindow):
         # 1.4.1-rc.2 (B99) : les autres onglets du Diagnostic restent ouverts derrière (tâche en cours gardée)
         self.uniformize_page = UniformizePage(self.stack, self.ctrl, list(tracks), scope, on_close=self._uni_closed,
                                               choose=choose)
-        self.stack.addWidget(self.uniformize_page)
+        self._add_page(self.uniformize_page)
         self._show_page(self.uniformize_page)
 
     def _open_uniformize_choose(self) -> None:
@@ -1701,7 +1715,7 @@ class DJSyncApp(QMainWindow):
                 self.stack.removeWidget(old)
                 old.close()
         returns[id(page)] = self._return_target("home", exclude=page)
-        self.stack.addWidget(page)
+        self._add_page(page)
         self._show_page(page)
         self.watch_windows(type(page).__name__)
 

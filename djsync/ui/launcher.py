@@ -111,6 +111,7 @@ def main() -> int:
     startup.attach(screen)
     startup.report(startup.STEP_MODULES, 30)
     try:
+        startup.load_modules(30, 64)                # 1.5.1 (B165) : Mac, un par un ; ailleurs : rien
         from .app import DJSyncApp      # import lourd : pendant que l'écran de démarrage est visible
 
         startup.report(startup.STEP_LIBRARY, 65)

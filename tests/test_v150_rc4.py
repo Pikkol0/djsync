@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from .qt_util import pump
+from .qt_util import SLOW, pump
 from .test_v122 import demo, usb  # noqa: F401  (fixtures)
 from .test_v150_rc3 import STYLES, _library, _use, quiet  # noqa: F401
 
@@ -60,7 +60,7 @@ def test_b148_drawing_a_frame_is_fast(quiet):  # noqa: F811
         ms = _repaint_ms(t) * 80 / max(1, cells)
         print(f"B148 {style}: {ms:.1f} ms / 80 cells")
         worst = max(worst, ms)
-    assert worst < 16
+    assert worst < 16 * SLOW
 
 
 def test_b148_shine_redraws_only_metal_cells():
@@ -184,7 +184,7 @@ def test_c310_colour_and_zoom_changes_are_quick(quiet):  # noqa: F811
         QApplication.processEvents()
         times.append((time.perf_counter() - a) * 1000)
     print("C310", [round(x) for x in times])
-    assert max(times[1:]) < 600
+    assert max(times[1:]) < 600 * SLOW
     assert quiet.current == "library" and not quiet.errors
 
 

@@ -1,6 +1,7 @@
 """Lecture des sons, sondage audio, suppression (fichier + analyse)."""
 from __future__ import annotations
 
+from ..errors import FileUsedError
 from .common import *  # noqa: F401,F403 (imports et utilitaires partagés)
 
 
@@ -164,9 +165,10 @@ class TracksMixin:
             if row is None:
                 raise TrackNotFoundError(f"Track not found (id {content_id}).")
             old, anlz, count = row
-            if conn.execute("SELECT 1 FROM content WHERE path = ? COLLATE NOCASE AND content_id != ?",
-                            (rel, content_id)).fetchone():
-                raise LibraryError("Another track of the library already uses this file.")
+            other = conn.execute("SELECT title FROM content WHERE path = ? COLLATE NOCASE AND content_id != ?",
+                                 (rel, content_id)).fetchone()
+            if other:
+                raise FileUsedError(str(other[0] or ""))
             cols = {"path": rel, "fileName": target.name, "fileSize": target.stat().st_size,
                     "informationUpdateCount": _int(count) + 1}
             cols = {k: v for k, v in cols.items() if not self._content_cols or k in self._content_cols}

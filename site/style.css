@@ -617,3 +617,107 @@ h1 { font-stretch: 104%; font-size: clamp(2.2rem, 6.4vw, 3.45rem); line-height: 
 
 /* Vidéos : trois onglets sur une ligne, même sur téléphone */
 @media (max-width: 479px) { #videos .tabs { flex-wrap: nowrap; } #videos .tabs button { flex: 1 1 auto; padding: 9px 8px; font-size: .86rem; } }
+
+/* ---------------------------------------------------------------- téléphone (1.5.1)
+   8 visites sur 10 se font sur téléphone : l'essentiel tient sur le premier écran, chaque rubrique sur un écran ou presque. */
+.m-vids, .send, .os-pick.tabs, .pan-hint, .fact .tiny { display: none; }
+.is-mobile .send { display: flex; width: 100%; }
+@media (min-width: 720px) { .is-mobile .cta .send { width: auto; } }
+.is-mobile .cta .dl-file { display: none; }
+.is-mobile .send-install { margin: 0 0 14px; }
+.vbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(6, 5, 10, .96); }
+.vbox[open] { display: grid; place-items: center; }
+.vbox video { max-width: 100vw; max-height: 100dvh; width: 100%; height: 100%; object-fit: contain; background: none; }
+.vbox .icon-btn { position: absolute; right: 12px; top: calc(12px + env(safe-area-inset-top)); width: 46px; height: 46px; border-radius: 50%; color: #fff; background: rgba(20, 17, 30, .8); border-color: rgba(255, 255, 255, .25); }
+@media (min-width: 720px) { .os article[hidden] { display: flex; } }
+@media (max-width: 719px) {
+  :root { --gut: 16px; }
+  body { font-size: 16px; line-height: 1.5; }
+  html { scroll-padding-top: 34px; }
+  .menu nav.glass { background: color-mix(in srgb, var(--bg) 88%, transparent); }
+  section { padding-top: 54px; } section > a[id]:empty { scroll-margin-top: 54px; }
+  .kicker { margin-bottom: 6px; font-size: .9rem; }
+  h2 { font-size: 1.62rem; margin-bottom: 10px; }
+  .intro { font-size: 1rem; margin-bottom: 18px; }
+  .wide-only, .hero-shot, .hero .pill, #videos { display: none; }
+  .icon-btn { width: 44px; height: 44px; }
+  .bar-in { height: 54px; padding: 0 5px 0 14px; gap: 2px; }
+
+  /* premier écran : ce que c'est, comment l'avoir, les trois vidéos, trois faits */
+  .hero { padding-top: 12px; }
+  .lane { margin-bottom: 14px; } .lane-info { display: none; } .lane-wave { height: 46px; }
+  h1 { margin: 0; font-size: clamp(1.4rem, 6.9vw, 2.1rem); font-stretch: 98%; line-height: 1.08; }
+  .lead { font-size: 1rem; line-height: 1.45; margin: 10px 0 14px; }
+  .hero-grid { gap: 12px; }
+  .cta { gap: 8px; } .cta-note { margin-top: 8px; font-size: .86rem; line-height: 1.4; }
+  .is-mobile .hero .cta .ghost { display: none; }
+  .m-vids { display: grid; grid-template-columns: 38fr 62fr; grid-template-rows: 1fr 1fr; gap: 8px; height: clamp(224px, 62vw, 300px); }
+  .mv { position: relative; overflow: hidden; border: 0; padding: 0; border-radius: var(--r-b); background: #17131f; color: #fff; text-align: left; cursor: pointer; min-width: 0; box-shadow: 0 10px 26px -14px rgba(0, 0, 0, .7); }
+  .mv.tall { grid-row: 1 / 3; }
+  .mv img { width: 100%; height: 100%; object-fit: cover; }
+  .mv::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); background: linear-gradient(180deg, transparent 30%, rgba(8, 6, 14, .88)); }
+  .mv.tall::after { background: linear-gradient(180deg, transparent 40%, #120d1f 72%); }
+  .mv-play { position: absolute; z-index: 1; right: 8px; top: 8px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); }
+  .mv-play svg { width: 16px; height: 16px; margin-left: 2px; }
+  .mv-txt { position: absolute; z-index: 1; left: 10px; right: 8px; bottom: 8px; line-height: 1.2; }
+  .mv-txt b { display: block; font-size: .95rem; } .mv-txt small { font-size: .8rem; color: #d3cfdd; }
+  .facts { grid-template-columns: 1fr 1.2fr .9fr; margin-top: 14px; }
+  .fact { flex-direction: column; gap: 6px; padding: 12px 10px; }
+  .fact + .fact { border-top: 0; border-left: 1px solid var(--g-edge); }
+  .fact .ico { width: 30px; height: 30px; } .fact .ico svg { width: 17px; height: 17px; }
+  .fact b { font-size: .9rem; font-stretch: 96%; line-height: 1.2; }
+  .fact .full { display: none; } .fact .tiny { display: block; font-size: .8rem; line-height: 1.25; margin-top: 3px; }
+
+  /* la platine : la vidéo, les huit pads et le texte ensemble ; la hauteur ne bouge plus d'un pad à l'autre */
+  .deckbox { padding: 0 0 12px; gap: 10px; overflow: hidden; }
+  .stage { border: 0; border-radius: 0; }
+  .pads { order: 1; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 10px; }
+  .pad { min-height: 48px; grid-template-columns: auto 1fr; gap: 5px; padding: 0 4px; font-size: .84rem; font-stretch: 70%; }
+  .pad i { display: none; } .pad b { width: 21px; height: 21px; font-size: .84rem; }
+  .info { order: 2; display: grid; padding: 2px 14px 0; min-height: 0; }
+  .info .panel { display: block; grid-area: 1 / 1; visibility: hidden; } .info .panel.on { visibility: visible; }
+  .info h3 { font-size: 1.14rem; margin-bottom: 5px; } .info p { margin-bottom: 6px; line-height: 1.4; }
+  .info li { font-size: .93rem; line-height: 1.35; margin-top: 4px; }
+  .deck { order: 3; padding: 0 10px; } [data-theme="light"] .deck { margin: 0 10px; }
+  .readout .chip { font-size: .86rem; } .snd { height: 36px; min-width: 44px; justify-content: center; }
+  .track { height: 58px; } .flag { font-size: 12px; } .flag::after { height: 64px; }
+  .bars { display: none; }
+
+  /* captures : agrandies, à faire glisser */
+  .tabs { margin-bottom: 12px; width: 100%; } .tabs button { flex: 1 1 auto; min-height: 44px; padding: 8px 6px; font-size: .92rem; }
+  .shot-text { margin-bottom: 12px; } .shot-text p + p { display: none; }
+  #screens .window { margin: 0 calc(-1 * var(--gut)); border-radius: 0; } #screens .chrome { display: none; } #screens .window::after { display: none; }
+  .pan { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .pan::-webkit-scrollbar { display: none; }
+  .pan img { width: 215vw; max-width: none; }
+  .pan-hint { display: block; margin: 8px 0 0; font-size: .86rem; color: var(--faint); }
+
+  /* listes : libellé à gauche, réponse à droite, tout visible d'un coup */
+  .grp h3, .ver h3 { padding: 11px 14px 9px; } .grp h3 { font-size: 1.06rem; }
+  .grp li { grid-template-columns: minmax(0, 37%) minmax(0, 1fr); gap: 0 12px; padding: 8px 14px; font-size: .92rem; line-height: 1.35; } .grp li.wide { display: block; }
+  .grp li code { white-space: normal; overflow-wrap: anywhere; }
+  .badge { font-size: .78rem; margin-left: 2px; }
+  .note { margin-top: 12px; }
+  .ver + .ver { display: none; } .ver li { padding: 8px 14px; line-height: 1.4; } .more { margin-top: 14px; }
+
+  /* installation : un système à la fois */
+  .os-pick.tabs { display: flex; } .os article[hidden] { display: none; }
+  .os article { padding: 0 16px 14px; } .os h3 { margin: 0 -16px 12px; padding: 12px 16px; } .os .btn { margin: 0 0 12px; }
+  .is-mobile .os .btn.primary { background: var(--g-fill); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); min-height: 46px; }
+  .after { margin-top: 14px; } .star-card { margin-top: 16px; padding: 16px; gap: 12px; }
+  .testers { padding: 18px 16px; gap: 14px; }
+  .testers .links-list { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .testers .links-list a { padding: 11px 12px; font-size: .94rem; line-height: 1.25; } .testers .links-list a small { font-size: .82rem; margin-top: 3px; } .testers .links-list svg { display: none; }
+  #faq .faq { margin-top: 14px !important; } .faq details { padding: 0 14px; } .faq summary { padding: 13px 28px 13px 0; line-height: 1.35; }
+  .last { margin-top: 54px; } .last-in { padding: 26px 18px 92px; } .last img { display: none; } .last .intro { margin-bottom: 16px; } .last-in .last-wave { height: 62px; }
+  footer { padding-top: 22px; } footer nav { gap: 0 18px; } footer nav a { padding: 9px 0; }
+
+  /* guide */
+  .guide-head { padding-top: 22px; } .guide-head h1 { font-size: 2rem; } .guide-head .lead { margin-bottom: 4px; }
+  .guide { gap: 10px; padding-top: 6px; } .doc section { padding-top: 40px; }
+  .toc { top: calc(66px + env(safe-area-inset-top)); margin: 0 calc(-1 * var(--gut)); padding: 8px var(--gut); background: color-mix(in srgb, var(--bg) 93%, transparent); } .toc a { padding: 10px 14px; }
+  .doc section { scroll-margin-top: 66px; }
+  .doc ol.steps { gap: 8px; } .doc ol.steps li { padding: 14px; } .doc ol.steps li::before { left: 14px; top: 12px; width: 28px; height: 28px; font-size: .9rem; }
+  .doc ol.steps h3 { padding-left: 40px; min-height: 26px; display: flex; align-items: center; margin-bottom: 8px; }
+  .table th, .table td { padding: 10px 12px; }
+  #trouble .table tr, #trouble .table th, #trouble .table td { display: block; width: auto; } #trouble .table td { border-top: 0; padding-top: 0; }
+}

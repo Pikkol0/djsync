@@ -5,11 +5,17 @@ from .test_v122 import demo, usb  # noqa: F401  (fixtures)
 
 
 def _c138_library(demo):  # noqa: F811
-    from tests.qt_util import pump
+    from tests.qt_util import SLOW, pump
 
     demo.show_view("library")
     lib = demo.views["library"]
     assert pump(demo, 5, lambda: lib.table.total == 10)
+    # une relecture en arrière-plan peut encore refaire la liste (et sa sélection) : attendre qu'elle soit stable
+    for _ in range(20):
+        rows = lib.table._rows
+        pump(demo, 0.3 * SLOW)
+        if lib.table._rows is rows and lib.table.total == 10:
+            break
     return lib
 
 
@@ -195,12 +201,9 @@ def test_c138_playlist_link_opens_playlist(demo):  # noqa: F811
     lib = _c138_library(demo)
     lib.show_info(True)
     panel = lib.info_panel
-    x = None
-    for r in lib.table.all_rows():
-        if lib._playlist_paths(r.data.content_id):
-            x = r.data
-            break
-    assert x is not None
+    # playlists de chaque son : lues en arrière-plan après l'affichage de la liste
+    assert pump(demo, 5, lambda: any(lib._playlist_paths(r.data.content_id) for r in lib.table.all_rows()))
+    x = next(r.data for r in lib.table.all_rows() if lib._playlist_paths(r.data.content_id))
     _c138_select(demo, lib, x.title)
     assert pump(demo, 3, lambda: bool(getattr(panel, "pl_buttons", [])))
     pid = lib._playlist_paths(x.content_id)[0][0]
