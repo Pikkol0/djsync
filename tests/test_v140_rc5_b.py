@@ -290,6 +290,12 @@ def test_c157_readme_site_and_pages_workflow():
     assert page.count('class="pad"') == 8 and page.count('class="panel') == 8 and "data-clip" not in page
     shots = set(re.findall(r'shots/[\w-]+\.webp', page))
     assert len(shots) == 28 and all((ROOT / "site" / s).is_file() for s in shots)
+    # 1.5.1 : jamais une nouvelle page avec d'anciens styles gardés par le navigateur (adresse liée au contenu).
+    workflow = (ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+    assert "for f in style.css site.js" in workflow and "?v=$v" in workflow
+    for html in ("index.html", "guide.html"):
+        text = (ROOT / "site" / html).read_text(encoding="utf-8")
+        assert text.count('"style.css"') == 1 and text.count('"site.js"') == 1, html
     # C261 : page Guide, styles et comportements communs.
     for name in ("guide.html", "style.css", "site.js", "clips/deck.m4a"):  # C263 : piste de la platine
         assert (ROOT / "site" / name).is_file(), name

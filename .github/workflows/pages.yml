@@ -56,6 +56,15 @@ jobs:
           else
             echo "GoatCounter: no GOATCOUNTER_CODE variable, not added"
           fi
+      # 1.5.1: browsers keep style.css and site.js for 10 minutes: right after an update, a visitor could get the new page
+      # with the old styles (broken layout). The address now changes with the content of the file.
+      - name: Address of the styles and scripts follows their content
+        run: |
+          for f in style.css site.js; do
+            v=$(sha256sum "_site/$f" | cut -c1-10)
+            sed -i "s|\"$f\"|\"$f?v=$v\"|g" _site/*.html
+            for page in _site/index.html _site/guide.html; do grep -q "\"$f?v=$v\"" "$page"; done
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
