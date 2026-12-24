@@ -69,6 +69,9 @@ def report(path: Path) -> List[str]:
     try:
         db = PdbDatabase(data)
         lines.append(f"Tracks: {db.track_count}; playlists/folders: {db.playlist_count()}")
+        if db.misaligned:                                    # 1.5.1 (B172)
+            lines.append(f"  TEXT: {len(db.misaligned)} row(s) with a long text off a multiple of 4 (some players may "
+                         "freeze while browsing; DJSync repairs it when the drive is opened)")
     except PdbError as exc:
         ok = False
         lines.append(f"Full load: FAILED: {exc}")

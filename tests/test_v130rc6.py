@@ -81,11 +81,10 @@ def test_track_rows_take_the_rekordbox_values():
         for tpl in (None, template):
             row = rows.read_track(rows.build_track(meta, 9, 1, 1, 0, tpl), 0)
             fx = row["fixed"]
-            assert struct.unpack_from("<HH", fx, 0x18) == (29758, 1535)
-            assert 0 < struct.unpack_from("<I", fx, 0x14)[0] < 1 << 28
+            assert struct.unpack_from("<II", fx, 0x14) == (0, 0)      # 1.5.1 (B173) : identité Rekordbox, aucune ici
             assert (row["strings"]["unk2"], row["strings"]["unk3"], row["strings"]["unk4"]) == ("", "1", "")
             out.append((meta.path, struct.unpack_from("<I", fx, 0x14)[0], struct.unpack_from("<I", fx, 0x30)[0]))
-    assert len({x[1] for x in out}) == 3                        # propre à chaque son (plus celui du modèle)
+    assert {x[1] for x in out} == {0}                           # jamais celle du modèle
     assert {x[2] for x in out if x[0].endswith(".m4a")} == {0}  # m4a : débit à 0, comme Rekordbox
     assert {x[2] for x in out if x[0].endswith(".mp3")} == {320}
 
@@ -140,8 +139,8 @@ def test_migration_moves_djsync_analysis_and_rewrites_export_pdb(tmp_path):
         pdb = pdb_of(usb)
         assert pdb.track_row(a.path)["strings"]["analyze_path"] == new_a
         assert {p: pdb.track_row(p)["id"] for p in (a.path, b.path)} == before
-        markers = {struct.unpack_from("<I", pdb.track_row(p)["fixed"], 0x14)[0] for p in (a.path, b.path)}
-        assert len(markers) == 2                                       # lignes refaites une fois pour tous
+        markers = {struct.unpack_from("<II", pdb.track_row(p)["fixed"], 0x14) for p in (a.path, b.path)}
+        assert markers == {(0, 0)}                                      # lignes refaites une fois pour tous
         assert lib.pdb_status().state == "ok"
         assert lib.migrate_analysis() == 0                             # rien de plus à l'ouverture suivante
     # le natif n'est jamais déplacé : la clé de test n'a que des sons DJSync ; un son natif garde son chemin

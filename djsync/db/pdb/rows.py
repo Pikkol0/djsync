@@ -14,7 +14,6 @@ Les octets « inconnus » d'une nouvelle piste sont recopiés d'une piste exista
 from __future__ import annotations
 
 import struct
-import zlib
 from dataclasses import dataclass
 from typing import Dict, Optional
 
@@ -28,6 +27,11 @@ STR_NAMES = ("isrc", "texter", "unk2", "unk3", "unk4", "message", "kuvo_public",
 OWN_STRINGS = ("isrc", "date_added", "release_date", "analyze_path", "analyze_date", "comment",
                "title", "filename", "file_path", "mix_name", "unk2", "unk3", "unk4")
 M4A_FILE_TYPE = 4
+# 1.5.1 (B173) : 0x14 = numéro du son dans la bibliothèque Rekordbox d'origine (content.masterContentId),
+# 0x18 = identifiant de cette bibliothèque (content.masterDbId) ; relevé par rbxport sur 1 563 sons. Jusqu'à la
+# 1.5.0, DJSync mettait partout l'identifiant du fichier de référence : cette valeur sert à le reconnaître.
+MASTER_ID_AT, MASTER_DB_AT = 0x14, 0x18
+LEGACY_MASTER_DB = 100627518
 DEFAULT_BITMASK = 0x000C0700
 
 
@@ -56,10 +60,37 @@ class TrackMeta:
     artwork_path: str = ""    # « /PIONEER/Artwork/00001/a1.jpg »
     analyze_path: str = ""    # « /PIONEER/USBANLZ/P0xx/xxxxxxxx/ANLZ0000.DAT »
     analyze_date: str = ""    # AAAA-MM-JJ
+    # 1.5.1 (B173) : identité du son dans Rekordbox (exportLibrary.db) ; 0 pour un son de DJSync
+    master_id: int = 0
+    master_db: int = 0
 
     @property
     def file_name(self) -> str:
         return self.path.rsplit("/", 1)[-1]
+
+
+# ------------------------------------------------------------------- chaînes d'une ligne
+def is_long(encoded: bytes) -> bool:
+    """Chaîne DeviceSQL longue (ASCII long 0x40 ou UTF-16 0x90)."""
+    return encoded[0] in (0x40, 0x90)
+
+
+def append_string(row: bytearray, text: str) -> int:
+    """1.5.1 (B172) : ajoute une chaîne à la ligne comme Rekordbox et renvoie sa position dans la ligne. Une
+    chaîne courte suit la précédente ; une chaîne longue (accents, plus de 126 caractères) commence sur un
+    multiple de 4. Vérifié sur les 167 chaînes UTF-16 d'un vrai export ; règle décrite par rbxport, qui signale
+    des platines bloquées sans elle (XDJ-700, CDJ-2000NXS)."""
+    encoded = encode_string(text)
+    if is_long(encoded):
+        row += b"\x00" * (-len(row) % 4)
+    at = len(row)
+    row += encoded
+    return at
+
+
+def aligned(data, pos: int, offsets) -> bool:
+    """Aucune chaîne longue de la ligne hors d'un multiple de 4."""
+    return not any(o % 4 and data[pos + o] in (0x40, 0x90) for o in offsets)
 
 
 # ------------------------------------------------------------------------- pistes
@@ -81,6 +112,7 @@ def read_track(data, pos: int) -> Dict[str, object]:
         "path": strings["file_path"], "title": strings["title"], "strings": strings,
         "artwork_id": u32(data, pos + 0x1C), "key_id": u32(data, pos + 0x20), "bpmx100": u32(data, pos + 0x38),
         "genre_id": u32(data, pos + 0x3C), "label_id": u32(data, pos + 0x28),
+        "master_db": u32(data, pos + MASTER_DB_AT), "aligned": aligned(data, pos, offs),
         "fixed": bytes(data[pos: pos + TRACK_FIXED]),
     }
 
@@ -89,9 +121,13 @@ def make_template(row: Dict[str, object]) -> TrackTemplate:
     return TrackTemplate(fixed=row["fixed"], strings=dict(row["strings"]))  # type: ignore[arg-type]
 
 
-def track_marker(path: str) -> int:
-    """Valeur de 0x14 propre à une piste (stable pour un même chemin), dans la plage de Rekordbox."""
-    return (zlib.crc32(path.casefold().encode("utf-8")) & 0x0FFFFFFF) or 1
+def _track_row(fixed: bytearray, strings: Dict[str, str]) -> bytes:
+    """Ligne complète : octets fixes, puis les 21 chaînes et leurs positions."""
+    row = bytearray(fixed[:TRACK_FIXED])
+    for k, name in enumerate(STR_NAMES):
+        at = append_string(row, strings[name])
+        struct.pack_into("<H", row, 0x5E + 2 * k, at)
+    return pad4(bytes(row))
 
 
 def build_track(meta: TrackMeta, track_id: int, artist_id: int, album_id: int, index_shift: int,
@@ -106,11 +142,8 @@ def build_track(meta: TrackMeta, track_id: int, artist_id: int, album_id: int, i
     struct.pack_into("<I", fx, 0x08, meta.sample_rate)
     struct.pack_into("<I", fx, 0x0C, 0)                       # compositeur
     struct.pack_into("<I", fx, 0x10, meta.file_size)
-    # 1.3.0-rc.6 (B27) : comme Rekordbox (213 pistes d'un vrai export) : 0x14 propre à chaque piste
-    # (< 2^28 ; avant, recopié du modèle : la même valeur pour tous les sons de DJSync), 0x18 / 0x1A
-    # toujours 29758 / 1535 (avant : 0 sans piste modèle).
-    struct.pack_into("<I", fx, 0x14, track_marker(meta.path))
-    struct.pack_into("<HH", fx, 0x18, 29758, 1535)
+    # 1.5.1 (B173) : identité Rekordbox du son, la même que dans exportLibrary.db ; 0 pour un son de DJSync
+    struct.pack_into("<II", fx, MASTER_ID_AT, meta.master_id & 0xFFFFFFFF, meta.master_db & 0xFFFFFFFF)
     struct.pack_into("<IIIII", fx, 0x1C, artwork_id, key_id, 0, label_id, 0)  # pochette, tonalité, artiste orig., label, remixeur
     struct.pack_into("<I", fx, 0x30, 0 if meta.file_type == M4A_FILE_TYPE else meta.bitrate)  # B27 : Rekordbox, m4a
     struct.pack_into("<I", fx, 0x34, meta.track_no)
@@ -131,13 +164,8 @@ def build_track(meta: TrackMeta, track_id: int, artist_id: int, album_id: int, i
            # B27 : valeurs de Rekordbox pour un son jamais lu (vrai export : 197 / 196 / 157 pistes sur 213) ;
            # ne plus les recopier du modèle (compteurs propres au son modèle).
            "unk2": "", "unk3": "1", "unk4": ""}
-    body = bytearray()
-    for k, name in enumerate(STR_NAMES):
-        text = own[name] if name in OWN_STRINGS else (template.strings.get(name, "") if template else defaults.get(name, ""))
-        struct.pack_into("<H", fx, 0x5E + 2 * k, TRACK_FIXED + len(body))
-        body += encode_string(text)
-    return pad4(bytes(fx) + bytes(body))
-
+    base = template.strings if template else defaults
+    return _track_row(fx, {name: own[name] if name in OWN_STRINGS else base.get(name, "") for name in STR_NAMES})
 
 
 def patch_track(row: Dict[str, object], artist_id: Optional[int] = None, bpmx100: Optional[int] = None,
@@ -162,32 +190,44 @@ def patch_track(row: Dict[str, object], artist_id: Optional[int] = None, bpmx100
         if name not in values:
             raise KeyError(name)
         values[name] = text
-    body = bytearray()
-    for k, name in enumerate(STR_NAMES):
-        struct.pack_into("<H", fx, 0x5E + 2 * k, TRACK_FIXED + len(body))
-        body += encode_string(values[name])
-    return pad4(bytes(fx) + bytes(body))
+    return _track_row(fx, values)
+
 
 # ----------------------------------------------------------------- artistes / albums
 def build_artist(artist_id: int, name: str, index_shift: int) -> bytes:
-    return pad4(struct.pack("<HHIBB", 0x60, index_shift & 0xFFFF, artist_id, 3, 0x0A) + encode_string(name))
+    return _named_row(struct.pack("<HHIBB", 0x60, index_shift & 0xFFFF, artist_id, 3, 0), name)
+
+
+def _named_row(head: bytes, name: str) -> bytes:
+    """Ligne d'artiste ou d'album : en-tête, dont le dernier octet dit où commence le nom, puis le nom (0x0A ou
+    0x16 s'il est court, 0x0C ou 0x18 s'il est long : 1.5.1, B172)."""
+    row = bytearray(head)
+    at = append_string(row, name)
+    row[len(head) - 1] = at
+    return pad4(bytes(row))
+
+
+def _artist_name_at(data, pos: int) -> int:
+    return u16(data, pos + 0x0A) if u16(data, pos) & 0x04 else data[pos + 0x09]
+
+
+def _album_name_at(data, pos: int) -> int:
+    return u16(data, pos + 0x16) if u16(data, pos) & 0x04 else data[pos + 0x15]
 
 
 def read_artist(data, pos: int) -> Dict[str, object]:
-    sub = u16(data, pos)
-    ofs = u16(data, pos + 0x0A) if sub & 0x04 else data[pos + 0x09]
-    return {"id": u32(data, pos + 4), "name": decode_string(data, pos + ofs)}
+    ofs = _artist_name_at(data, pos)
+    return {"id": u32(data, pos + 4), "name": decode_string(data, pos + ofs), "aligned": aligned(data, pos, (ofs,))}
 
 
 def build_album(album_id: int, artist_id: int, name: str, index_shift: int) -> bytes:
-    return pad4(struct.pack("<HHIIIIBB", 0x80, index_shift & 0xFFFF, 0, artist_id, album_id, 0, 3, 0x16)
-                + encode_string(name))
+    return _named_row(struct.pack("<HHIIIIBB", 0x80, index_shift & 0xFFFF, 0, artist_id, album_id, 0, 3, 0), name)
 
 
 def read_album(data, pos: int) -> Dict[str, object]:
-    sub = u16(data, pos)
-    ofs = u16(data, pos + 0x16) if sub & 0x04 else data[pos + 0x15]
-    return {"id": u32(data, pos + 0x0C), "artist_id": u32(data, pos + 8), "name": decode_string(data, pos + ofs)}
+    ofs = _album_name_at(data, pos)
+    return {"id": u32(data, pos + 0x0C), "artist_id": u32(data, pos + 8), "name": decode_string(data, pos + ofs),
+            "aligned": aligned(data, pos, (ofs,))}
 
 
 # --------------------------------------------------------------- tonalités / pochettes
@@ -246,12 +286,10 @@ def row_end(ttype: int, data, pos: int) -> int:
             o = u16(data, pos + 0x5E + 2 * k)
             end = max(end, pos + o + string_span(data, pos + o))
     elif ttype == T.ARTISTS:
-        sub = u16(data, pos)
-        o = u16(data, pos + 0x0A) if sub & 0x04 else data[pos + 0x09]
+        o = _artist_name_at(data, pos)
         end = pos + o + string_span(data, pos + o)
     elif ttype == T.ALBUMS:
-        sub = u16(data, pos)
-        o = u16(data, pos + 0x16) if sub & 0x04 else data[pos + 0x15]
+        o = _album_name_at(data, pos)
         end = pos + o + string_span(data, pos + o)
     elif ttype == T.PLAYLIST_TREE:
         end = pos + 0x14 + string_span(data, pos + 0x14)

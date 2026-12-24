@@ -34,13 +34,14 @@
   sans cookie ; visites comptées par GoatCounter (C266 B, ajouté au build si la variable GOATCOUNTER_CODE existe).
   Étoile GitHub (C265) : compteur __STARS__ remplacé au build par pages.yml. Styles : style.css ; comportements : site.js.
   - Langue : #fr / #en dans l'adresse, sinon celle du navigateur ; chaque texte existe en .en et .fr.
-  - Platine : piste originale de 88 mesures (clips/deck.m4a, tools/site/deck_track.py), 8 parties = 8 hot cues = 8 fonctions,
-    chacune avec sa boucle vidéo (clips/, tirées de la visite par ffmpeg, durée = celle de la partie). Son coupé par défaut.
-  - Esthétique de logiciel DJ (C350) : bande de lecture en tête (#lane, canvas, site.js), listes façon navigateur de sons
-    (.sheet), repère de cue coloré devant chaque section (--q).
-  - Défilement : les deux fenêtres vidéo se redressent un peu, les blocs .rise apparaissent ; onglets animés (site.js).
+  - Rôle de la page (1.5.1) : un DJ comprend en un coup d'œil ce qu'est DJSync, l'obtient ou l'envoie à son ordinateur, et
+    trouve sa réponse (.finder : quatre questions). Rien d'autre avant le premier défilement.
+  - Platine : piste originale de 88 mesures (clips/deck.m4a, tools/site/deck_track.py), 8 parties = 8 hot cues = 8 fonctions.
+    La forme d'onde agrandie (#lane-cv) défile au-dessus de la piste entière. Son coupé par défaut ; un pad boucle sur sa partie.
+  - Captures : site/shots (tools/site/style_shots.py), ouvertes en grand dans #zbox (zoom, glisser, suivante).
+  - Listes façon navigateur de sons (.sheet), repère de cue coloré devant chaque section (--q), onglets animés (site.js).
   - og.png : tools/site/make_og.py.
-  - Vidéos longues et captures : copiées depuis docs/videos et docs/captures par .github/workflows/pages.yml.
+  - Vidéos longues : copiées depuis docs/videos par .github/workflows/pages.yml.
   - « Nouveautés » : à mettre à jour à chaque version (rc et stable).
 -->
 <script>
@@ -77,7 +78,6 @@
         <a href="#screens"><span class="en">Screens</span><span class="fr" lang="fr">Captures</span></a>
         <a href="#compat"><span class="en">Compatibility</span><span class="fr" lang="fr">Compatibilité</span></a>
         <a href="#videos"><span class="en">Videos</span><span class="fr" lang="fr">Vidéos</span></a>
-        <a href="#news"><span class="en">What's new</span><span class="fr" lang="fr">Nouveautés</span></a>
         <a href="#install">Installation</a>
         <a href="guide.html">Guide</a>
         <a class="star-btn menu-star" href="https://github.com/Pikkol0/djsync" data-ev="star-menu" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg><span class="en">Star on GitHub</span><span class="fr" lang="fr">Étoile sur GitHub</span><span class="star-n" data-stars>__STARS__</span></a>
@@ -88,198 +88,48 @@
 </header>
 
 <main>
-<!-- ============================================================== EN-TÊTE&nbsp;: titre + la visite -->
+<!-- ============================================================== EN-TÊTE&nbsp;: ce que c'est, l'obtenir, le voir, trouver -->
 <div class="hero">
-  <div class="wrap">
-    <div class="lane sheet" id="lane" aria-hidden="true">
-      <div class="lane-info">
-        <b>Tidal Room (Live)</b><small>Sauvé</small>
-        <div class="lane-nums"><span class="big">125<i>.00</i></span><span class="k">8A</span><span class="tm" id="lane-time">-2:49</span></div>
-      </div>
-      <div class="lane-wave"><canvas id="lane-cv"></canvas><span class="lane-head"></span></div>
-    </div>
-  </div>
-  <div>
-    <div class="wrap hero-grid">
-      <div>
-        <a class="pill" href="#news"><span class="led"></span>
-          <span class="en">Free and open source, for Windows, macOS and Linux</span><span class="fr" lang="fr">Libre et gratuit, pour Windows, macOS et Linux</span></a>
-        <h1><span class="en">Fill your CDJ drive<span class="line2">without Rekordbox.</span></span><span class="fr" lang="fr">Remplissez votre clé CDJ<span class="line2">sans Rekordbox.</span></span></h1>
-        <p class="lead">
-          <span class="en">DJSync finds your music, analyses BPM, key, beat grid and cues, and writes a Rekordbox USB drive that
-            Pioneer CDJ and XDJ players read.<span class="wide-only"> It runs straight from the drive.</span></span>
-          <span class="fr" lang="fr">DJSync trouve votre musique, analyse BPM, tonalité, grille et cues, et écrit une clé USB Rekordbox
-            que lisent les platines Pioneer CDJ et XDJ.<span class="wide-only"> Il se lance directement depuis la clé.</span></span>
-        </p>
-        <div class="cta">
-          <button class="btn primary send " type="button" data-send="send-hero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span class="label"><span class="en">Send it to my computer</span><span class="fr" lang="fr">L'envoyer à mon ordinateur</span></span></button>
-          <a class="btn primary dl-file" id="dl-main" href="https://github.com/Pikkol0/djsync/releases/latest">
+  <div class="wrap hero-grid">
+    <div class="hero-txt">
+      <h1><span class="en">Fill your CDJ drive<span class="line2">without Rekordbox.</span></span><span class="fr" lang="fr">Remplissez votre clé CDJ<span class="line2">sans Rekordbox.</span></span></h1>
+      <p class="lead"><span class="en">DJSync is a free app that finds your music, analyses it and writes a USB drive ready for Pioneer CDJ and XDJ players.</span><span class="fr" lang="fr">DJSync est une app gratuite qui trouve votre musique, l'analyse et écrit une clé USB prête pour les platines Pioneer CDJ et XDJ.</span></p>
+      <div class="cta">
+        <button class="btn primary send " type="button" data-send="send-hero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span class="label"><span class="en">Send it to my computer</span><span class="fr" lang="fr">L'envoyer à mon ordinateur</span></span></button>
+        <a class="btn primary dl-file" id="dl-main" href="https://github.com/Pikkol0/djsync/releases/latest">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
             <span class="label"><span class="en">Download the latest version</span><span class="fr" lang="fr">Télécharger la dernière version</span></span>
           </a>
-          <a class="btn ghost glass" href="guide.html#start"><span class="en">First steps</span><span class="fr" lang="fr">Premiers pas</span></a>
-        </div>
-        <p class="cta-note" id="dl-note">
-          <span class="en">No account, nothing to install. Other systems: <a href="#install">installation</a>.</span>
-          <span class="fr" lang="fr">Sans compte, rien à installer. Autres systèmes&nbsp;: <a href="#install">installation</a>.</span>
-        </p>
       </div>
-      <!-- téléphone : les trois vidéos d'un coup d'œil, ouvertes en grand (#vbox) ; tablette et ordinateur : .hero-shot -->
-      <div class="m-vids" id="m-vids">
-          <button class="mv tall" type="button" data-video="djsync-vertical">
-            <img src="videos/djsync-vertical.jpg" alt="" loading="lazy"><span class="mv-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span>
-            <span class="mv-txt"><b><span class="en">32 seconds</span><span class="fr" lang="fr">32 secondes</span></b><small><span class="en">vertical</span><span class="fr" lang="fr">vertical</span></small></span>
-          </button>
-          <button class="mv " type="button" data-video="djsync-short">
-            <img src="videos/djsync-short.jpg" alt="" loading="lazy"><span class="mv-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span>
-            <span class="mv-txt"><b><span class="en">In 2 minutes</span><span class="fr" lang="fr">En 2 minutes</span></b><small><span class="en">from a link to the decks</span><span class="fr" lang="fr">du lien aux platines</span></small></span>
-          </button>
-          <button class="mv " type="button" data-video="djsync-tour">
-            <img src="videos/djsync-tour.jpg" alt="" loading="lazy"><span class="mv-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span>
-            <span class="mv-txt"><b><span class="en">Full tour</span><span class="fr" lang="fr">Visite complète</span></b><small><span class="en">8 min 22, every page</span><span class="fr" lang="fr">8 min 22, toutes les pages</span></small></span>
-          </button>
-      </div>
-      <div class="hero-shot">
-        <div class="stack" id="hero-stack">
-          <div class="window" data-v="vertical">
-            <div class="chrome"><span><span class="en">Vertical, 32 s</span><span class="fr" lang="fr">Verticale, 32 s</span></span></div>
-            <div class="player tall">
-              <video playsinline preload="none" poster="videos/djsync-vertical.jpg" width="1080" height="1920" src="videos/djsync-vertical.mp4"></video>
-              <button class="cover" type="button" aria-label="Play / Lire">
-                <span class="round glass"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>
-                <span class="label"><span class="en">DJSync in 32 seconds</span><span class="fr" lang="fr">DJSync en 32 secondes</span>
-                  <small><span class="en">32 s, made for phones</span><span class="fr" lang="fr">32 s, fait pour le téléphone</span></small></span>
-              </button>
-            </div>
-            <button class="swap" type="button"><span class="sr"><span class="en">Bring to front: Vertical, 32 s</span><span class="fr" lang="fr">Mettre devant&nbsp;: Verticale, 32 s</span></span></button>
-          </div>
-          <div class="window front" data-v="short">
-            <div class="chrome"><span><span class="en">Short version, 2 min</span><span class="fr" lang="fr">Version courte, 2 min</span></span></div>
-            <div class="player">
-              <video playsinline preload="none" poster="videos/djsync-short.jpg" width="1920" height="1080" src="videos/djsync-short.mp4"></video>
-              <button class="cover" type="button" aria-label="Play / Lire">
-                <span class="round glass"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span>
-                <span class="label"><span class="en">DJSync in two minutes</span><span class="fr" lang="fr">DJSync en deux minutes</span>
-                  <small><span class="en">2 min, English voice with captions</span><span class="fr" lang="fr">2 min, voix anglaise sous-titrée</span></small></span>
-              </button>
-            </div>
-            <button class="swap" type="button"><span class="sr"><span class="en">Bring to front: Short version, 2 min</span><span class="fr" lang="fr">Mettre devant&nbsp;: Version courte, 2 min</span></span></button>
-          </div>
-        </div>
-      </div>
+      <p class="cta-note"><span class="en">Windows, macOS, Linux. No account, nothing to install.</span><span class="fr" lang="fr">Windows, macOS, Linux. Sans compte, rien à installer.</span></p>
     </div>
+    <button class="hero-vid" type="button" data-video="djsync-short">
+      <img src="videos/djsync-short.jpg" alt="" width="1920" height="1080" fetchpriority="high"><span class="hv-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg></span>
+      <span class="hv-txt"><span class="en">See it in 2 minutes</span><span class="fr" lang="fr">Le voir en 2 minutes</span></span>
+    </button>
   </div>
-  <div class="wrap">
-    <div class="facts sheet">
-      <div class="fact rise">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="7" rx="1"/><path d="M5 9h14v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/></svg></span>
-        <div><b><span class="en">250 MB on the drive</span><span class="fr" lang="fr">250 Mo sur la clé</span></b>
-          <span class="full"><span class="en">The space of about 25 tracks in MP3 320. Rekordbox needs 2 GB on the computer.</span><span class="fr" lang="fr">La place d'environ 25 sons en MP3 320. Rekordbox demande 2 Go sur l'ordinateur.</span></span><span class="tiny"><span class="en">Rekordbox:&nbsp;2&nbsp;GB</span><span class="fr" lang="fr">Rekordbox&nbsp;:&nbsp;2&nbsp;Go</span></span></div>
-      </div>
-      <div class="fact rise">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span>
-        <div><b><span class="en">Your library is safe</span><span class="fr" lang="fr">Votre bibliothèque est à l'abri</span></b>
-          <span class="full"><span class="en">The drive's original library is kept forever, with regular backups and one-click restore.</span><span class="fr" lang="fr">La bibliothèque d'origine de la clé est gardée pour toujours, avec sauvegardes et restauration en un clic.</span></span><span class="tiny"><span class="en">always restorable</span><span class="fr" lang="fr">toujours restaurable</span></span></div>
-      </div>
-      <div class="fact rise">
-        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/></svg></span>
-        <div><b><span class="en">Free, really</span><span class="fr" lang="fr">Gratuit, vraiment</span></b>
-          <span class="full"><span class="en">Open source (GPL-3.0). No account, no subscription, no server, no ads.</span><span class="fr" lang="fr">Logiciel libre (GPL-3.0). Sans compte, sans abonnement, sans serveur, sans pub.</span></span><span class="tiny"><span class="en">no account, no ads</span><span class="fr" lang="fr">sans compte ni pub</span></span></div>
-      </div>
-    </div>
-  </div>
+  <nav class="wrap finder" aria-label="Contents / Sommaire">
+    <a class="glass" href="#features" style="--q: var(--A)"><span class="en">What can it do?</span><span class="fr" lang="fr">Que fait-il&nbsp;?</span></a>
+    <a class="glass" href="#compat" style="--q: var(--E)"><span class="en">Does it work with my players?</span><span class="fr" lang="fr">Marche avec mes platines&nbsp;?</span></a>
+    <a class="glass" href="#screens" style="--q: var(--C)"><span class="en">What does it look like?</span><span class="fr" lang="fr">À quoi ça ressemble&nbsp;?</span></a>
+    <a class="glass" href="#install" style="--q: var(--H)"><span class="en">How do I install it?</span><span class="fr" lang="fr">Comment l'installer&nbsp;?</span></a>
+  </nav>
 </div>
 
 <!-- ============================================================== LA PLATINE&nbsp;: 8 FONCTIONS -->
 <section id="features" style="--q: var(--A)">
   <a id="fonctions"></a>
   <div class="wrap">
-    <p class="kicker"><span class="en">Eight hot cues, eight features</span><span class="fr" lang="fr">Huit hot cues, huit fonctions</span></p>
+    <p class="kicker"><span class="en">What DJSync does</span><span class="fr" lang="fr">Ce que fait DJSync</span></p>
     <h2><span class="en">Press a pad.</span><span class="fr" lang="fr">Appuyez sur un pad.</span></h2>
-    <p class="intro"><span class="en">Each pad plays what DJSync does, filmed in the app with the demo library.<span class="wide-only"> Drag the playhead along the track, or turn the sound on: the track was made for this page.</span></span>
-      <span class="fr" lang="fr">Chaque pad montre ce que fait DJSync, filmé dans l'app avec la bibliothèque de démo.<span class="wide-only"> Faites glisser la tête de lecture sur la piste, ou mettez le son&nbsp;: le morceau a été composé pour cette page.</span></span></p>
 
     <div class="deckbox rise" id="deckbox" style="--c: var(--A)">
-      <div class="stage" id="stage">
-        <video id="clip" muted playsinline preload="metadata" poster="clips/a-music.jpg" width="960" height="441"></video>
-        <span class="tag"><b id="stage-letter">A</b></span>
-        <button class="playbtn" type="button" id="stage-play" aria-label="Play / Lire"><span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span></button>
-      </div>
-      <div class="info" id="info">
-        <div class="panel on" data-clip="a-music">
-          <h3><span class="en">Get music</span><span class="fr" lang="fr">Trouver la musique</span></h3>
-          <p><span class="en">Search YouTube Music as you type, or paste a track or playlist link.</span><span class="fr" lang="fr">Cherchez sur YouTube Music pendant la frappe, ou collez le lien d'un son ou d'une playlist.</span></p>
-          <ul>
-            <li>Spotify, Deezer, YouTube, SoundCloud, Apple Music, Tidal, Amazon Music.</li>
-            <li><span class="en">High-quality sources: SoundCloud originals, Internet Archive, Audius, Soulseek.</span><span class="fr" lang="fr">Sources de qualité&nbsp;: originaux SoundCloud, Internet Archive, Audius, Soulseek.</span></li>
-            <li><span class="en">A watched folder for the tracks you buy.</span><span class="fr" lang="fr">Un dossier surveillé pour les sons que vous achetez.</span></li>
-          </ul>
-        </div>
-        <div class="panel" data-clip="b-drive">
-          <h3><span class="en">Write the drive</span><span class="fr" lang="fr">Écrire la clé</span></h3>
-          <p><span class="en">DJSync writes the drive's Rekordbox library itself. Nothing to export.</span><span class="fr" lang="fr">DJSync écrit lui-même la bibliothèque Rekordbox de la clé. Rien à exporter.</span></p>
-          <ul>
-            <li><span class="en"><code>exportLibrary.db</code> for recent players, <code>export.pdb</code> for older ones.</span><span class="fr" lang="fr"><code>exportLibrary.db</code> pour les platines récentes, <code>export.pdb</code> pour les anciennes.</span></li>
-            <li><span class="en">A blank drive is prepared in one click.</span><span class="fr" lang="fr">Une clé vide se prépare en un clic.</span></li>
-            <li><span class="en">Or your computer's collection (<code>master.db</code>, Rekordbox closed).</span><span class="fr" lang="fr">Ou la collection de l'ordinateur (<code>master.db</code>, Rekordbox fermé).</span></li>
-          </ul>
-        </div>
-        <div class="panel" data-clip="c-analyse">
-          <h3><span class="en">Analyse</span><span class="fr" lang="fr">Analyser</span></h3>
-          <p><span class="en">BPM, beat grid, key and Pioneer waveforms, computed in the background.</span><span class="fr" lang="fr">BPM, grille, tonalité et formes d'onde Pioneer, calculés en arrière-plan.</span></p>
-          <ul>
-            <li><span class="en">Key in Camelot notation, with a harmonic filter.</span><span class="fr" lang="fr">Tonalité en notation Camelot, avec un filtre harmonique.</span></li>
-            <li><span class="en">Tracks analysed by Rekordbox are only changed when you ask.</span><span class="fr" lang="fr">Les sons analysés par Rekordbox ne changent que si vous le demandez.</span></li>
-          </ul>
-        </div>
-        <div class="panel" data-clip="d-grid">
-          <h3><span class="en">Grid and cues</span><span class="fr" lang="fr">Grille et cues</span></h3>
-          <p><span class="en">Fix the grid and set your cues before the gig.</span><span class="fr" lang="fr">Corrigez la grille et posez vos cues avant la soirée.</span></p>
-          <ul>
-            <li><span class="en">Tempo changes, passage by passage.</span><span class="fr" lang="fr">Changements de tempo, passage par passage.</span></li>
-            <li><span class="en">Hot cues A–H, loops and memories in the Rekordbox colours.</span><span class="fr" lang="fr">Hot cues A–H, boucles et mémoires aux couleurs de Rekordbox.</span></li>
-            <li><span class="en">Cue suggestions on the real parts of the track.</span><span class="fr" lang="fr">Cues proposés sur les vraies parties du son.</span></li>
-          </ul>
-        </div>
-        <div class="panel" data-clip="e-transfer">
-          <h3><span class="en">Transfer and sync</span><span class="fr" lang="fr">Transférer et synchroniser</span></h3>
-          <p><span class="en">The same playlists on the drive and the computer, or from drive to drive.</span><span class="fr" lang="fr">Les mêmes playlists sur la clé et l'ordinateur, ou d'une clé à l'autre.</span></p>
-          <ul>
-            <li><span class="en">Analysis, cues and track info come along.</span><span class="fr" lang="fr">Analyse, cues et infos des sons suivent.</span></li>
-            <li><span class="en">You review everything before anything is written.</span><span class="fr" lang="fr">Vous vérifiez tout avant que rien ne soit écrit.</span></li>
-          </ul>
-        </div>
-        <div class="panel" data-clip="f-clean">
-          <h3><span class="en">Keep it clean</span><span class="fr" lang="fr">Une bibliothèque propre</span></h3>
-          <p><span class="en">Diagnostic finds what's wrong in your library and fixes it with you.</span><span class="fr" lang="fr">Le Diagnostic trouve ce qui ne va pas dans la bibliothèque et le corrige avec vous.</span></p>
-          <ul>
-            <li><span class="en">Duplicates compared by the audio, cues kept.</span><span class="fr" lang="fr">Doublons comparés par l'audio, cues gardés.</span></li>
-            <li><span class="en">Missing files found again and relinked.</span><span class="fr" lang="fr">Fichiers introuvables retrouvés et reliés.</span></li>
-            <li><span class="en">True quality of each file, with a better version to download.</span><span class="fr" lang="fr">Vraie qualité de chaque fichier, avec une meilleure version à télécharger.</span></li>
-          </ul>
-        </div>
-        <div class="panel" data-clip="g-set">
-          <h3><span class="en">Before and during the set</span><span class="fr" lang="fr">Avant et pendant le set</span></h3>
-          <p><span class="en"><i>Ready for the set?</i> checks the drive for the players at the venue.</span><span class="fr" lang="fr"><i>Prêt pour le set&nbsp;?</i> vérifie la clé pour les platines du lieu.</span></p>
-          <ul>
-            <li><span class="en">Live mode: a request ready in an open Rekordbox in under a minute.</span><span class="fr" lang="fr">Mode live&nbsp;: une demande prête dans Rekordbox ouvert en moins d'une minute.</span></li>
-            <li><span class="en">Safe eject from DJSync: everything written and checked.</span><span class="fr" lang="fr">Éjection sûre depuis DJSync&nbsp;: tout est écrit et vérifié.</span></li>
-          </ul>
-        </div>
-        <div class="panel" data-clip="h-safe">
-          <h3><span class="en">Safe by design</span><span class="fr" lang="fr">Sûr par principe</span></h3>
-          <p><span class="en">The drive's library from before DJSync is kept forever.</span><span class="fr" lang="fr">La bibliothèque de la clé d'avant DJSync est gardée pour toujours.</span></p>
-          <ul>
-            <li><span class="en">Regular backups: yearly, monthly, weekly and recent.</span><span class="fr" lang="fr">Sauvegardes régulières&nbsp;: annuelle, mensuelle, hebdomadaire et récentes.</span></li>
-            <li><span class="en">Restore in one click.</span><span class="fr" lang="fr">Restauration en un clic.</span></li>
-          </ul>
-        </div>
-      </div>
-      <div class="deck" aria-hidden="true">
+      <div class="deck">
         <div class="readout">
+          <button class="playbtn" type="button" id="deck-play" aria-pressed="false" aria-label="Play or pause / Lire ou mettre en pause"><svg class="off" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4.5h4v15H6zm8 0h4v15h-4z"/></svg></button>
           <span class="title">Tidal Room (Live)<small>Sauvé</small></span>
           <span class="chip time"><b id="deck-time">-2:49</b></span>
-          <span class="chip">BPM <b>125.00</b></span>
+          <span class="chip bpm">BPM <b>125.00</b></span>
           <span class="chip key"><b>8A</b></span>
           <button class="snd" id="deck-sound" type="button" aria-pressed="false" aria-label="Sound on or off / Son activé ou coupé">
             <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6m0-6 6 6"/></svg>
@@ -288,12 +138,12 @@
           </button>
         </div>
         <audio id="deck-audio" preload="none" data-src="clips/deck.m4a"></audio>
-        <div class="track" id="deck-track">
+        <div class="lane-wave" id="lane" aria-hidden="true"><canvas id="lane-cv"></canvas><span class="lane-head"></span></div>
+        <div class="track" id="deck-track" aria-hidden="true">
           <div class="flags" id="deck-flags"></div>
           <svg viewBox="0 0 1000 100" preserveAspectRatio="none" id="deck-svg"></svg>
           <div class="head" id="deck-head"></div>
         </div>
-        <div class="bars" id="deck-bars"></div>
       </div>
       <div class="pads" id="pads" role="group" aria-label="Hot cues">
         <button class="pad" type="button" style="--c: var(--A)" aria-pressed="true"><b>A</b><span class="nm"><span class="en">Music</span><span class="fr" lang="fr">Musique</span></span><i>0:00</i></button>
@@ -305,6 +155,79 @@
         <button class="pad" type="button" style="--c: var(--G)" aria-pressed="false"><b>G</b><span class="nm">Set</span><i>1:57</i></button>
         <button class="pad" type="button" style="--c: var(--H)" aria-pressed="false"><b>H</b><span class="nm"><span class="en">Safe</span><span class="fr" lang="fr">Sûr</span></span><i>2:22</i></button>
       </div>
+      <div class="info" id="info" aria-live="off">
+        <div class="panel on">
+          <h3><span class="en">Get music</span><span class="fr" lang="fr">Trouver la musique</span></h3>
+          <p><span class="en">Search as you type, or paste a link.</span><span class="fr" lang="fr">Cherchez pendant la frappe, ou collez un lien.</span></p>
+          <ul>
+            <li><b><span class="en">Playlists and tracks</span><span class="fr" lang="fr">Playlists et sons</span></b><span><span class="en">Spotify, Deezer, YouTube, SoundCloud, Apple Music, Tidal, Amazon Music.</span><span class="fr" lang="fr">Spotify, Deezer, YouTube, SoundCloud, Apple Music, Tidal, Amazon Music.</span></span></li>
+            <li><b><span class="en">High quality</span><span class="fr" lang="fr">Haute qualité</span></b><span><span class="en">SoundCloud originals, Internet Archive, Audius, Soulseek.</span><span class="fr" lang="fr">originaux SoundCloud, Internet Archive, Audius, Soulseek.</span></span></li>
+            <li><b><span class="en">Your own files</span><span class="fr" lang="fr">Vos fichiers</span></b><span><span class="en">a watched folder for the tracks you buy.</span><span class="fr" lang="fr">un dossier surveillé pour les sons que vous achetez.</span></span></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3><span class="en">Write the drive</span><span class="fr" lang="fr">Écrire la clé</span></h3>
+          <p><span class="en">DJSync writes the Rekordbox library itself. Nothing to export.</span><span class="fr" lang="fr">DJSync écrit lui-même la bibliothèque Rekordbox. Rien à exporter.</span></p>
+          <ul>
+            <li><b><span class="en">Recent and older players</span><span class="fr" lang="fr">Platines récentes et anciennes</span></b><span><span class="en">both libraries are written at every change.</span><span class="fr" lang="fr">les deux bibliothèques sont écrites à chaque changement.</span></span></li>
+            <li><b><span class="en">Blank drive</span><span class="fr" lang="fr">Clé vide</span></b><span><span class="en">prepared in one click.</span><span class="fr" lang="fr">prête en un clic.</span></span></li>
+            <li><b><span class="en">Your computer too</span><span class="fr" lang="fr">L'ordinateur aussi</span></b><span><span class="en">the Rekordbox collection, while Rekordbox is closed.</span><span class="fr" lang="fr">la collection Rekordbox, quand Rekordbox est fermé.</span></span></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3><span class="en">Analyse</span><span class="fr" lang="fr">Analyser</span></h3>
+          <p><span class="en">Every track arrives ready to mix.</span><span class="fr" lang="fr">Chaque son arrive prêt à mixer.</span></p>
+          <ul>
+            <li><b><span class="en">BPM, beat grid, key</span><span class="fr" lang="fr">BPM, grille, tonalité</span></b><span><span class="en">computed in the background.</span><span class="fr" lang="fr">calculés en arrière-plan.</span></span></li>
+            <li><b><span class="en">Pioneer waveforms</span><span class="fr" lang="fr">Formes d'onde Pioneer</span></b><span><span class="en">shown on the players.</span><span class="fr" lang="fr">affichées sur les platines.</span></span></li>
+            <li><b><span class="en">Your Rekordbox analyses</span><span class="fr" lang="fr">Vos analyses Rekordbox</span></b><span><span class="en">only change when you ask.</span><span class="fr" lang="fr">ne changent que si vous le demandez.</span></span></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3><span class="en">Grid and cues</span><span class="fr" lang="fr">Grille et cues</span></h3>
+          <p><span class="en">Fix the grid and set your cues before the gig.</span><span class="fr" lang="fr">Corrigez la grille et posez vos cues avant la soirée.</span></p>
+          <ul>
+            <li><b><span class="en">Hot cues A–H, loops, memories</span><span class="fr" lang="fr">Hot cues A–H, boucles, mémoires</span></b><span><span class="en">in the Rekordbox colours.</span><span class="fr" lang="fr">aux couleurs de Rekordbox.</span></span></li>
+            <li><b><span class="en">Suggested cues</span><span class="fr" lang="fr">Cues proposés</span></b><span><span class="en">on the real parts of the track.</span><span class="fr" lang="fr">sur les vraies parties du son.</span></span></li>
+            <li><b><span class="en">Tempo changes</span><span class="fr" lang="fr">Changements de tempo</span></b><span><span class="en">handled passage by passage.</span><span class="fr" lang="fr">traités passage par passage.</span></span></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3><span class="en">Transfer and sync</span><span class="fr" lang="fr">Transférer et synchroniser</span></h3>
+          <p><span class="en">The same playlists on the drive and the computer, or from drive to drive.</span><span class="fr" lang="fr">Les mêmes playlists sur la clé et l'ordinateur, ou d'une clé à l'autre.</span></p>
+          <ul>
+            <li><b><span class="en">Everything comes along</span><span class="fr" lang="fr">Tout suit</span></b><span><span class="en">analysis, cues and track info.</span><span class="fr" lang="fr">analyse, cues et infos des sons.</span></span></li>
+            <li><b><span class="en">You check first</span><span class="fr" lang="fr">Vous vérifiez d'abord</span></b><span><span class="en">nothing is written before you agree.</span><span class="fr" lang="fr">rien n'est écrit avant votre accord.</span></span></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3><span class="en">Keep it clean</span><span class="fr" lang="fr">Une bibliothèque propre</span></h3>
+          <p><span class="en">Diagnostic finds what's wrong and fixes it with you.</span><span class="fr" lang="fr">Le Diagnostic trouve ce qui ne va pas et le corrige avec vous.</span></p>
+          <ul>
+            <li><b><span class="en">Duplicates</span><span class="fr" lang="fr">Doublons</span></b><span><span class="en">compared by the audio, cues kept.</span><span class="fr" lang="fr">comparés par l'audio, cues gardés.</span></span></li>
+            <li><b><span class="en">Missing files</span><span class="fr" lang="fr">Fichiers introuvables</span></b><span><span class="en">found again and relinked.</span><span class="fr" lang="fr">retrouvés et reliés.</span></span></li>
+            <li><b><span class="en">True quality</span><span class="fr" lang="fr">Vraie qualité</span></b><span><span class="en">of each file, with a better version to download.</span><span class="fr" lang="fr">de chaque fichier, avec une meilleure version à télécharger.</span></span></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3><span class="en">Before and during the set</span><span class="fr" lang="fr">Avant et pendant le set</span></h3>
+          <p><span class="en">A drive checked before you leave, a request ready while you play.</span><span class="fr" lang="fr">Une clé vérifiée avant de partir, une demande prête pendant que vous jouez.</span></p>
+          <ul>
+            <li><b><span class="en">Ready for the set?</span><span class="fr" lang="fr">Prêt pour le set&nbsp;?</span></b><span><span class="en">checks the drive for the players at the venue.</span><span class="fr" lang="fr">vérifie la clé pour les platines du lieu.</span></span></li>
+            <li><b><span class="en">Live mode</span><span class="fr" lang="fr">Mode live</span></b><span><span class="en">a request in an open Rekordbox in under a minute.</span><span class="fr" lang="fr">une demande dans Rekordbox ouvert en moins d'une minute.</span></span></li>
+            <li><b><span class="en">Safe eject</span><span class="fr" lang="fr">Éjection sûre</span></b><span><span class="en">everything written and checked.</span><span class="fr" lang="fr">tout est écrit et vérifié.</span></span></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3><span class="en">Safe by design</span><span class="fr" lang="fr">Sûr par principe</span></h3>
+          <p><span class="en">You can always go back.</span><span class="fr" lang="fr">Vous pouvez toujours revenir en arrière.</span></p>
+          <ul>
+            <li><b><span class="en">Original library</span><span class="fr" lang="fr">Bibliothèque d'origine</span></b><span><span class="en">the one from before DJSync is kept forever.</span><span class="fr" lang="fr">celle d'avant DJSync est gardée pour toujours.</span></span></li>
+            <li><b><span class="en">Regular backups</span><span class="fr" lang="fr">Sauvegardes régulières</span></b><span><span class="en">yearly, monthly, weekly and recent.</span><span class="fr" lang="fr">annuelle, mensuelle, hebdomadaire et récentes.</span></span></li>
+            <li><b><span class="en">Restore</span><span class="fr" lang="fr">Restauration</span></b><span><span class="en">in one click.</span><span class="fr" lang="fr">en un clic.</span></span></li>
+          </ul>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -314,93 +237,33 @@
   <a id="captures"></a>
   <div class="wrap">
     <p class="kicker"><span class="en">Inside the app</span><span class="fr" lang="fr">Dans l'app</span></p>
-    <h2><span class="en">A mini Rekordbox that fits on the drive.</span><span class="fr" lang="fr">Un mini Rekordbox qui tient sur la clé.</span></h2>
-    <p class="intro"><span class="en">Three pages you will use every day, shown with the demo library (made-up artists).</span>
-      <span class="fr" lang="fr">Trois pages que vous utiliserez tous les jours, avec la bibliothèque de démo (artistes inventés).</span></p>
+    <h2><span class="en">See it up close.</span><span class="fr" lang="fr">Voir de près.</span></h2>
+    <p class="intro"><span class="en">Open a picture to zoom in. Demo library with made-up artists.</span><span class="fr" lang="fr">Ouvrez une image pour zoomer. Bibliothèque de démo, artistes inventés.</span></p>
     <div class="tabs glass" role="tablist" aria-label="Screens">
       <button role="tab" id="t-home" aria-controls="p-home" aria-selected="true"><span class="en">Home</span><span class="fr" lang="fr">Accueil</span></button>
-      <button role="tab" id="t-lib" aria-controls="p-lib" aria-selected="false" tabindex="-1"><span class="en">Library</span><span class="fr" lang="fr">Bibliothèque</span></button>
+      <button role="tab" id="t-library" aria-controls="p-library" aria-selected="false" tabindex="-1"><span class="en">Library</span><span class="fr" lang="fr">Bibliothèque</span></button>
       <button role="tab" id="t-grid" aria-controls="p-grid" aria-selected="false" tabindex="-1"><span class="en">Grid and cues</span><span class="fr" lang="fr">Grille et cues</span></button>
     </div>
     <div class="tabpanel rise" id="p-home" role="tabpanel" aria-labelledby="t-home">
-      <div class="shot-text">
-        <p><span class="en"><b>Where you start.</b> The USB drive and the computer's Rekordbox collection side by side, with space left, what is not analysed yet and what to fix.</span>
-          <span class="fr" lang="fr"><b>Le point de départ.</b> La clé USB et la collection Rekordbox de l'ordinateur côte à côte, avec la place libre, ce qui reste à analyser et ce qui est à corriger.</span></p>
-        <p><span class="en">One click to download, analyse, prepare a drive, clean titles, transfer playlists or start live mode. <kbd>Ctrl</kbd> <kbd>K</kbd> searches from anywhere.</span>
-          <span class="fr" lang="fr">Un clic pour télécharger, analyser, préparer une clé, nettoyer les titres, transférer des playlists ou lancer le mode live. <kbd>Ctrl</kbd> <kbd>K</kbd> cherche depuis n'importe où.</span></p>
-      </div>
-      <div class="window"><div class="chrome"><i></i><i></i><i></i><span>DJSync</span></div>
-        <div class="pan" tabindex="0">
-        <img class="en" loading="lazy" src="captures/home.png" width="1280" height="800" alt="DJSync Home: the USB drive and the computer's Rekordbox collection, shortcuts to download, analyse, prepare a drive, uniformise, transfer and live mode">
-        <img class="fr" lang="fr" loading="lazy" src="captures/home-fr.png" width="1280" height="800" alt="Accueil de DJSync&nbsp;: la clé USB et la collection Rekordbox de l'ordinateur, raccourcis pour télécharger, analyser, préparer une clé, uniformiser, transférer et mode live"></div></div>
-      <p class="pan-hint"><span class="en">Swipe the picture sideways to see the whole page.</span><span class="fr" lang="fr">Faites glisser l'image pour voir toute la page.</span></p>
+      <button class="shot" type="button" data-zoom><img class="en" loading="lazy" src="shots/home-s.webp" srcset="shots/home-s.webp 1000w, shots/home.webp 2560w" sizes="(min-width: 1256px) 1144px, 94vw" data-full="shots/home.webp" width="1280" height="800" alt="DJSync Home: the USB drive and the computer's Rekordbox collection"><img class="fr" lang="fr" loading="lazy" src="shots/home-fr-s.webp" srcset="shots/home-fr-s.webp 1000w, shots/home-fr.webp 2560w" sizes="(min-width: 1256px) 1144px, 94vw" data-full="shots/home-fr.webp" width="1280" height="800" alt="Accueil de DJSync&nbsp;: la clé USB et la collection Rekordbox de l'ordinateur"><span class="zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M8 21H3v-5m18 0v5h-5"/></svg></span></button>
+      <p class="shot-cap"><span class="en">Your drive and your computer's collection, side by side.</span><span class="fr" lang="fr">Votre clé et la collection de l'ordinateur, côte à côte.</span></p>
     </div>
-    <div class="tabpanel" id="p-lib" role="tabpanel" aria-labelledby="t-lib" hidden>
-      <div class="shot-text">
-        <p><span class="en"><b>Your crates.</b> Playlists and folders on the left, tracks with BPM, key in Camelot notation and source, and a built-in player with the waveform.</span>
-          <span class="fr" lang="fr"><b>Vos bacs.</b> Playlists et dossiers à gauche, les sons avec BPM, tonalité en notation Camelot et source, et un lecteur avec la forme d'onde.</span></p>
-        <p><span class="en">Drag and drop, harmonic filter, column views for building a set, an info panel for every track.</span>
-          <span class="fr" lang="fr">Glisser-déposer, filtre harmonique, vues de colonnes pour construire un set, un panneau d'infos pour chaque son.</span></p>
-      </div>
-      <div class="window"><div class="chrome"><i></i><i></i><i></i><span>DJSync</span></div>
-        <div class="pan" tabindex="0">
-        <img class="en" loading="lazy" src="captures/library.png" width="1280" height="800" alt="DJSync library: playlists, tracks with BPM and key, built-in player with waveform">
-        <img class="fr" lang="fr" loading="lazy" src="captures/library-fr.png" width="1280" height="800" alt="Bibliothèque de DJSync&nbsp;: playlists, sons avec BPM et tonalité, lecteur avec forme d'onde"></div></div>
-      <p class="pan-hint"><span class="en">Swipe the picture sideways to see the whole page.</span><span class="fr" lang="fr">Faites glisser l'image pour voir toute la page.</span></p>
+    <div class="tabpanel" id="p-library" role="tabpanel" aria-labelledby="t-library" hidden>
+      <button class="shot" type="button" data-zoom><img class="en" loading="lazy" src="shots/library-s.webp" srcset="shots/library-s.webp 1000w, shots/library.webp 2560w" sizes="(min-width: 1256px) 1144px, 94vw" data-full="shots/library.webp" width="1280" height="800" alt="DJSync library: playlists, tracks with BPM and key, player with waveform"><img class="fr" lang="fr" loading="lazy" src="shots/library-fr-s.webp" srcset="shots/library-fr-s.webp 1000w, shots/library-fr.webp 2560w" sizes="(min-width: 1256px) 1144px, 94vw" data-full="shots/library-fr.webp" width="1280" height="800" alt="Bibliothèque de DJSync&nbsp;: playlists, sons avec BPM et tonalité, lecteur avec forme d'onde"><span class="zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M8 21H3v-5m18 0v5h-5"/></svg></span></button>
+      <p class="shot-cap"><span class="en">Your playlists, with BPM, key and waveform.</span><span class="fr" lang="fr">Vos playlists, avec BPM, tonalité et forme d'onde.</span></p>
     </div>
     <div class="tabpanel" id="p-grid" role="tabpanel" aria-labelledby="t-grid" hidden>
-      <div class="shot-text">
-        <p><span class="en"><b>Ready for the decks.</b> The waveform with the beat grid and bar numbers; a live track split into tempo passages, each with its own BPM.</span>
-          <span class="fr" lang="fr"><b>Prêt pour les platines.</b> La forme d'onde avec la grille et les numéros de mesure&nbsp;; un son live découpé en passages de tempo, chacun avec son BPM.</span></p>
-        <p><span class="en">Set hot cues A–H, loops and memories, then save: nothing is written before you press Save.</span>
-          <span class="fr" lang="fr">Posez hot cues A–H, boucles et mémoires, puis enregistrez&nbsp;: rien n'est écrit avant Enregistrer.</span></p>
-      </div>
-      <div class="window"><div class="chrome"><i></i><i></i><i></i><span>DJSync</span></div>
-        <div class="pan" tabindex="0">
-        <img class="en" loading="lazy" src="captures/grid.png" width="1280" height="800" alt="DJSync Grid and cues: waveform with the beat grid, tempo passages, grid and passage tools">
-        <img class="fr" lang="fr" loading="lazy" src="captures/grid-fr.png" width="1280" height="800" alt="Grille et cues de DJSync&nbsp;: forme d'onde avec la grille, passages de tempo, outils de grille et de passages"></div></div>
-      <p class="pan-hint"><span class="en">Swipe the picture sideways to see the whole page.</span><span class="fr" lang="fr">Faites glisser l'image pour voir toute la page.</span></p>
+      <button class="shot" type="button" data-zoom><img class="en" loading="lazy" src="shots/grid-s.webp" srcset="shots/grid-s.webp 1000w, shots/grid.webp 2560w" sizes="(min-width: 1256px) 1144px, 94vw" data-full="shots/grid.webp" width="1280" height="800" alt="DJSync Grid and cues: waveform with the beat grid and cues"><img class="fr" lang="fr" loading="lazy" src="shots/grid-fr-s.webp" srcset="shots/grid-fr-s.webp 1000w, shots/grid-fr.webp 2560w" sizes="(min-width: 1256px) 1144px, 94vw" data-full="shots/grid-fr.webp" width="1280" height="800" alt="Grille et cues de DJSync&nbsp;: forme d'onde avec la grille et les cues"><span class="zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M8 21H3v-5m18 0v5h-5"/></svg></span></button>
+      <p class="shot-cap"><span class="en">The beat grid, hot cues, loops and memories.</span><span class="fr" lang="fr">La grille, les hot cues, les boucles et les mémoires.</span></p>
     </div>
-  </div>
-</section>
-
-<!-- ============================================================== COMPATIBILITÉ -->
-<section id="compat" style="--q: var(--E)">
-  <a id="compatibilite"></a>
-  <div class="wrap">
-    <p class="kicker"><span class="en">Compatibility</span><span class="fr" lang="fr">Compatibilité</span></p>
-    <h2><span class="en">Works with your gear.</span><span class="fr" lang="fr">Marche avec votre matériel.</span></h2>
-    <p class="intro"><span class="en">What DJSync needs, and what it writes for the players.</span><span class="fr" lang="fr">Ce dont DJSync a besoin, et ce qu'il écrit pour les platines.</span></p>
-    <div class="compat sheet rise">
-      <div class="grp">
-        <h3><span class="en">Players</span><span class="fr" lang="fr">Platines</span></h3>
-        <ul>
-          <li><b><span class="en">Recent players</span><span class="fr" lang="fr">Platines récentes</span></b><div>CDJ-3000, XDJ-AZ, OPUS-QUAD… <span class="en">read</span><span class="fr" lang="fr">lisent</span> <code>exportLibrary.db</code></div></li>
-          <li><b><span class="en">Older players</span><span class="fr" lang="fr">Platines plus anciennes</span></b><div>CDJ-2000NXS2, XDJ-1000MK2, XDJ-RX2… <span class="en">read</span><span class="fr" lang="fr">lisent</span> <code>export.pdb</code></div></li>
-          <li class="wide"><span class="en">DJSync writes both at every change. Checked on some players only: <a href="#testers">tell us about yours</a>.</span>
-            <span class="fr" lang="fr">DJSync écrit les deux à chaque changement. Vérifié sur certaines platines seulement&nbsp;: <a href="#testers">parlez-nous des vôtres</a>.</span></li>
-        </ul>
-      </div>
-      <div class="grp">
-        <h3><span class="en">USB drive</span><span class="fr" lang="fr">Clé USB</span></h3>
-        <ul>
-          <li><b>FAT32</b><div><span class="en">read by all players</span><span class="fr" lang="fr">lue par toutes les platines</span></div></li>
-          <li><b>exFAT</b><div><span class="en">recent players only</span><span class="fr" lang="fr">platines récentes seulement</span></div></li>
-          <li><b><span class="en">Blank or already exported</span><span class="fr" lang="fr">Vide ou déjà exportée</span></b><div><span class="en">a blank drive is prepared in one click; a drive from Rekordbox 6 or 7 opens as it is</span><span class="fr" lang="fr">une clé vide se prépare en un clic&nbsp;; une clé de Rekordbox 6 ou 7 s'ouvre telle quelle</span></div></li>
-        </ul>
-      </div>
-      <div class="grp">
-        <h3><span class="en">Computer</span><span class="fr" lang="fr">Ordinateur</span></h3>
-        <ul>
-          <li><b>Windows 10 / 11</b><div><span class="en">one file, DJSync.exe</span><span class="fr" lang="fr">un seul fichier, DJSync.exe</span></div></li>
-          <li><b>macOS 14+ <span class="badge">beta</span></b><div><span class="en">Apple silicon; Intel Macs (macOS 11+) from version 1.5.1</span><span class="fr" lang="fr">Puce Apple ; Mac Intel (macOS 11+) à partir de la version 1.5.1</span></div></li>
-          <li><b>Linux x86-64 <span class="badge">beta</span></b><div><span class="en">a DJSync folder</span><span class="fr" lang="fr">un dossier DJSync</span></div></li>
-          <li><b><span class="en">Rekordbox on the computer</span><span class="fr" lang="fr">Rekordbox de l'ordinateur</span></b><div><span class="en">versions 6 and 7 (<code>master.db</code>), while Rekordbox is closed</span><span class="fr" lang="fr">versions 6 et 7 (<code>master.db</code>), Rekordbox fermé</span></div></li>
-        </ul>
-      </div>
+    <h3 class="styles-t"><span class="en">Four styles, in your colours</span><span class="fr" lang="fr">Quatre styles, à vos couleurs</span></h3>
+    <p class="intro"><span class="en">Light, dark or black, over 60 colours. Everything stays in the same place.</span><span class="fr" lang="fr">Clair, sombre ou noir, plus de 60 couleurs. Tout reste à la même place.</span></p>
+    <div class="styles">
+      <button class="shot" type="button" data-zoom><img class="en" loading="lazy" src="shots/style-classic-s.webp" srcset="shots/style-classic-s.webp 1000w, shots/style-classic.webp 2560w" sizes="(min-width: 1040px) 560px, 46vw" data-full="shots/style-classic.webp" width="1280" height="800" alt="DJSync library in the Classic style"><img class="fr" lang="fr" loading="lazy" src="shots/style-classic-fr-s.webp" srcset="shots/style-classic-fr-s.webp 1000w, shots/style-classic-fr.webp 2560w" sizes="(min-width: 1040px) 560px, 46vw" data-full="shots/style-classic-fr.webp" width="1280" height="800" alt="Bibliothèque de DJSync dans le style Classic"><span class="zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M8 21H3v-5m18 0v5h-5"/></svg></span><span class="cap"><span class="en">Classic</span><span class="fr" lang="fr">Classic</span></span></button>
+      <button class="shot" type="button" data-zoom><img class="en" loading="lazy" src="shots/style-liquid-s.webp" srcset="shots/style-liquid-s.webp 1000w, shots/style-liquid.webp 2560w" sizes="(min-width: 1040px) 560px, 46vw" data-full="shots/style-liquid.webp" width="1280" height="800" alt="DJSync library in the Liquid style"><img class="fr" lang="fr" loading="lazy" src="shots/style-liquid-fr-s.webp" srcset="shots/style-liquid-fr-s.webp 1000w, shots/style-liquid-fr.webp 2560w" sizes="(min-width: 1040px) 560px, 46vw" data-full="shots/style-liquid-fr.webp" width="1280" height="800" alt="Bibliothèque de DJSync dans le style Liquid"><span class="zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M8 21H3v-5m18 0v5h-5"/></svg></span><span class="cap"><span class="en">Liquid</span><span class="fr" lang="fr">Liquid</span></span></button>
+      <button class="shot" type="button" data-zoom><img class="en" loading="lazy" src="shots/style-pro-s.webp" srcset="shots/style-pro-s.webp 1000w, shots/style-pro.webp 2560w" sizes="(min-width: 1040px) 560px, 46vw" data-full="shots/style-pro.webp" width="1280" height="800" alt="DJSync library in the Pro style"><img class="fr" lang="fr" loading="lazy" src="shots/style-pro-fr-s.webp" srcset="shots/style-pro-fr-s.webp 1000w, shots/style-pro-fr.webp 2560w" sizes="(min-width: 1040px) 560px, 46vw" data-full="shots/style-pro-fr.webp" width="1280" height="800" alt="Bibliothèque de DJSync dans le style Pro"><span class="zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M8 21H3v-5m18 0v5h-5"/></svg></span><span class="cap"><span class="en">Pro</span><span class="fr" lang="fr">Pro</span></span></button>
+      <button class="shot" type="button" data-zoom><img class="en" loading="lazy" src="shots/style-analog-s.webp" srcset="shots/style-analog-s.webp 1000w, shots/style-analog.webp 2560w" sizes="(min-width: 1040px) 560px, 46vw" data-full="shots/style-analog.webp" width="1280" height="800" alt="DJSync library in the Analog style"><img class="fr" lang="fr" loading="lazy" src="shots/style-analog-fr-s.webp" srcset="shots/style-analog-fr-s.webp 1000w, shots/style-analog-fr.webp 2560w" sizes="(min-width: 1040px) 560px, 46vw" data-full="shots/style-analog-fr.webp" width="1280" height="800" alt="Bibliothèque de DJSync dans le style Analog"><span class="zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5m13-5h5v5M8 21H3v-5m18 0v5h-5"/></svg></span><span class="cap"><span class="en">Analog</span><span class="fr" lang="fr">Analog</span></span></button>
     </div>
-    <p class="note"><span class="en"><b>Keep a copy of your drive.</b> Pioneer DJ does not document these formats: DJSync rebuilds them, and keeps the original library so you can always go back. <a href="guide.html#limits">Known limits</a></span>
-      <span class="fr" lang="fr"><b>Gardez une copie de votre clé.</b> Pioneer DJ ne documente pas ces formats&nbsp;: DJSync les reconstitue, et garde la bibliothèque d'origine pour pouvoir toujours revenir en arrière. <a href="guide.html#limits">Limites connues</a></span></p>
   </div>
 </section>
 
@@ -450,35 +313,43 @@
   </div>
 </section>
 
-<!-- ============================================================== NOUVEAUTÉS -->
-<section id="news" style="--q: var(--D)">
-  <a id="nouveautes"></a>
+<!-- ============================================================== COMPATIBILITÉ -->
+<section id="compat" style="--q: var(--E)">
+  <a id="compatibilite"></a>
   <div class="wrap">
-    <p class="kicker"><span class="en">What's new</span><span class="fr" lang="fr">Nouveautés</span></p>
-    <h2><span class="en">Updated every few weeks.</span><span class="fr" lang="fr">Mis à jour régulièrement.</span></h2>
-    <p class="intro"><span class="en">DJSync tells you when a version is out and updates itself, settings kept.</span>
-      <span class="fr" lang="fr">DJSync prévient quand une version sort et se met à jour seul, réglages gardés.</span></p>
-    <div class="news sheet rise">
-      <article class="ver">
-        <h3>1.5.0 <span class="badge ok">stable</span> <small><span class="en">December 2026</span><span class="fr" lang="fr">décembre 2026</span></small></h3>
+    <p class="kicker"><span class="en">Compatibility</span><span class="fr" lang="fr">Compatibilité</span></p>
+    <h2><span class="en">Works with your gear.</span><span class="fr" lang="fr">Marche avec votre matériel.</span></h2>
+    <p class="intro"><span class="en">What DJSync needs, and what it writes for the players.</span><span class="fr" lang="fr">Ce dont DJSync a besoin, et ce qu'il écrit pour les platines.</span></p>
+    <div class="compat sheet rise">
+      <div class="grp">
+        <h3><span class="en">Players</span><span class="fr" lang="fr">Platines</span></h3>
         <ul>
-          <li><span class="en">Four styles: Classic, Liquid, Pro and Analog, in the colours you choose.</span><span class="fr" lang="fr">Quatre styles&nbsp;: Classic, Liquid, Pro et Analog, aux couleurs que vous choisissez.</span></li>
-          <li><span class="en"><i>Prepare new tracks</i>: grids and cues checked one track after the other.</span><span class="fr" lang="fr"><i>Préparer les nouveaux sons</i>&nbsp;: grilles et cues vérifiés, un son après l'autre.</span></li>
-          <li><span class="en">Diagnostic: one button checks missing files, duplicates and quality.</span><span class="fr" lang="fr">Diagnostic&nbsp;: un bouton vérifie fichiers introuvables, doublons et qualité.</span></li>
-          <li><span class="en">As much text on screen as you want: Full, Essential or Minimal.</span><span class="fr" lang="fr">Autant de texte à l'écran que vous voulez&nbsp;: Complet, Essentiel ou Minimaliste.</span></li>
+          <li><b><span class="en">Recent players</span><span class="fr" lang="fr">Platines récentes</span></b><div>CDJ-3000, XDJ-AZ, OPUS-QUAD… <span class="en">read</span><span class="fr" lang="fr">lisent</span> <code>exportLibrary.db</code></div></li>
+          <li><b><span class="en">Older players</span><span class="fr" lang="fr">Platines plus anciennes</span></b><div>CDJ-2000NXS2, XDJ-1000MK2, XDJ-RX2… <span class="en">read</span><span class="fr" lang="fr">lisent</span> <code>export.pdb</code></div></li>
+          <li class="wide"><span class="en">DJSync writes both at every change. Checked on some players only: <a href="#testers">tell us about yours</a>.</span>
+            <span class="fr" lang="fr">DJSync écrit les deux à chaque changement. Vérifié sur certaines platines seulement&nbsp;: <a href="#testers">parlez-nous des vôtres</a>.</span></li>
         </ul>
-      </article>
-      <article class="ver">
-        <h3>1.4.5 <span class="badge ok">stable</span> <small><span class="en">December 2026</span><span class="fr" lang="fr">décembre 2026</span></small></h3>
+      </div>
+      <div class="grp">
+        <h3><span class="en">USB drive</span><span class="fr" lang="fr">Clé USB</span></h3>
         <ul>
-          <li><span class="en">Video tour, short video and this website.</span><span class="fr" lang="fr">Visite vidéo, vidéo courte et ce site.</span></li>
-          <li><span class="en">Playlist transfer keeps year, genre, rating, colour, label and comment; tracks without analysis are analysed on arrival.</span><span class="fr" lang="fr">Le transfert de playlists garde année, genre, note, couleur, label et commentaire&nbsp;; les sons sans analyse sont analysés à l'arrivée.</span></li>
-          <li><span class="en">Uniformise pre-fills from Deezer, then YouTube Music, colours each value by how sure it is, and validates in bulk.</span><span class="fr" lang="fr">Uniformiser pré-remplit depuis Deezer, puis YouTube Music, colore chaque valeur selon sa fiabilité et valide en masse.</span></li>
-          <li><span class="en">Spotify playlists of any size: copy the tracks in the Spotify app and paste them.</span><span class="fr" lang="fr">Playlists Spotify de toute taille&nbsp;: copiez les sons dans l'app Spotify et collez-les.</span></li>
+          <li><b>FAT32</b><div><span class="en">read by all players</span><span class="fr" lang="fr">lue par toutes les platines</span></div></li>
+          <li><b>exFAT</b><div><span class="en">recent players only</span><span class="fr" lang="fr">platines récentes seulement</span></div></li>
+          <li><b><span class="en">Blank or already exported</span><span class="fr" lang="fr">Vide ou déjà exportée</span></b><div><span class="en">a blank drive is prepared in one click; a drive from Rekordbox 6 or 7 opens as it is</span><span class="fr" lang="fr">une clé vide se prépare en un clic&nbsp;; une clé de Rekordbox 6 ou 7 s'ouvre telle quelle</span></div></li>
         </ul>
-      </article>
+      </div>
+      <div class="grp">
+        <h3><span class="en">Computer</span><span class="fr" lang="fr">Ordinateur</span></h3>
+        <ul>
+          <li><b>Windows 10 / 11</b><div><span class="en">one file, DJSync.exe</span><span class="fr" lang="fr">un seul fichier, DJSync.exe</span></div></li>
+          <li><b>macOS 14+ <span class="badge">beta</span></b><div><span class="en">Apple silicon; Intel Macs (macOS 11+) from version 1.5.1</span><span class="fr" lang="fr">Puce Apple ; Mac Intel (macOS 11+) à partir de la version 1.5.1</span></div></li>
+          <li><b>Linux x86-64 <span class="badge">beta</span></b><div><span class="en">a DJSync folder</span><span class="fr" lang="fr">un dossier DJSync</span></div></li>
+          <li><b><span class="en">Rekordbox on the computer</span><span class="fr" lang="fr">Rekordbox de l'ordinateur</span></b><div><span class="en">versions 6 and 7 (<code>master.db</code>), while Rekordbox is closed</span><span class="fr" lang="fr">versions 6 et 7 (<code>master.db</code>), Rekordbox fermé</span></div></li>
+        </ul>
+      </div>
     </div>
-    <p class="more"><a href="https://github.com/Pikkol0/djsync/releases"><span class="en">All versions and their notes</span><span class="fr" lang="fr">Toutes les versions et leurs notes</span></a></p>
+    <p class="note"><span class="en"><b>Keep a copy of your drive.</b> Pioneer DJ does not document these formats: DJSync rebuilds them, and keeps the original library so you can always go back. <a href="guide.html#limits">Known limits</a></span>
+      <span class="fr" lang="fr"><b>Gardez une copie de votre clé.</b> Pioneer DJ ne documente pas ces formats&nbsp;: DJSync les reconstitue, et garde la bibliothèque d'origine pour pouvoir toujours revenir en arrière. <a href="guide.html#limits">Limites connues</a></span></p>
   </div>
 </section>
 
@@ -538,28 +409,6 @@
   </div>
 </section>
 
-<!-- ============================================================== TESTEURS -->
-<section id="testers" style="--q: var(--H)">
-  <a id="testeurs"></a>
-  <div class="wrap">
-    <div class="testers rise">
-      <div>
-        <p class="kicker"><span class="en">Testers wanted</span><span class="fr" lang="fr">Testeurs recherchés</span></p>
-        <h2><span class="en">Got real CDJs? Help test DJSync.</span><span class="fr" lang="fr">Vous avez de vraies CDJ&nbsp;? Aidez à tester DJSync.</span></h2>
-        <p class="intro"><span class="en">Especially with real players (CDJ / XDJ, not a controller). Ten minutes with a test drive helps a lot.</span>
-          <span class="fr" lang="fr">Surtout avec de vraies platines (CDJ / XDJ, pas un contrôleur). Dix minutes avec une clé de test aident beaucoup.</span></p>
-      </div>
-      <div class="links-list">
-        <a class="en" href="https://github.com/Pikkol0/djsync/blob/main/docs/TESTING.md"><span>Tester guide<small>What to try, step by step</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-        <a class="fr" lang="fr" href="https://github.com/Pikkol0/djsync/blob/main/docs/TESTING.fr.md"><span>Guide du testeur<small>Quoi essayer, pas à pas</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-        <a href="https://github.com/Pikkol0/djsync/issues/new?template=deck_test.yml"><span><span class="en">Send a test report</span><span class="fr" lang="fr">Envoyer un rapport de test</span><small><span class="en">Which player, what worked</span><span class="fr" lang="fr">Quelle platine, ce qui a marché</span></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-        <a href="https://github.com/Pikkol0/djsync/issues/new?template=bug.yml"><span><span class="en">Report a problem</span><span class="fr" lang="fr">Signaler un problème</span><small><span class="en">Or use Feedback in the app, with the log</span><span class="fr" lang="fr">Ou Retours dans l'app, avec le log</span></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-        <a href="https://github.com/Pikkol0/djsync/releases"><span><span class="en">Test versions</span><span class="fr" lang="fr">Versions de test</span><small><span class="en">The newest features, before everyone</span><span class="fr" lang="fr">Les nouveautés, avant tout le monde</span></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
-      </div>
-    </div>
-  </div>
-</section>
-
 <!-- ============================================================== QUESTIONS -->
 <section id="faq" style="--q: var(--F)">
   <a id="questions"></a>
@@ -581,6 +430,51 @@
           <span class="fr" lang="fr">Libre et gratuit (GPL-3.0)&nbsp;: sans compte, sans abonnement, sans serveur. Rien n'est envoyé sur votre musique&nbsp;; voir <a href="guide.html#privacy">confidentialité</a>.</span></p></details>
     </div>
     <p class="more"><a href="guide.html#faq"><span class="en">More questions in the guide</span><span class="fr" lang="fr">Plus de questions dans le guide</span></a></p>
+  </div>
+</section>
+
+<!-- ============================================================== NOUVEAUTÉS -->
+<section id="news" style="--q: var(--D)">
+  <a id="nouveautes"></a>
+  <div class="wrap">
+    <p class="kicker"><span class="en">What's new</span><span class="fr" lang="fr">Nouveautés</span></p>
+    <h2><span class="en">Updated every few weeks.</span><span class="fr" lang="fr">Mis à jour régulièrement.</span></h2>
+    <p class="intro"><span class="en">DJSync tells you when a version is out and updates itself, settings kept.</span>
+      <span class="fr" lang="fr">DJSync prévient quand une version sort et se met à jour seul, réglages gardés.</span></p>
+    <div class="news sheet rise">
+      <article class="ver">
+        <h3>1.5.0 <span class="badge ok">stable</span> <small><span class="en">December 2026</span><span class="fr" lang="fr">décembre 2026</span></small></h3>
+        <ul>
+          <li><span class="en">Four styles: Classic, Liquid, Pro and Analog, in the colours you choose.</span><span class="fr" lang="fr">Quatre styles&nbsp;: Classic, Liquid, Pro et Analog, aux couleurs que vous choisissez.</span></li>
+          <li><span class="en"><i>Prepare new tracks</i>: grids and cues checked one track after the other.</span><span class="fr" lang="fr"><i>Préparer les nouveaux sons</i>&nbsp;: grilles et cues vérifiés, un son après l'autre.</span></li>
+          <li><span class="en">Diagnostic: one button checks missing files, duplicates and quality.</span><span class="fr" lang="fr">Diagnostic&nbsp;: un bouton vérifie fichiers introuvables, doublons et qualité.</span></li>
+          <li><span class="en">As much text on screen as you want: Full, Essential or Minimal.</span><span class="fr" lang="fr">Autant de texte à l'écran que vous voulez&nbsp;: Complet, Essentiel ou Minimaliste.</span></li>
+        </ul>
+      </article>
+    </div>
+    <p class="more"><a href="https://github.com/Pikkol0/djsync/releases"><span class="en">All versions and their notes</span><span class="fr" lang="fr">Toutes les versions et leurs notes</span></a></p>
+  </div>
+</section>
+
+<!-- ============================================================== TESTEURS -->
+<section id="testers" style="--q: var(--H)">
+  <a id="testeurs"></a>
+  <div class="wrap">
+    <div class="testers rise">
+      <div>
+        <p class="kicker"><span class="en">Testers wanted</span><span class="fr" lang="fr">Testeurs recherchés</span></p>
+        <h2><span class="en">Got real CDJs? Help test DJSync.</span><span class="fr" lang="fr">Vous avez de vraies CDJ&nbsp;? Aidez à tester DJSync.</span></h2>
+        <p class="intro"><span class="en">Especially with real players (CDJ / XDJ, not a controller). Ten minutes with a test drive helps a lot.</span>
+          <span class="fr" lang="fr">Surtout avec de vraies platines (CDJ / XDJ, pas un contrôleur). Dix minutes avec une clé de test aident beaucoup.</span></p>
+      </div>
+      <div class="links-list">
+        <a class="en" href="https://github.com/Pikkol0/djsync/blob/main/docs/TESTING.md"><span>Tester guide<small>What to try, step by step</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+        <a class="fr" lang="fr" href="https://github.com/Pikkol0/djsync/blob/main/docs/TESTING.fr.md"><span>Guide du testeur<small>Quoi essayer, pas à pas</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+        <a href="https://github.com/Pikkol0/djsync/issues/new?template=deck_test.yml"><span><span class="en">Send a test report</span><span class="fr" lang="fr">Envoyer un rapport de test</span><small><span class="en">Which player, what worked</span><span class="fr" lang="fr">Quelle platine, ce qui a marché</span></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+        <a href="https://github.com/Pikkol0/djsync/issues/new?template=bug.yml"><span><span class="en">Report a problem</span><span class="fr" lang="fr">Signaler un problème</span><small><span class="en">Or use Feedback in the app, with the log</span><span class="fr" lang="fr">Ou Retours dans l'app, avec le log</span></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+        <a href="https://github.com/Pikkol0/djsync/releases"><span><span class="en">Test versions</span><span class="fr" lang="fr">Versions de test</span><small><span class="en">The newest features, before everyone</span><span class="fr" lang="fr">Les nouveautés, avant tout le monde</span></small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -622,6 +516,18 @@
   <a class="star-btn" href="https://github.com/Pikkol0/djsync" data-ev="star-toast" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg><span class="en">Star on GitHub</span><span class="fr" lang="fr">Étoile sur GitHub</span><span class="star-n" data-stars>__STARS__</span></a>
   <button class="icon-btn" type="button" data-close aria-label="Close / Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </div>
+<!-- Capture en grand : pincer, molette ou boutons pour zoomer, glisser pour se déplacer -->
+<dialog class="zbox" id="zbox" aria-label="Screenshot / Capture">
+  <div class="z-stage"><img alt=""></div>
+  <p class="z-cap"><b></b><span class="z-turn"><span class="en">Turn your phone for a larger view.</span><span class="fr" lang="fr">Tournez le téléphone pour voir plus grand.</span></span></p>
+  <div class="z-bar">
+    <button class="icon-btn" type="button" data-z="prev" aria-label="Previous / Précédente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="icon-btn" type="button" data-z="out" aria-label="Zoom out / Dézoomer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    <button class="icon-btn" type="button" data-z="in" aria-label="Zoom in / Zoomer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="icon-btn" type="button" data-z="next" aria-label="Next / Suivante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <button class="icon-btn z-close" type="button" data-z="close" aria-label="Close / Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</dialog>
 <dialog class="vbox" id="vbox"><video controls playsinline preload="none"></video>
   <button class="icon-btn" type="button" data-close aria-label="Close / Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></dialog>
 <script src="site.js"></script>

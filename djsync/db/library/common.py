@@ -86,10 +86,11 @@ LEGACY_DB_NAMES = ("export.pdb", "exportExt.pdb")
 PdbOp = Callable[[PdbDatabase], None]
 PdbPath = Tuple[str, ...]
 
-def _meta_select(has_key: bool, has_image: bool, has_genre: bool = False, has_label: bool = False) -> str:
+def _meta_select(has_key: bool, has_image: bool, has_genre: bool = False, has_label: bool = False,
+                 has_master: bool = False) -> str:
     """SELECT des métadonnées utiles à export.pdb. Colonnes 0..16 comme en V1.1-A3, puis
     17 = tonalité, 18 = chemin de la pochette, 19 = chemin d'analyse (V1.1-A4), 20 = genre,
-    21 = label (1.3.1, C38)."""
+    21 = label (1.3.1, C38), 22 et 23 = identité Rekordbox du son (1.5.1, B173)."""
     return (
         "SELECT c.content_id, COALESCE(c.title,''), COALESCE(a.name,''), COALESCE(al.name,''), COALESCE(c.length,0), "
         "COALESCE(c.bpmx100,0), COALESCE(c.fileSize,0), COALESCE(c.bitrate,0), COALESCE(c.bitDepth,16), "
@@ -98,7 +99,8 @@ def _meta_select(has_key: bool, has_image: bool, has_genre: bool = False, has_la
         + ("COALESCE(k.name,'')" if has_key else "''") + ", "
         + ("COALESCE(im.path,'')" if has_image else "''") + ", COALESCE(c.analysisDataFilePath,''), "
         + ("COALESCE(g.name,'')" if has_genre else "''") + ", "
-        + ("COALESCE(lb.name,'')" if has_label else "''") + " FROM content c "
+        + ("COALESCE(lb.name,'')" if has_label else "''")
+        + (", COALESCE(c.masterContentId,0), COALESCE(c.masterDbId,0)" if has_master else ", 0, 0") + " FROM content c "
         "LEFT JOIN artist a ON a.artist_id = c.artist_id_artist LEFT JOIN album al ON al.album_id = c.album_id "
         + ("LEFT JOIN key k ON k.key_id = c.key_id " if has_key else "")
         + ("LEFT JOIN image im ON im.image_id = c.image_id " if has_image else "")
@@ -273,8 +275,9 @@ def _match_sources(wanted: Dict[str, Tuple[str, bool]], rows: Sequence[Tuple[Any
 
 
 def _safe_name(name: str, fallback: str) -> str:
-    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", name).strip(" .")
-    return cleaned[:100] or fallback
+    from ...core.filenames import safe_component
+
+    return safe_component(name, 100) or fallback          # 1.5.1 (B175) : noms réservés, coupe sans espace finale
 
 
 

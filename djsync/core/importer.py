@@ -139,8 +139,9 @@ def check_audio(path: Path) -> None:
 
 
 def _safe(name: str, fallback: str) -> str:
-    cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", (name or "").strip()).strip(" .")
-    return cleaned[:120] or fallback
+    from .filenames import safe_component
+
+    return safe_component((name or "").strip(), 120) or fallback          # 1.5.1 (B175)
 
 
 def destination(lib: Any, info: ImportInfo) -> Path:

@@ -281,9 +281,19 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
 
         self.tasks = TaskRegistry(post=dispatcher.post, later=getattr(dispatcher, "call_later", None),
                                   notify=lambda: self._emit("tasks"))
+        from ..core.awake import KeepAwake
+
+        self.awake = KeepAwake()                          # 1.5.1 (C357) : pas de veille pendant une tâche
+        self.tasks.on_change(self._hold_sleep)
         self.on("analysis", self._sync_analysis_task)
         self.on("downloads", self._sync_download_task)
         self.on("download_update", lambda _job: self._sync_download_task())
+
+    def _hold_sleep(self) -> None:
+        """1.5.1 (C357) : ordinateur gardé éveillé tant qu'une tâche avance (pas quand toutes sont en pause)."""
+        from .tasks import PAUSED
+
+        self.awake.set(any(x.state != PAUSED for x in self.tasks.active()))
 
     def _make_error_reporter(self) -> Any:
         """1.2.3 : rapports d'erreur à l'auteur (demande à l'utilisateur, sauf réglage contraire)."""
@@ -428,6 +438,8 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
             return t("error.drive_read_only")
         if isinstance(exc, FileUsedError):                   # 1.5.1 (B169)
             return t("error.file_used", title=exc.title or "?")
+        if isinstance(exc, SpotifyError) and exc.private:    # 1.5.1 (B176)
+            return t("error.spotify_private")
         if known_error(exc):
             return t(known_error(exc))
         if isinstance(exc, ShmRepairError):            # 1.4.3 (B105) : nomme la clé, dit quoi faire
@@ -608,6 +620,10 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
         if is_read_only_error(exc, root):              # 1.5.1 (B168) : ni texte brut, ni proposition de rapport
             log.info("Read-only drive %s: %s", root or "?", exc)
             self.message("error", t("error.drive_read_only"))
+            return
+        if isinstance(exc, SpotifyError) and exc.private:   # 1.5.1 (B176) : idem
+            log.info("Spotify list not readable: %s", exc)
+            self.message("warn", self.error_text(exc))
             return
         if isinstance(exc, FileUsedError):              # 1.5.1 (B169) : rien d'anormal, pas de rapport
             log.info("Not relinked: %s", exc)
@@ -929,6 +945,12 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
                     migrate()
                 except Exception as exc:  # noqa: BLE001 - clé verrouillée (Rekordbox ouvert) : rien changé,
                     log.warning("Analysis folders not moved yet: %s", exc)  # refait à l'ouverture suivante
+            fill = getattr(lib, "fill_analysed_columns", None)
+            if fill is not None:             # 1.5.1 (B173)
+                try:
+                    fill()
+                except Exception as exc:  # noqa: BLE001 - comme ci-dessus
+                    log.warning("Analysis fields not filled yet: %s", exc)
             return summary
 
         def done(summary: Any) -> None:
@@ -1392,6 +1414,7 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
             self.flush_merges()                     # 1.3.2 (C82) : rien de perdu à la fermeture
         except Exception:  # noqa: BLE001
             log.exception("Pending merges at shutdown")
+        self.awake.set(False)                       # 1.5.1 (C357)
         self.analysis.cancel()
         try:
             from ..analysis.pool import shutdown as stop_analysis_processes

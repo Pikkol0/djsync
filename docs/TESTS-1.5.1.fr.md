@@ -3,8 +3,8 @@
 Numérotation : thème en 3 lettres + n° (voir `revues/numerotation-tests.md`) ; dans le suivi : « 151 · STY-40 ».
 Règle : un test OK sous Windows est validé ; Mac et Linux seulement pour un point qui leur est propre.
 
-Fiches codées : B162, B164, B165, B166, B167, B168, B169, B170, C354, C355, et la version téléphone du site.
-Tests automatiques : `tests/test_v151.py`. La suite complète tourne aussi avec Qt 6.7.3, celui de la version Mac Intel
+Fiches codées : B162, B164, B165, B166, B167, B168, B169, B170, B172, B173, B175, B176, C354, C355, C357, C359, et le site (téléphone,
+puis page d'accueil simplifiée). Tests automatiques : `tests/test_v151.py`, `tests/test_v151_cle.py`, `tests/test_v151_liens.py`. La suite complète tourne aussi avec Qt 6.7.3, celui de la version Mac Intel
 (`ci/full/*`, lots « tests Qt 6.7 ») et, à la demande, sur Mac puce Apple et Mac Intel (`mac = true`). Pour chaque build Mac, `packaging/check_macos_min.py` vérifie que tous les
 fichiers de l'app acceptent la version de macOS annoncée.
 
@@ -31,6 +31,27 @@ fichiers de l'app acceptent la version de macOS annoncée.
 | CLE-14 | Auteur | Windows | Clé ouverte : Accueil ▸ « Éjecter », et regarder aussitôt la carte de la clé et le volet. | Pendant l'éjection, la carte montre « Éjection… » (bouton grisé) au lieu d'« Ouvrir », et le volet ne propose plus d'y passer. À la fin, message « vous pouvez la débrancher », la carte disparaît. Aucune erreur « Database not found ». |
 | CLE-15 | Auteur | Windows | Carte SD avec son verrou mis (ou clé en lecture seule) : l'ouvrir, puis créer une playlist. | Message « Cette clé est en lecture seule : vérifiez le verrou de la carte SD, puis rebranchez-la. » ; ni « Errno 30 », ni proposition de rapport. |
 
+### Noms accentués et identité des sons dans export.pdb (B172, B173)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| PDB-5 | Auteur | Windows | Clé remplie par une version précédente, avec des artistes, albums ou titres accentués : l'ouvrir dans DJSync, attendre 10 s, l'éjecter depuis DJSync, puis l'ouvrir dans Rekordbox 7.3 (Device Library et OneLibrary). | Aucun message « bibliothèque corrompue » ni « analysés par une ancienne version ». Sons, playlists et ordre comme avant, accents justes. Dans `djsync.log` : « export.pdb reconciled: … to realign … wrong library id ». |
+| PDB-6 | Auteur | Windows | Rouvrir la même clé dans DJSync. | Rien n'est réécrit : pas de nouvelle ligne « reconciled » dans `djsync.log`. |
+| PDB-7 | Testeur platines | Platine | Même clé, sur une platine qui lit export.pdb (CDJ-2000NXS2, XDJ-1000…) : parcourir Artistes et Albums de haut en bas, puis charger un son accentué. | Pas de blocage ; noms accentués affichés ; grille, forme d'onde et cues présents. |
+
+### Noms refusés par Windows, veille (B175, C357)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| FEN-4 | Auteur | Windows | Mettre la veille de l'ordinateur à 1 minute, lancer le téléchargement d'une longue playlist ou une grosse analyse, ne plus toucher à rien pendant 5 minutes. Remettre le réglage ensuite. | L'écran peut s'éteindre, l'ordinateur reste éveillé et la tâche va au bout. Une fois la tâche finie, il se met en veille normalement. |
+
+### Liens Spotify (B176, C359)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| SPO-9 | Auteur | Windows | Copier le lien de partage d'une playlist Spotify privée, le coller dans Rechercher ▸ Lien ou playlist, « Lire le lien ». | Message « Spotify n'a pas donné cette liste : la playlist est privée, vide ou introuvable… », en français ; aucune proposition de rapport d'erreur. |
+| RCH-4 | Auteur | Windows | Rechercher ▸ Recherche : coller le lien d'une playlist publique (Ctrl+V, sans Entrée). Revenir sur Recherche. Refaire dans Haute qualité avec Entrée. | « Lien ou playlist » s'ouvre et lit la playlist tout de suite. En revenant, le champ de recherche est vide et le lien n'est pas dans les dernières recherches. |
+
 ### Fichiers introuvables (B169)
 
 | # | Qui | Plateformes | Comment | Attendu |
@@ -48,7 +69,9 @@ fichiers de l'app acceptent la version de macOS annoncée.
 
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
-| SIT-3 | Auteur | Téléphone | Après la fusion : ouvrir https://pikkol0.github.io/djsync/ , toucher une des trois vidéos, puis « L'envoyer à mon ordinateur », puis parcourir la page et le guide. | Titre, phrase, bouton et vidéos visibles sans défiler ; la vidéo s'ouvre en grand ; le partage du téléphone s'ouvre avec le lien d'installation ; rien ne dépasse sur les côtés. |
+| SIT-4 | Auteur | Téléphone | (Remplace SIT-3.) Après la fusion : ouvrir https://pikkol0.github.io/djsync/ sans défiler, puis toucher chacune des quatre questions. | On comprend tout de suite ce qu'est DJSync ; titre, bouton, une vidéo et quatre questions, rien d'autre ; chaque question mène à sa réponse. |
+| SIT-5 | Auteur | Téléphone, ordinateur | « Appuyez sur un pad » : toucher les huit pads, mettre le son, puis pause. | La forme d'onde défile au-dessus des pads ; chaque pad montre ses points forts, sans extrait vidéo ; le texte ne change pas pendant la lecture d'un pad choisi. |
+| SIT-6 | Auteur | Téléphone, ordinateur | « Voir de près » : ouvrir une capture, pincer pour zoomer, glisser, tourner le téléphone, passer à la suivante ; ouvrir les quatre styles. | Images entières dans la page ; en grand, zoom net et fluide ; les quatre styles dans quatre couleurs. |
 
 ### Mac : textes et démarrage (B164, B165)
 

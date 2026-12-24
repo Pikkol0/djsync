@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 from .common import *  # noqa: F401,F403 (imports et utilitaires partagés)
+from ..pdb.rows import DEFAULT_BITMASK as CONTENT_LINK
 from .metadata import NATIVE_PARTS, REKORDBOX_ORIGINALS, anlz_set, keep_rekordbox_original, write_or_roll_back
+
+DEFAULT_ANALYSED_BITS = 41        # 1.5.1 (B173) : valeur de Rekordbox 6 et 7 (206 sons natifs), aussi en 0x56 d'export.pdb
 
 
 class IngestMixin:
@@ -34,6 +37,15 @@ class IngestMixin:
             "SELECT analysedBits FROM content WHERE masterDbId IS NOT NULL AND analysisDataFilePath IS NOT NULL "
             "AND analysedBits IS NOT NULL LIMIT 500")]
         return Counter(rows).most_common(1)[0][0] if rows else None
+
+    def _analysed_columns(self, conn: Any) -> Dict[str, Any]:
+        """1.5.1 (B173) : ce que Rekordbox lit pour dire « analysé par la version actuelle » (sinon : « analysés par
+        une ancienne version », d'après rbxport). analysedBits des sons natifs, 41 s'il n'y en a pas ; contentLink
+        comme dans export.pdb."""
+        cols: Dict[str, Any] = {"analysedBits": self._native_analysed_bits(conn) or DEFAULT_ANALYSED_BITS}
+        if "contentLink" in self._content_cols:
+            cols["contentLink"] = CONTENT_LINK
+        return cols
 
     def _prepare_extras(self, file_path: Path, db_path: str, audio: Dict[str, int],
                         analysis: bool = True, cover: bool = True, explicit: bool = False,
@@ -140,7 +152,7 @@ class IngestMixin:
                     cols["key_id"] = kid
         if ex.anlz_path:
             cols["analysisDataFilePath"] = ex.anlz_path
-            cols["analysedBits"] = self._native_analysed_bits(conn)
+            cols.update(self._analysed_columns(conn))
         if ex.file_size:                          # 1.4.3 (S05) : tags écrits dans le fichier
             cols["fileSize"] = ex.file_size
         image_id = self._store_artwork(conn, ex, album_id)
@@ -458,8 +470,7 @@ class IngestMixin:
         written = write_imported(files, lambda ext: stem.with_name(stem.name + ext), db_path)
         try:
             with self._write() as conn:
-                cols: Dict[str, Any] = {"analysisDataFilePath": f"{base}.DAT",
-                                        "analysedBits": self._native_analysed_bits(conn)}
+                cols: Dict[str, Any] = {"analysisDataFilePath": f"{base}.DAT", **self._analysed_columns(conn)}
                 if bpm > 0:
                     cols["bpmx100"] = int(round(bpm * 100))
                 kid = self._key_id_for(conn, key) if key else None
