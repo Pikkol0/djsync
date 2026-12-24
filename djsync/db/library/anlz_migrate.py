@@ -79,6 +79,26 @@ class AnlzMigrateMixin:
         self._save_migrations(data)
         return done
 
+    # --------------------------------------------- 1.5.1 (B173) : champs « analysé » d'exportLibrary.db
+    def fill_analysed_columns(self) -> int:
+        """Sons analysés par DJSync avant la 1.5.1 : contentLink et analysedBits, seulement s'ils sont vides.
+        masterDbId reste vide (il distingue les sons de Rekordbox). Renvoie le nombre de sons complétés ; aucune
+        écriture s'il n'y a rien à faire."""
+        if self.read_only or not {"contentLink", "analysedBits", "masterDbId"} <= self._content_cols:
+            return 0
+        where = ("masterDbId IS NULL AND COALESCE(analysisDataFilePath,'') != '' "
+                 "AND (contentLink IS NULL OR analysedBits IS NULL)")
+        count = self._read(f"SELECT COUNT(*) FROM content WHERE {where}")[0][0]
+        if not count:
+            return 0
+        with self._write() as conn:
+            cols = self._analysed_columns(conn)
+            conn.execute("UPDATE content SET contentLink = COALESCE(contentLink, ?), "
+                         f"analysedBits = COALESCE(analysedBits, ?) WHERE {where}",
+                         (cols["contentLink"], cols["analysedBits"]))
+        log.info("Analysis fields filled for %d track(s) of DJSync", count)
+        return count
+
     # ------------------------------------------------------------------- migration
     def migrate_analysis(self) -> int:
         """Range les analyses des sons de DJSync comme Rekordbox ; renvoie le nombre de sons déplacés.

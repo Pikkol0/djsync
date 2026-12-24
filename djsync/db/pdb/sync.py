@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from .database import PdbDatabase, PlaylistPath, _key
-from .rows import TrackMeta
+from .rows import LEGACY_MASTER_DB, TrackMeta
 
 log = logging.getLogger(__name__)
 
@@ -133,6 +133,8 @@ class Plan:
     resolved: List[Mark] = field(default_factory=list)                  # marques du journal traitées par ce plan
     repair_index: List[str] = field(default_factory=list)               # B13 : liens d'index à remettre d'aplomb
     repair_seq: List[str] = field(default_factory=list)                 # B113 : numéro de transaction à relever
+    realign: int = 0                                                    # B172 : lignes aux textes mal alignés
+    identities: List[TrackMeta] = field(default_factory=list)           # B173 : identité du fichier de référence
 
     @property
     def changed_playlists(self) -> int:
@@ -145,7 +147,7 @@ class Plan:
         return not (self.add_tracks or self.upgrade_tracks or self.rebuild_tracks or self.update_tracks
                     or self.delete_tracks
                     or self.add_playlists or self.set_entries or self.delete_playlists or self.repair_index
-                    or self.repair_seq)
+                    or self.repair_seq or self.realign or self.identities)
 
     def describe(self) -> str:
         """Résumé lisible (anglais : journal et rapports ; l'interface traduit à partir des nombres)."""
@@ -157,7 +159,9 @@ class Plan:
                  (len(self.delete_tracks), "deleted track(s) still present"),
                  (len(self.delete_playlists), "deleted or renamed playlist(s) still present"),
                  (len(self.repair_index), "index page(s) to repair"),
-                 (1 if self.repair_seq else 0, "transaction number to repair")]
+                 (1 if self.repair_seq else 0, "transaction number to repair"),
+                 (self.realign, "row(s) with text to realign"),
+                 (len(self.identities), "track(s) with a wrong library id")]
         return ", ".join(f"{n} {label}" for n, label in parts if n) or "up to date"
 
 
@@ -166,6 +170,7 @@ def plan(db: PdbDatabase, target: Target, marks: Sequence[Mark] = ()) -> Plan:
     p = Plan()
     p.repair_index = db.file.repairable_index_links()
     p.repair_seq = db.file.seq_problems()
+    p.realign = len(db.misaligned)
     wanted_tracks = {_key(m.path): m for m in target.tracks if m.path}
     wanted_playlists = {tuple(path) for path, _f, _t in target.playlists}
 
@@ -201,6 +206,8 @@ def plan(db: PdbDatabase, target: Target, marks: Sequence[Mark] = ()) -> Plan:
             p.rebuild_tracks.append(meta)                  # réécrite en entier : analyse comprise
         elif not info["analyze_path"] and (meta.analyze_path or (meta.artwork_path and not info["artwork_id"])):
             p.upgrade_tracks.append(meta)
+        if info["master_db"] == LEGACY_MASTER_DB and meta.master_db != LEGACY_MASTER_DB and k not in rebuild_marked:
+            p.identities.append(meta)                      # B173 : valeur mise par DJSync jusqu'à la 1.5.0
         marked = k in fields_marked
         title = artist = bpm = None
         if marked:
@@ -266,6 +273,10 @@ def apply(db: PdbDatabase, p: Plan) -> None:
         db.delete_playlist(path)
     for path in p.delete_tracks:
         db.delete_track(path)
+    for meta in p.identities:                                    # B173
+        db.set_identity(meta.path, meta.master_id, meta.master_db)
+    if p.realign:                                                # B172
+        db.realign()
     for meta in p.add_tracks + p.upgrade_tracks:
         db.add_track(meta)                                       # idempotent ; réécrit si analyse manquante
     for meta in p.rebuild_tracks:

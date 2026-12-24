@@ -133,13 +133,15 @@ class PdbMirrorMixin:
             file_type=int(row[10]), date_added=added, comment=row[12], track_no=int(row[13]),
             disc_no=int(row[14]), year=int(row[15]), key=row[17] or "", artwork_path=_art.pdb_path(row[18] or ""),
             analyze_path=row[19] or "", analyze_date=added if row[19] else "",
-            genre=(row[20] if len(row) > 20 else "") or "", label=(row[21] if len(row) > 21 else "") or "")
+            genre=(row[20] if len(row) > 20 else "") or "", label=(row[21] if len(row) > 21 else "") or "",
+            master_id=_int(row[22]) if len(row) > 23 else 0, master_db=_int(row[23]) if len(row) > 23 else 0)
 
     def _meta_sql(self) -> str:
         cols = getattr(self, "_content_cols", None) or set()
         return _meta_select(self._has_key, self._has_image,
                             "genre" in self._tables and (not cols or "genre_id" in cols),
-                            "label" in self._tables and (not cols or "label_id" in cols))
+                            "label" in self._tables and (not cols or "label_id" in cols),
+                            not cols or {"masterDbId", "masterContentId"} <= cols)
 
     def _metas(self, conn: Any, content_ids: Sequence[int]) -> List[TrackMeta]:
         out: List[TrackMeta] = []
@@ -213,7 +215,8 @@ class PdbMirrorMixin:
         return PdbStatus(state, detail or self.pdb_problem, pdb.track_count, len(target.tracks),
                          len(p.add_tracks), len(p.add_playlists),
                          different_playlists=p.changed_playlists,
-                         changed_tracks=len(p.update_tracks) + len(p.upgrade_tracks) + len(p.rebuild_tracks),
+                         changed_tracks=(len(p.update_tracks) + len(p.upgrade_tracks) + len(p.rebuild_tracks)
+                                         + max(p.realign, len(p.identities))),       # 1.5.1 (B172, B173)
                          pending_removals=len(p.delete_tracks) + len(p.delete_playlists))
 
     def pdb_catch_up(self) -> PdbSummary:

@@ -20,14 +20,12 @@ from typing import Any, Callable, Optional
 from ..models import DownloadedTrack, DownloadProgress, TrackResult
 from .audio_post import finalize
 from .engine import ydl_options
+from .filenames import safe_component
 from .tagger import tag_audio
 
 log = logging.getLogger(__name__)
 
 ProgressCallback = Callable[[DownloadProgress], None]
-
-# Caractères interdits sous Windows (et sur FAT32/exFAT, formats courants des clés USB)
-_FORBIDDEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
 # Flux natif SANS conversion. YouTube / YouTube Music : AAC (m4a). SoundCloud et autres : on
 # accepte aussi le MP3 d'origine (une conversion MP3 -> AAC serait une perte inutile).
@@ -40,8 +38,7 @@ _READABLE = (".m4a", ".mp3", ".flac", ".wav", ".aiff")  # lisibles par Rekordbox
 
 
 def sanitize_filename(name: str, max_len: int = 150) -> str:
-    name = _FORBIDDEN.sub("_", name).strip(" .")
-    return name[:max_len] or "sans_titre"
+    return safe_component(name, max_len) or "sans_titre"          # 1.5.1 (B175)
 
 
 def cookie_error(exc: Any) -> bool:

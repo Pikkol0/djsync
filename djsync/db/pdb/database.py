@@ -60,6 +60,8 @@ class Summary:
     keys_added: int = 0
     artworks_added: int = 0
     names_added: int = 0                  # 1.3.1 (C38) : genres et labels
+    rows_realigned: int = 0               # 1.5.1 (B172) : lignes de sons, d'artistes et d'albums
+    identities_fixed: int = 0             # 1.5.1 (B173)
     skipped: List[str] = field(default_factory=list)   # éléments ignorés (piste absente d'export.pdb…)
 
 
@@ -87,6 +89,9 @@ class PdbDatabase:
         self._named: Dict[int, Dict[str, int]] = {T.GENRES: {}, T.LABELS: {}}
         self._named_names: Dict[int, Dict[int, str]] = {T.GENRES: {}, T.LABELS: {}}
         self._template: Optional[rows.TrackTemplate] = None
+        # 1.5.1 (B172) : lignes écrites par DJSync avant la 1.5.1 dont un texte long n'est pas sur un multiple de 4
+        # (Rekordbox n'en produit pas) : (table, page, numéro de ligne)
+        self.misaligned: List[Tuple[int, int, int]] = []
         self._load()
 
     # ---------------------------------------------------------------- index mémoire
@@ -94,6 +99,8 @@ class PdbDatabase:
         f, d = self.file, self.file.data
         for p, slot, off in f.iter_rows(T.TRACKS):
             r = rows.read_track(d, p * PAGE_SIZE + off)
+            if not r["aligned"]:
+                self.misaligned.append((T.TRACKS, p, slot))
             k = _key(r["path"])                                              # type: ignore[arg-type]
             if k in self._tracks:
                 self._alias[r["id"]] = self._tracks[k].id                    # type: ignore[index]
@@ -105,11 +112,15 @@ class PdbDatabase:
                 self._template = rows.make_template(r)
         for p, slot, off in f.iter_rows(T.ARTISTS):
             r = rows.read_artist(d, p * PAGE_SIZE + off)
+            if not r["aligned"]:
+                self.misaligned.append((T.ARTISTS, p, slot))
             self._artists.setdefault(_key(r["name"]), r["id"])               # type: ignore[arg-type]
             self._artist_names[r["id"]] = r["name"]                           # type: ignore[index]
             self._max["artist"] = max(self._max["artist"], r["id"])          # type: ignore[type-var]
         for p, slot, off in f.iter_rows(T.ALBUMS):
             r = rows.read_album(d, p * PAGE_SIZE + off)
+            if not r["aligned"]:
+                self.misaligned.append((T.ALBUMS, p, slot))
             self._albums.setdefault((_key(r["name"]), r["artist_id"]), r["id"])   # type: ignore[arg-type]
             self._max["album"] = max(self._max["album"], r["id"])            # type: ignore[type-var]
         if T.KEYS in f.tables:
@@ -186,7 +197,7 @@ class PdbDatabase:
             return None
         return {"title": row["title"], "artist": self._artist_names.get(row["artist_id"], ""),  # type: ignore[arg-type]
                 "bpmx100": row["bpmx100"], "analyze_path": row["strings"]["analyze_path"],     # type: ignore[index]
-                "artwork_id": row["artwork_id"],
+                "artwork_id": row["artwork_id"], "master_db": row["master_db"],
                 "genre": self.genre_name(row["genre_id"]), "label": self.label_name(row["label_id"])}  # type: ignore[arg-type]
 
     def playlist_tracks(self, path: PlaylistPath) -> Optional[List[Optional[str]]]:
@@ -394,6 +405,53 @@ class PdbDatabase:
         page, slot = self.file.replace_row(T.TRACKS, ref.page, ref.slot, self._build_track(meta, ref.id))
         self._tracks[_key(meta.path)] = _Ref(ref.id, page, slot, self.file.page(page).row_offset(slot))
         self.summary.tracks_updated += 1
+        return True
+
+    # ------------------------------------------------ 1.5.1 (B172, B173) : clés écrites avant la 1.5.1
+    def realign(self) -> int:
+        """B172 : réécrit les lignes dont un texte long est mal aligné, même id et mêmes valeurs. Une ligne qui n'a
+        pas trouvé de place reste telle quelle (rien n'est bloqué pour elle)."""
+        done = 0
+        refs = {(r.page, r.slot): r for r in
+                [*self._tracks.values(), *(x for extra in self._alias_rows.values() for x in extra)]}
+        for ttype, page, slot in self.misaligned:
+            pg = self.file.page(page)
+            if not pg.present(slot):
+                continue                                     # supprimée entre-temps
+            pos = pg.base + pg.row_offset(slot)
+            if ttype == T.TRACKS:
+                row = rows.read_track(self.file.data, pos)
+                new = rows.patch_track(row)
+            elif ttype == T.ARTISTS:
+                row = rows.read_artist(self.file.data, pos)
+                new = rows.build_artist(row["id"], row["name"], 0)                      # type: ignore[arg-type]
+            else:
+                row = rows.read_album(self.file.data, pos)
+                new = rows.build_album(row["id"], row["artist_id"], row["name"], 0)     # type: ignore[arg-type]
+            if row["aligned"]:
+                continue                                     # déjà réécrite (infos modifiées…)
+            try:
+                at = self.file.replace_row(ttype, page, slot, new)
+            except (PdbCapacityError, PdbFormatError) as exc:
+                log.warning("export.pdb: row %d of page %d not realigned: %s", slot, page, exc)
+                self.summary.skipped.append(f"row not realigned: {exc}")
+                continue
+            ref = refs.pop((page, slot), None) if ttype == T.TRACKS else None
+            if ref is not None:                              # la ligne a pu changer de page
+                ref.page, ref.slot = at
+                ref.off = self.file.page(at[0]).row_offset(at[1])
+            done += 1
+        self.summary.rows_realigned += done
+        return done
+
+    def set_identity(self, path: str, master_id: int, master_db: int) -> bool:
+        """B173 : identité Rekordbox du son (0, 0 pour un son de DJSync), écrite sur place."""
+        ref = self._tracks.get(_key(path))
+        if ref is None:
+            return False
+        self.file.patch_u32(ref.page, self._off(ref), rows.MASTER_ID_AT, master_id & 0xFFFFFFFF)
+        self.file.patch_u32(ref.page, self._off(ref), rows.MASTER_DB_AT, master_db & 0xFFFFFFFF)
+        self.summary.identities_fixed += 1
         return True
 
     def update_track(self, path: str, title: Optional[str] = None, artist: Optional[str] = None,
