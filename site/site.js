@@ -37,12 +37,55 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
     main.href = base + files[os][0];
     main.querySelector(".label").innerHTML = '<span class="en">Download for ' + files[os][1] + '</span><span class="fr" lang="fr">Télécharger pour ' + files[os][1] + "</span>";
     if ($("dl-last")) $("dl-last").href = base + files[os][0];
-  } else if (main && mobile) {
-    main.href = "#install";
-    main.querySelector(".label").innerHTML = '<span class="en">Get it for your computer</span><span class="fr" lang="fr">L\'avoir sur votre ordinateur</span>';
-    if ($("dl-note")) $("dl-note").innerHTML = '<span class="en">DJSync runs on Windows, macOS and Linux, from your USB drive. Open this page on your computer to download it.</span>' +
-      '<span class="fr" lang="fr">DJSync tourne sous Windows, macOS et Linux, depuis votre clé USB. Ouvrez cette page sur votre ordinateur pour le télécharger.</span>';
   }
+  // ---- Téléphone : DJSync ne s'y installe pas ; le bouton principal envoie le lien vers l'ordinateur (partage du
+  //      téléphone, sinon copie du lien). Rien n'est envoyé par le site lui-même.
+  if (mobile) {
+    document.documentElement.classList.add("is-mobile");
+    if ($("dl-note")) $("dl-note").innerHTML = '<span class="en">Windows, macOS, Linux. Nothing to install.</span>' +
+      '<span class="fr" lang="fr">Windows, macOS, Linux. Rien à installer.</span>';
+  }
+  document.querySelectorAll("[data-send]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var fr = document.documentElement.classList.contains("is-fr"), url = "https://pikkol0.github.io/djsync/#" + (fr ? "installation" : "install"), was = b.innerHTML;
+      function said(en, f) { b.innerHTML = '<span class="label">' + (fr ? f : en) + "</span>"; setTimeout(function () { b.innerHTML = was; }, 2600); }
+      function copy() {
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { said("Link copied", "Lien copié"); }, function () { said("pikkol0.github.io/djsync", "pikkol0.github.io/djsync"); });
+        else said("pikkol0.github.io/djsync", "pikkol0.github.io/djsync");
+      }
+      if (navigator.share) navigator.share({ title: "DJSync", text: fr ? "DJSync, à ouvrir sur l'ordinateur" : "DJSync, to open on the computer", url: url })
+        .catch(function (e) { if (!e || e.name !== "AbortError") copy(); });
+      else copy();
+    });
+  });
+
+  // ---- Téléphone : les vidéos de l'en-tête s'ouvrent en grand
+  var vbox = $("vbox");
+  if (vbox && vbox.showModal) {
+    var vv = vbox.querySelector("video");
+    document.querySelectorAll("[data-video]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        vv.poster = "videos/" + b.dataset.video + ".jpg"; vv.src = "videos/" + b.dataset.video + ".mp4";
+        vbox.showModal(); vv.play().catch(function () {});
+      });
+    });
+    vbox.querySelector("[data-close]").addEventListener("click", function () { vbox.close(); });
+    vbox.addEventListener("click", function (e) { if (e.target === vbox) vbox.close(); });
+    vbox.addEventListener("close", function () { vv.pause(); vv.removeAttribute("src"); vv.load(); });
+  }
+  // la rubrique Vidéos est réunie avec l'en-tête sur téléphone : les liens y mènent
+  document.querySelectorAll('a[href="#videos"]').forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      var m = $("m-vids"); if (!m || !m.offsetParent) return;
+      e.preventDefault(); m.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+    });
+  });
+  // captures : l'image commence sur la page, après le volet de l'app
+  document.querySelectorAll(".pan").forEach(function (box) {
+    function start() { if (!box.dataset.set && box.clientWidth && box.scrollWidth > box.clientWidth + 4) { box.scrollLeft = box.scrollWidth * .165; box.dataset.set = 1; } }
+    box.querySelectorAll("img").forEach(function (im) { im.addEventListener("load", start); if ("ResizeObserver" in window) new ResizeObserver(start).observe(im); });
+  });
+
   var card = os && document.querySelector('.os article[data-os="' + os + '"]');
   if (card) { card.classList.add("you"); card.parentNode.insertBefore(card, card.parentNode.firstChild); }
 
@@ -327,6 +370,8 @@ function toggleTheme() { var d = document.documentElement; d.dataset.theme = d.d
   }
   if (toast) toast.querySelector("[data-close]").addEventListener("click", function () { toast.hidden = true; });
   document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-send], [data-video]");
+    if (b) { count(b.dataset.send || "video-" + b.dataset.video); return; }
     var a = e.target.closest && e.target.closest("a");
     if (!a) return;
     var href = a.getAttribute("href") || "";
