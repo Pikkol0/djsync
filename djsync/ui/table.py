@@ -12,7 +12,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-from PySide6.QtCore import QAbstractTableModel, QItemSelectionModel, QByteArray, QMimeData, QModelIndex, QPoint, Qt
+from PySide6.QtCore import (
+    QAbstractTableModel, QByteArray, QItemSelection, QItemSelectionModel, QItemSelectionRange, QMimeData, QModelIndex,
+    QPoint, Qt,
+)
 from PySide6.QtCore import QRectF, QSize, QTimer
 from PySide6.QtGui import QColor, QDrag, QPainter, QPen
 from PySide6.QtWidgets import (
@@ -1374,12 +1377,19 @@ class TrackTable(QTableView):
     def select(self, iids: Sequence[str]) -> None:
         sm = self.selectionModel()
         sm.clearSelection()
-        first = None
-        for iid in iids:
-            r = self._index_of(iid)
-            if r >= 0:
-                sm.select(self._model.index(r, 0), QItemSelectionModel.Select | QItemSelectionModel.Rows)
-                first = r if first is None else first
+        # 1.5.1 (B170) : en plages, une seule fois (« tout sélectionner » sur 20 000 sons, puis liste relue)
+        where = {iid: r for r, iid in enumerate(self._shown)} if len(iids) > 1 else {}
+        found = [r for r in (where.get(i, -1) if where else self._index_of(i) for i in iids) if r >= 0]
+        first = found[0] if found else None
+        ranges = QItemSelection()
+        start = prev = None
+        for r in sorted(set(found)) + [None]:
+            if prev is not None and r != prev + 1:
+                ranges.append(QItemSelectionRange(self._model.index(start, 0), self._model.index(prev, 0)))
+                start = r
+            start, prev = (r if start is None else start), r
+        if found:
+            sm.select(ranges, QItemSelectionModel.Select | QItemSelectionModel.Rows)
         if first is not None:
             self.scrollTo(self._model.index(first, 0))
             sm.setCurrentIndex(self._model.index(first, 0), QItemSelectionModel.NoUpdate)

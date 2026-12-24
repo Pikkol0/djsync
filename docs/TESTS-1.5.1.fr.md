@@ -3,7 +3,7 @@
 Numérotation : thème en 3 lettres + n° (voir `revues/numerotation-tests.md`) ; dans le suivi : « 151 · STY-40 ».
 Règle : un test OK sous Windows est validé ; Mac et Linux seulement pour un point qui leur est propre.
 
-Fiches codées : B162, B164, B165, B166, B167, B168, B169, C354, C355, et la version téléphone du site.
+Fiches codées : B162, B164, B165, B166, B167, B168, B169, B170, C354, C355, et la version téléphone du site.
 Tests automatiques : `tests/test_v151.py`. La suite complète tourne aussi avec Qt 6.7.3, celui de la version Mac Intel
 (`ci/full/*`, lots « tests Qt 6.7 ») et, à la demande, sur Mac puce Apple et Mac Intel (`mac = true`). Pour chaque build Mac, `packaging/check_macos_min.py` vérifie que tous les
 fichiers de l'app acceptent la version de macOS annoncée.
@@ -37,6 +37,12 @@ fichiers de l'app acceptent la version de macOS annoncée.
 |---|---|---|---|---|
 | DIA-11 | Auteur | Windows | Clé de test : déplacer le fichier d'un son dans un autre dossier de la clé (même nom), puis Diagnostic ▸ Fichiers introuvables ▸ Vérifier maintenant. | « Utiliser le fichier trouvé ici » est proposé et coché ; après validation, le son joue, playlists et analyse gardées. |
 | DIA-12 | Auteur | Windows | Clé de test : supprimer le fichier d'un son, et copier à sa place dans un autre dossier un son différent renommé au même nom. Vérifier maintenant. | Ce fichier n'est pas proposé. Aucune erreur « Another track of the library already uses this file », aucun rapport d'erreur. |
+
+### Bibliothèque : sélection gardée (B170)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| BIB-17 | Auteur | Windows | Lancer un téléchargement ; pendant ce temps, dans la Bibliothèque, descendre dans la liste et sélectionner trois sons. Attendre la fin du téléchargement. Refaire dans une playlist. | Les trois sons restent sélectionnés et la liste ne remonte pas en haut. En changeant de playlist, plus rien n'est sélectionné. |
 
 ### Site sur téléphone
 

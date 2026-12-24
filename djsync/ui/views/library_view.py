@@ -1605,7 +1605,8 @@ class LibraryView(View):
             self._apply_rows(tracks, pos=False)
             return
         pid, token = self.playlist.playlist_id, self.current
-        self.table.show_skeleton()
+        if not self._same_list():                               # 1.5.1 (B170) : relue sur place, sans la vider
+            self.table.show_skeleton()
 
         def ok(tracks: List[LibraryTrack]) -> None:
             if token != self.current or self._dirty or not self.winfo_exists():
@@ -1621,8 +1622,15 @@ class LibraryView(View):
 
         self.ctrl.playlist_tracks(pid, ok)
 
+    def _same_list(self) -> bool:
+        """1.5.1 (B170) : la liste à remplir est-elle celle déjà affichée (même playlist, même bibliothèque) ?"""
+        return bool(self.table.total) and getattr(self, "_rows_of", None) == (self._drive_key(), self.current)
+
     def _apply_rows(self, tracks: List[LibraryTrack], pos: bool) -> None:
+        same = self._same_list()
+        picked, top = (self.table.selected_iids(), self.table.verticalScrollBar().value()) if same else ([], 0)
         self._rows_for = self.current                           # 1.5.0-rc.5 (C319) : lignes de cette liste
+        self._rows_of = (self._drive_key(), self.current)
         playlist = self.in_playlist
         self.table.reorderable = playlist and bool(self.playlist and self.playlist.is_editable)
         self.table.set_display_columns([c.key for c in self.cols if c.key != "pos" or playlist])
@@ -1632,6 +1640,10 @@ class LibraryView(View):
             self.table.set_sort(saved[0], bool(saved[1]))
         self._dirty = False
         self._apply_harmonic()
+        if same:                                                # 1.5.1 (B170) : sélection et position gardées
+            if picked:
+                self.table.select(picked)
+            self.table.verticalScrollBar().setValue(top)
         self._mark_playing()
         self._refresh_buttons()
         self._show_header()

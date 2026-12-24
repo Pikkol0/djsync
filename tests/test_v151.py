@@ -390,3 +390,61 @@ def test_b169_missing_files_never_offer_the_file_of_another_track(demo, usb, mon
     ctrl.relink_missing(miss.content_id, same, None, dlg._failed)
     assert pump(demo, 6, lambda: said)
     assert said[-1] == ("warn", t("error.file_used", title="One More Time")) and not asked and not demo.errors
+
+
+# ------------------------------------------------------------------ B170
+def test_b170_selection_and_position_survive_a_background_refresh(demo):  # noqa: F811
+    demo.show_view("library")
+    lib = demo.views["library"]
+    tb = lib.table
+    assert pump(demo, 6, lambda: tb.total == 10)
+    pump(demo, 1.0)
+
+    def refilled(action):
+        before = tb._rows
+        action()
+        assert pump(demo, 6, lambda: tb._rows is not before and tb.total)
+        pump(demo, 0.3)
+
+    demo.resize(1100, 640)
+    pump(demo, 0.2)
+    picked = [tb.displayed_iids()[i] for i in (1, 2, 5)]
+    tb.select(picked)
+    tb.verticalScrollBar().setValue(tb.verticalScrollBar().maximum())
+    top = tb.verticalScrollBar().value()
+    refilled(lib.reload)
+    assert tb.selected_iids() == picked and tb.verticalScrollBar().value() == top       # Toutes les musiques
+    # une autre liste : rien de sélectionné ; la même playlist relue : gardé, sans passer par une liste vide
+    pl = next(p for p in lib.playlists if p.is_editable and not p.is_folder and p.track_count > 1)
+    lib._goto(f"p{pl.playlist_id}")
+    assert pump(demo, 6, lambda: tb.total == pl.track_count)
+    pump(demo, 0.3)
+    assert tb.selected_iids() == []
+    tb.select([tb.displayed_iids()[1]])
+    one, sizes = tb.selected_iids(), []
+    tb.model().modelReset.connect(lambda: sizes.append(tb.total))
+    refilled(lib.reload)
+    assert tb.selected_iids() == one and sizes and 0 not in sizes
+    refilled(lambda: lib._goto("all"))
+    assert tb.selected_iids() == []
+    assert not demo.errors
+
+
+def test_b170_selecting_many_rows_is_quick_and_exact(demo):  # noqa: F811
+    import time
+
+    from djsync.ui.table import Row
+
+    tb = demo.views["library"].table if "library" in demo.views else None
+    if tb is None:
+        demo.show_view("library")
+        tb = demo.views["library"].table
+    data = tb.all_rows()[0].data if tb.all_rows() else None
+    tb.set_rows([Row(iid=str(i), values={"title": str(i)}, data=data) for i in range(20_000)], keep_selection=False)
+    want = [str(i) for i in range(20_000) if i % 1000]
+    a = time.perf_counter()
+    tb.select(want)
+    from .qt_util import SLOW
+
+    assert time.perf_counter() - a < 2 * SLOW
+    assert tb.selected_iids() == want
