@@ -635,7 +635,7 @@ h1 { font-stretch: 104%; font-size: clamp(2.2rem, 6.4vw, 3.45rem); line-height: 
   body { font-size: 16px; line-height: 1.5; }
   html { scroll-padding-top: 34px; }
   .menu nav.glass { background: color-mix(in srgb, var(--bg) 88%, transparent); }
-  section { padding-top: 54px; }
+  section { padding-top: 54px; } section > a[id]:empty { scroll-margin-top: 54px; }
   .kicker { margin-bottom: 6px; font-size: .9rem; }
   h2 { font-size: 1.62rem; margin-bottom: 10px; }
   .intro { font-size: 1rem; margin-bottom: 18px; }
