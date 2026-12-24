@@ -137,7 +137,8 @@ def test_a1_2_burst_is_written_once_after_the_delay(tmp_path):
             end = time.time() + 20
             while (lib.pdb_pending or not writes) and time.time() < end:
                 time.sleep(0.05)
-            assert len(writes) == 1 and not lib.pdb_pending
+            with lib._lock:                           # l'écriture en cours se termine
+                assert len(writes) == 1 and not lib.pdb_pending
         finally:
             pdb_store.PdbStore._write_atomic = real
         assert lib.pdb_status().state == "ok"

@@ -195,12 +195,9 @@ def test_c138_playlist_link_opens_playlist(demo):  # noqa: F811
     lib = _c138_library(demo)
     lib.show_info(True)
     panel = lib.info_panel
-    x = None
-    for r in lib.table.all_rows():
-        if lib._playlist_paths(r.data.content_id):
-            x = r.data
-            break
-    assert x is not None
+    # playlists de chaque son : lues en arrière-plan après l'affichage de la liste
+    assert pump(demo, 5, lambda: any(lib._playlist_paths(r.data.content_id) for r in lib.table.all_rows()))
+    x = next(r.data for r in lib.table.all_rows() if lib._playlist_paths(r.data.content_id))
     _c138_select(demo, lib, x.title)
     assert pump(demo, 3, lambda: bool(getattr(panel, "pl_buttons", [])))
     pid = lib._playlist_paths(x.content_id)[0][0]
