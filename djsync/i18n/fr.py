@@ -1357,6 +1357,8 @@ STRINGS = {
     "missing.replace_by": "Remplacer par « {title} » — {artist} ({duration}), déjà dans la bibliothèque",
     "missing.replace_tip": "Cette version prend sa place dans les playlists ; ses hot cues sont repris si elle n'en a pas.",
     "missing.relink": "Utiliser le fichier trouvé ici : {path}",
+    "missing.relink_unsure_tip": "Même nom de fichier, mais DJSync n'a pas pu vérifier que c'est le même son : écoutez-le d'abord.",
+    "error.file_used": "Ce fichier est déjà celui d'un autre son de votre bibliothèque : « {title} ». Fusionnez plutôt les deux sons.",
     "missing.relink_tip": "Même son, déplacé : playlists, grille et cues sont gardés.",
     "missing.download": "Retélécharger une version propre",
     "missing.remove": "Retirer l'entrée de la bibliothèque",

@@ -58,6 +58,14 @@ class TrackNotFoundError(LibraryError):
     pass
 
 
+class FileUsedError(LibraryError):
+    """1.5.1 (B169) : ce fichier est déjà celui d'un autre son de la bibliothèque (`title`)."""
+
+    def __init__(self, title: str = "") -> None:
+        self.title = title
+        super().__init__("Another track of the library already uses this file" + (f": {title}" if title else "") + ".")
+
+
 class DuplicatePlaylistError(LibraryError):
     pass
 

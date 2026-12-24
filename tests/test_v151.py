@@ -321,3 +321,72 @@ def test_b168_clear_message_and_no_report(demo, monkeypatch):  # noqa: F811
 
     ctrl._on_error(backups.BackupError("Backup failed: [Errno 30] Read-only file system: '/Volumes/KEY'"))
     assert said[-1] == ("error", t("error.drive_read_only")) and not asked and not demo.errors
+
+
+# ------------------------------------------------------------------ B169
+def test_b169_only_a_free_file_of_the_same_sound_is_proposed(tmp_path):
+    from types import SimpleNamespace as NS
+
+    from djsync.core import relink
+
+    def file(name, size):
+        f = tmp_path / name
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b"x" * size)
+        return f
+
+    lengths = {}
+    other, moved = file("Autre/01 - Intro.mp3", 50), file("Range/01 - Intro.mp3", 70)
+    lengths[other], lengths[moved] = 300.0, 181.4
+    a = NS(content_id=1, title="Intro", duration_seconds=180, file_size=999)
+    b = NS(content_id=2, title="Autre", duration_seconds=300, file_size=50)
+    files = {"01 - intro.mp3": [other, moved]}
+    expected = [(a, "/ancien/01 - Intro.mp3")]
+    found, used = relink.match_files(expected, files, {}, lengths.get)
+    assert found == {1: (moved, True)} and not used                                 # pas le premier venu : la durée compte
+    a.file_size = 50
+    assert relink.match_files(expected, files, {}, lambda f: None)[0] == {1: (other, True)}     # même taille : même fichier
+    a.file_size, a.duration_seconds = 0, 0
+    assert relink.match_files(expected, files, {}, lengths.get)[0] == {1: (other, False)}       # invérifiable : pas coché
+    a.duration_seconds = 180
+    owners = {relink.path_key(moved): b}
+    found, used = relink.match_files(expected, files, owners, lengths.get)
+    assert not found and used == {1: [b]}                                           # déjà à un autre son : ce son est proposé
+    twin = NS(content_id=3, title="Intro", duration_seconds=180, file_size=0)
+    found, _used = relink.match_files(expected + [(twin, "/x/01 - Intro.mp3")], files, {}, lengths.get)
+    assert found == {1: (moved, True)}                                              # un fichier, un seul son
+
+
+def test_b169_missing_files_never_offer_the_file_of_another_track(demo, usb, monkeypatch):  # noqa: F811
+    import shutil
+
+    from djsync.db.errors import FileUsedError
+    from djsync.i18n import t
+    from djsync.ui.missing_dialog import RELINK, MissingFilesDialog
+
+    from .qt_util import find
+
+    ctrl = demo.ctrl
+    assert pump(demo, 6, lambda: ctrl.has_library)
+    lib = ctrl.library
+    by = {x.title: x for x in lib.list_tracks()}
+    miss, owner = by["Umbrella"], by["One More Time"]
+    same = usb / "Contents" / "Autre album" / lib.absolute_path(miss).name          # même nom, mais le fichier d'un autre son
+    same.parent.mkdir(parents=True)
+    shutil.move(str(lib.absolute_path(owner)), str(same))
+    lib.relink_track(owner.content_id, same)
+    lib.absolute_path(miss).unlink()
+    demo.open_diagnostic("missing")
+    assert pump(demo, 3, lambda: find(demo, MissingFilesDialog) is not None)
+    dlg = find(demo, MissingFilesDialog)
+    assert pump(demo, 8, lambda: len(dlg.items) == 1)
+    assert dlg.items[0].found is None and dlg._choice.button(RELINK * 1000) is None
+    # au cas où (fichier pris entre-temps) : message clair et traduit, sans rapport
+    said, asked = [], []
+    ctrl.on("message", lambda kind, text: said.append((kind, text)))
+    monkeypatch.setattr(ctrl.error_reporter, "report", lambda *a: asked.append(a))
+    with pytest.raises(FileUsedError):
+        lib.relink_track(miss.content_id, same)
+    ctrl.relink_missing(miss.content_id, same, None, dlg._failed)
+    assert pump(demo, 6, lambda: said)
+    assert said[-1] == ("warn", t("error.file_used", title="One More Time")) and not asked and not demo.errors

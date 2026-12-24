@@ -622,6 +622,7 @@ h1 { font-stretch: 104%; font-size: clamp(2.2rem, 6.4vw, 3.45rem); line-height: 
    8 visites sur 10 se font sur téléphone : l'essentiel tient sur le premier écran, chaque rubrique sur un écran ou presque. */
 .m-vids, .send, .os-pick.tabs, .pan-hint, .fact .tiny { display: none; }
 .is-mobile .send { display: flex; width: 100%; }
+@media (min-width: 720px) { .is-mobile .cta .send { width: auto; } }
 .is-mobile .cta .dl-file { display: none; }
 .is-mobile .send-install { margin: 0 0 14px; }
 .vbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(6, 5, 10, .96); }

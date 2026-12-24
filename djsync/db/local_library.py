@@ -48,7 +48,8 @@ from uuid import uuid4
 from ..core.camelot import to_camelot
 from ..models import FOLDER_KIND, PLAYLIST_KIND, SMART_PLAYLIST_KIND, LibraryTrack, PlaylistInfo
 from .errors import (
-    DatabaseLockedError, DatabaseOpenError, LibraryError, PlaylistNotFoundError, ReadOnlyError, TrackNotFoundError,
+    DatabaseLockedError, DatabaseOpenError, FileUsedError, LibraryError, PlaylistNotFoundError, ReadOnlyError,
+    TrackNotFoundError,
 )
 from .base import KEEP
 from .library.common import FILE_TYPES, PdbStatus, _Extras, _safe_name, extract_video_id, source_of
@@ -1641,10 +1642,10 @@ class LocalRekordboxLibrary:
         if target.suffix.lower() not in FILE_TYPES or not target.is_file():
             raise LibraryError("The file must be an existing audio file.")
         posix = target.resolve().as_posix()
-        existing = self._read("SELECT ID FROM djmdContent WHERE FolderPath = :p AND ID != :id "
+        existing = self._read("SELECT Title FROM djmdContent WHERE FolderPath = :p AND ID != :id "
                               f"AND {_VISIBLE}", {"p": posix, "id": str(content_id)})
         if existing:
-            raise LibraryError("Another track of the library already uses this file.")
+            raise FileUsedError(str(existing[0][0] or ""))
         with self._write():
             c = self._content(content_id)
             c.FolderPath = posix

@@ -1357,6 +1357,8 @@ STRINGS = {
     "missing.replace_by": "Replace with “{title}” — {artist} ({duration}), already in the library",
     "missing.replace_tip": "That version takes its place in the playlists; its hot cues are taken over if it has none.",
     "missing.relink": "Use the file found here: {path}",
+    "missing.relink_unsure_tip": "Same file name, but DJSync could not check that it is the same track: listen to it first.",
+    "error.file_used": "This file is already the one of another track of your library: “{title}”. Merge the two tracks instead.",
     "missing.relink_tip": "Same track, moved: playlists, grid and cues are kept.",
     "missing.download": "Download a clean version",
     "missing.remove": "Remove the entry from the library",

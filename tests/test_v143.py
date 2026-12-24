@@ -121,7 +121,7 @@ def test_a1_2_file_changed_elsewhere_is_read_again(tmp_path):
 def test_a1_2_burst_is_written_once_after_the_delay(tmp_path):
     usb = make_usb(tmp_path)
     with open_lib(usb) as lib:
-        lib.pdb_delay = 0.4
+        lib.pdb_delay = 2.0                       # plus long que chaque ajout, même sur une machine lente
         writes = []
         real = pdb_store.PdbStore._write_atomic
 
@@ -134,7 +134,9 @@ def test_a1_2_burst_is_written_once_after_the_delay(tmp_path):
             for name in "abc":
                 lib.add_track(make_wav(lib, name.upper(), name), name, name.upper(), None, None, [1])
             assert writes == [] and lib.pdb_pending
-            time.sleep(1.0)
+            end = time.time() + 20
+            while (lib.pdb_pending or not writes) and time.time() < end:
+                time.sleep(0.05)
             assert len(writes) == 1 and not lib.pdb_pending
         finally:
             pdb_store.PdbStore._write_atomic = real

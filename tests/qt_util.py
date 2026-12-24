@@ -1,6 +1,7 @@
 """Outils communs des tests d'interface Qt : fenêtre réelle (offscreen), boucle d'évènements pompée."""
 from __future__ import annotations
 
+import os
 import sys
 import time
 
@@ -8,13 +9,16 @@ import pytest
 
 pytest.importorskip("PySide6")
 
+# 1.5.1 (C354) : les Mac Intel de GitHub sont 2 à 3 fois plus lents : attentes et limites de temps multipliées d'autant
+SLOW = max(1.0, float(os.environ.get("DJSYNC_TEST_SLOWNESS") or 1))
+
 
 def pump(app, seconds=1.0, until=None):
     """Fait tourner la boucle Qt jusqu'à `until()` (ou `seconds`)."""
     from PySide6.QtWidgets import QApplication
 
     qapp = QApplication.instance()
-    end = time.time() + seconds
+    end = time.time() + seconds * (SLOW if until else 1)
     while time.time() < end:
         qapp.processEvents()
         if until and until():

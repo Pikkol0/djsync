@@ -3,9 +3,9 @@
 Numérotation : thème en 3 lettres + n° (voir `revues/numerotation-tests.md`) ; dans le suivi : « 151 · STY-40 ».
 Règle : un test OK sous Windows est validé ; Mac et Linux seulement pour un point qui leur est propre.
 
-Fiches codées : B162, B164, B165, B166, B167, B168, C354, C355.
+Fiches codées : B162, B164, B165, B166, B167, B168, B169, C354, C355, et la version téléphone du site.
 Tests automatiques : `tests/test_v151.py`. La suite complète tourne aussi avec Qt 6.7.3, celui de la version Mac Intel
-(`ci/full/*`, lots « tests Qt 6.7 »). Pour chaque build Mac, `packaging/check_macos_min.py` vérifie que tous les
+(`ci/full/*`, lots « tests Qt 6.7 ») et, à la demande, sur Mac puce Apple et Mac Intel (`mac = true`). Pour chaque build Mac, `packaging/check_macos_min.py` vérifie que tous les
 fichiers de l'app acceptent la version de macOS annoncée.
 
 ## rc.1
@@ -30,6 +30,19 @@ fichiers de l'app acceptent la version de macOS annoncée.
 |---|---|---|---|---|
 | CLE-14 | Auteur | Windows | Clé ouverte : Accueil ▸ « Éjecter », et regarder aussitôt la carte de la clé et le volet. | Pendant l'éjection, la carte montre « Éjection… » (bouton grisé) au lieu d'« Ouvrir », et le volet ne propose plus d'y passer. À la fin, message « vous pouvez la débrancher », la carte disparaît. Aucune erreur « Database not found ». |
 | CLE-15 | Auteur | Windows | Carte SD avec son verrou mis (ou clé en lecture seule) : l'ouvrir, puis créer une playlist. | Message « Cette clé est en lecture seule : vérifiez le verrou de la carte SD, puis rebranchez-la. » ; ni « Errno 30 », ni proposition de rapport. |
+
+### Fichiers introuvables (B169)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| DIA-11 | Auteur | Windows | Clé de test : déplacer le fichier d'un son dans un autre dossier de la clé (même nom), puis Diagnostic ▸ Fichiers introuvables ▸ Vérifier maintenant. | « Utiliser le fichier trouvé ici » est proposé et coché ; après validation, le son joue, playlists et analyse gardées. |
+| DIA-12 | Auteur | Windows | Clé de test : supprimer le fichier d'un son, et copier à sa place dans un autre dossier un son différent renommé au même nom. Vérifier maintenant. | Ce fichier n'est pas proposé. Aucune erreur « Another track of the library already uses this file », aucun rapport d'erreur. |
+
+### Site sur téléphone
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| SIT-3 | Auteur | Téléphone | Après la fusion : ouvrir https://pikkol0.github.io/djsync/ , toucher une des trois vidéos, puis « L'envoyer à mon ordinateur », puis parcourir la page et le guide. | Titre, phrase, bouton et vidéos visibles sans défiler ; la vidéo s'ouvre en grand ; le partage du téléphone s'ouvre avec le lien d'installation ; rien ne dépasse sur les côtés. |
 
 ### Mac : textes et démarrage (B164, B165)
 
