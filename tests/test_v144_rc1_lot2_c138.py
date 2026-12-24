@@ -5,11 +5,17 @@ from .test_v122 import demo, usb  # noqa: F401  (fixtures)
 
 
 def _c138_library(demo):  # noqa: F811
-    from tests.qt_util import pump
+    from tests.qt_util import SLOW, pump
 
     demo.show_view("library")
     lib = demo.views["library"]
     assert pump(demo, 5, lambda: lib.table.total == 10)
+    # une relecture en arrière-plan peut encore refaire la liste (et sa sélection) : attendre qu'elle soit stable
+    for _ in range(20):
+        rows = lib.table._rows
+        pump(demo, 0.3 * SLOW)
+        if lib.table._rows is rows and lib.table.total == 10:
+            break
     return lib
 
 
