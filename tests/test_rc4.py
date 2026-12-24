@@ -78,6 +78,7 @@ def test_full_version_uses_the_build_stamp(monkeypatch):
 
 
 def _release(tag, pre, names=("DJSync.exe", "DJSync.exe.sha256", "DJSync-macOS.dmg", "DJSync-macOS.dmg.sha256",
+                               "DJSync-macOS-Intel.dmg", "DJSync-macOS-Intel.dmg.sha256",
                                "DJSync-Linux-x86_64.tar.gz", "DJSync-Linux-x86_64.tar.gz.sha256")):
     return {"tag_name": tag, "prerelease": pre, "html_url": f"https://example/{tag}",
             "assets": [{"name": n, "browser_download_url": f"https://dl/{tag}/{n}"} for n in names]}
