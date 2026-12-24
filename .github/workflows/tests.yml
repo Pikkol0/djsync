@@ -10,18 +10,34 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-26, req: packaging/constraints.txt}
-          - {os: macos-15-intel, req: packaging/constraints-macos-intel.txt}
+          - {os: macos-15, qt: "6.12", shard: 1, shards: 2}
+          - {os: macos-15, qt: "6.12", shard: 2, shards: 2}
+          - {os: macos-26, qt: "6.12", shard: 1, shards: 2}
+          - {os: macos-26, qt: "6.12", shard: 2, shards: 2}
+          - {os: macos-14, qt: "6.12", shard: 1, shards: 2}
+          - {os: macos-14, qt: "6.12", shard: 2, shards: 2}
+          - {os: macos-15-intel, qt: "6.7", shard: 1, shards: 3}
+          - {os: macos-15-intel, qt: "6.7", shard: 2, shards: 3}
+          - {os: macos-15-intel, qt: "6.7", shard: 3, shards: 3}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
       QT_QPA_PLATFORM: offscreen
       DJSYNC_AUDIO_NULL: "1"
       DJSYNC_FAST_EXIT: "1"
+      DJSYNC_SHARD: ${{ matrix.shard }}
+      DJSYNC_SHARDS: ${{ matrix.shards }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install -q -r requirements.txt -c ${{ matrix.req }} pytest pytest-xdist
-      - run: python -m pytest -q -rfE -n auto --dist loadfile -m "slow or not slow" -o faulthandler_timeout=300 --ignore=tests/test_mac_check.py
+      - if: matrix.qt == '6.12'
+        run: pip install -r requirements.txt -c packaging/constraints.txt pytest pytest-xdist
+      - if: matrix.qt == '6.7'
+        run: pip install -r requirements.txt -c packaging/constraints-macos-intel.txt pytest pytest-xdist
+      - run: python -m pytest -q -rfE -n auto --dist loadfile -m "slow or not slow" -o faulthandler_timeout=300 --deselect tests/test_v150_rc4.py::test_b148_drawing_a_frame_is_fast --deselect tests/test_v150_rc5.py::test_rc5_measures_stay_under_their_limits
+      - name: Frame time, alone on the machine
+        if: always() && matrix.shard == 1
+        env: {DJSYNC_SHARDS: "1"}
+        run: python -m pytest -q -s -rfE tests/test_v150_rc4.py::test_b148_drawing_a_frame_is_fast tests/test_v150_rc5.py::test_rc5_measures_stay_under_their_limits
