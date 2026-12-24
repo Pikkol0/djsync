@@ -35,7 +35,12 @@ EMBED_TRACK_LIMIT = 100
 
 
 class SpotifyError(Exception):
-    """Message destiné à l'utilisateur."""
+    """Message destiné à l'utilisateur. `private` (1.5.1, B176) : playlist privée, vide ou introuvable ; rien
+    d'anormal dans DJSync, l'interface le dit dans la langue de l'app, sans proposer de rapport."""
+
+    def __init__(self, message: str, private: bool = False) -> None:
+        super().__init__(message)
+        self.private = private
 
 
 _TOTAL = re.compile(r"(\d[\d\s.,\u202f\xa0]*)\s*(?:songs|items|tracks|titres|morceaux|chansons)\b", re.IGNORECASE)
@@ -139,7 +144,7 @@ def parse_embed_html(html: str) -> SpotifyPlaylist:
         single = _single_track(data)
         if single:
             return SpotifyPlaylist(name=single.title, tracks=[single])
-        raise SpotifyError("No track found (empty or private playlist?).")
+        raise SpotifyError("No track found (empty or private playlist?).", private=True)
 
     tracks = []
     for item in track_list:
@@ -174,7 +179,7 @@ def fetch_spotify(url: str, session: Optional[requests.Session] = None, timeout:
     except requests.RequestException as exc:
         raise SpotifyError(f"Spotify injoignable : {exc}") from exc
     if resp.status_code == 404:
-        raise SpotifyError("Content not found or private (only public content can be read).")
+        raise SpotifyError("Content not found or private (only public content can be read).", private=True)
     if resp.status_code != 200:
         raise SpotifyError(f"Spotify answered {resp.status_code}.")
     playlist = parse_embed_html(resp.text)

@@ -3,8 +3,8 @@
 Numérotation : thème en 3 lettres + n° (voir `revues/numerotation-tests.md`) ; dans le suivi : « 151 · STY-40 ».
 Règle : un test OK sous Windows est validé ; Mac et Linux seulement pour un point qui leur est propre.
 
-Fiches codées : B162, B164, B165, B166, B167, B168, B169, B170, B172, B173, B175, C354, C355, C357, et le site (téléphone,
-puis page d'accueil simplifiée). Tests automatiques : `tests/test_v151.py`, `tests/test_v151_cle.py`. La suite complète tourne aussi avec Qt 6.7.3, celui de la version Mac Intel
+Fiches codées : B162, B164, B165, B166, B167, B168, B169, B170, B172, B173, B175, B176, C354, C355, C357, C359, et le site (téléphone,
+puis page d'accueil simplifiée). Tests automatiques : `tests/test_v151.py`, `tests/test_v151_cle.py`, `tests/test_v151_liens.py`. La suite complète tourne aussi avec Qt 6.7.3, celui de la version Mac Intel
 (`ci/full/*`, lots « tests Qt 6.7 ») et, à la demande, sur Mac puce Apple et Mac Intel (`mac = true`). Pour chaque build Mac, `packaging/check_macos_min.py` vérifie que tous les
 fichiers de l'app acceptent la version de macOS annoncée.
 
@@ -44,6 +44,13 @@ fichiers de l'app acceptent la version de macOS annoncée.
 | # | Qui | Plateformes | Comment | Attendu |
 |---|---|---|---|---|
 | FEN-4 | Auteur | Windows | Mettre la veille de l'ordinateur à 1 minute, lancer le téléchargement d'une longue playlist ou une grosse analyse, ne plus toucher à rien pendant 5 minutes. Remettre le réglage ensuite. | L'écran peut s'éteindre, l'ordinateur reste éveillé et la tâche va au bout. Une fois la tâche finie, il se met en veille normalement. |
+
+### Liens Spotify (B176, C359)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| SPO-9 | Auteur | Windows | Copier le lien de partage d'une playlist Spotify privée, le coller dans Rechercher ▸ Lien ou playlist, « Lire le lien ». | Message « Spotify n'a pas donné cette liste : la playlist est privée, vide ou introuvable… », en français ; aucune proposition de rapport d'erreur. |
+| RCH-4 | Auteur | Windows | Rechercher ▸ Recherche : coller le lien d'une playlist publique (Ctrl+V, sans Entrée). Revenir sur Recherche. Refaire dans Haute qualité avec Entrée. | « Lien ou playlist » s'ouvre et lit la playlist tout de suite. En revenant, le champ de recherche est vide et le lien n'est pas dans les dernières recherches. |
 
 ### Fichiers introuvables (B169)
 

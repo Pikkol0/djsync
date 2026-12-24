@@ -16,6 +16,7 @@ from ...i18n import plural, t
 from ...models import SEARCH_MODE_LABELS, SearchMode, TrackResult
 from ..dialogs import FiltersPopup
 from .. import theme
+from ..search_tabs import add_search_tabs, open_link
 from ..icons import qicon
 from ..widgets import FlowLayout, TrackTable, button, drop_layout, hbox, label, line_edit, restyle, vbox
 from .common import focus_list, View, ask_and_download, result_columns, result_row
@@ -97,8 +98,6 @@ class SearchView(View):
         self._debounce.setInterval(DEBOUNCE_MS)
         self._debounce.timeout.connect(self._debounced)
 
-        from ..search_tabs import add_search_tabs
-
         add_search_tabs(self, "search")                 # 1.4.2 (C182) : Recherche · Haute qualité · Lien
         bar = hbox(spacing=theme.px(8))
         # 1.2.1 (C08) : où chercher (Tout / Titre / Artiste / Album)
@@ -107,7 +106,8 @@ class SearchView(View):
         # 1.3.1 (C33) : le choix Tout / Titre / Artiste / Album passe dans le panneau des filtres
         self.entry = line_edit(t("search.placeholder"), "search", big=True)
         self.entry.returnPressed.connect(lambda: self.run_search(force=True))
-        self.entry.textEdited.connect(lambda _t: self._debounce.start())
+        self._typed_len = 0
+        self.entry.textEdited.connect(self._typed)
         bar.addWidget(self.entry, 1)
         self.filter_btn = button(t("search.filters_short"), self._open_filters, icon="filter",
                                  tooltip=t("search.filters"))
@@ -256,8 +256,25 @@ class SearchView(View):
         return "  ·  " + "  ·  ".join(parts) if parts else ""
 
     # -------------------------------------------------------------- recherche
+    def _typed(self, text: str) -> None:
+        """1.5.1 (C359) : un lien collé s'ouvre tout de suite ; tapé lettre par lettre, il attend Entrée."""
+        pasted = len(text) - self._typed_len > 1
+        self._typed_len = len(text)
+        if pasted and self._open_link(text):
+            return
+        self._debounce.start()
+
+    def _open_link(self, text: str) -> bool:
+        if not open_link(self, text):
+            return False
+        self._debounce.stop()
+        self._typed_len = 0
+        return True
+
     def _debounced(self) -> None:
         query = self.entry.text().strip()
+        if self.ctrl.is_url(query):
+            return
         if len(query) >= MIN_CHARS and query != self._last_query:
             self.run_search()
 
@@ -265,6 +282,8 @@ class SearchView(View):
         self._debounce.stop()
         query = self.entry.text().strip()
         if not query or (query == self._last_query and not force and self.table.total):
+            return
+        if self._open_link(query):
             return
         self._last_query = query
         remember_search(self.ctrl.settings, query)

@@ -23,6 +23,7 @@ from ...models import TrackResult
 from .. import theme
 from ..icons import qicon
 from ..search_progress import SearchProgress
+from ..search_tabs import add_search_tabs, open_link
 from ..table import Column, Row
 from ..widgets import TrackTable, button, hbox, label, line_edit, panel, restyle
 from .common import View, ask_and_download, focus_list, result_row
@@ -116,8 +117,6 @@ class HqView(View):
         self._token = 0
         self._query = ""
         self._filter = ResultFilter.from_dict(controller.settings.hq_filters)
-
-        from ..search_tabs import add_search_tabs
 
         add_search_tabs(self, "hq")                 # 1.4.2 (C182) : onglets de « Rechercher »
         bar = hbox(spacing=theme.px(8))
@@ -263,6 +262,8 @@ class HqView(View):
 
         query = self.entry.text().strip()
         if not query or (query == self._query and not force):
+            return
+        if open_link(self, query):                    # 1.5.1 (C359)
             return
         self._query = query
         self._token += 1

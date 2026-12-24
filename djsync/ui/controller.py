@@ -438,6 +438,8 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
             return t("error.drive_read_only")
         if isinstance(exc, FileUsedError):                   # 1.5.1 (B169)
             return t("error.file_used", title=exc.title or "?")
+        if isinstance(exc, SpotifyError) and exc.private:    # 1.5.1 (B176)
+            return t("error.spotify_private")
         if known_error(exc):
             return t(known_error(exc))
         if isinstance(exc, ShmRepairError):            # 1.4.3 (B105) : nomme la clé, dit quoi faire
@@ -618,6 +620,10 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
         if is_read_only_error(exc, root):              # 1.5.1 (B168) : ni texte brut, ni proposition de rapport
             log.info("Read-only drive %s: %s", root or "?", exc)
             self.message("error", t("error.drive_read_only"))
+            return
+        if isinstance(exc, SpotifyError) and exc.private:   # 1.5.1 (B176) : idem
+            log.info("Spotify list not readable: %s", exc)
+            self.message("warn", self.error_text(exc))
             return
         if isinstance(exc, FileUsedError):              # 1.5.1 (B169) : rien d'anormal, pas de rapport
             log.info("Not relinked: %s", exc)

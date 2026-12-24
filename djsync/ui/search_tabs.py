@@ -59,6 +59,19 @@ class SearchTabs(QWidget):
                     other.setText(query)
 
 
+def open_link(view: Any, text: str) -> bool:
+    """1.5.1 (C359) : un lien collé dans Recherche ou Haute qualité s'ouvre dans « Lien ou playlist », comme
+    depuis l'Accueil (avant : cherché comme du texte, donc aucun résultat). False : ce n'est pas un lien."""
+    win = view.window()
+    target = getattr(win, "views", {}).get("import")
+    if target is None or not view.ctrl.is_url(text):
+        return False
+    view.entry.clear()
+    win.show_view("import")
+    target.open_url(text.strip())
+    return True
+
+
 def add_search_tabs(view: Any, current: str) -> SearchTabs:
     """Titre « Rechercher » puis la barre d'onglets, en haut de la page."""
     from .widgets import label

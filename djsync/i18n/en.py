@@ -254,6 +254,7 @@ STRINGS = {
     "import.src_amazon": "Track, album or public playlist ({n} tracks at most). Each track is looked up on YouTube Music.",          # 1.4.3 (C94)
     "error.deezer_private": "This Deezer playlist is private or cannot be found. Make it public in Deezer (… ▸ Make public), then try again.",
     "error.streaming_private": "{name} did not give this list: check that the playlist is public, then copy its share link again.",          # 1.4.3 (C94)
+    "error.spotify_private": "Spotify did not give this list: the playlist is private, empty or cannot be found. Make it public in Spotify, or open it in the Spotify app, press Ctrl+A then Ctrl+C (Cmd on Mac), and paste the tracks into “Link or playlist”.",          # 1.5.1 (B176)
     "import.list_truncated": "only the first {n} tracks are read.",
     "import.src_youtube": "Video or playlist ({n} at most).",
     "import.src_ytmusic": "Track, album or playlist ({n} at most).",
