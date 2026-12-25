@@ -106,8 +106,6 @@ h1 .line2 { display: block; }
 .lead { color: var(--dim); font-size: clamp(1.06rem, 2.1vw, 1.22rem); line-height: 1.55; max-width: 52ch; margin: 22px 0 28px; }
 .cta { display: flex; flex-direction: column; gap: 10px; }
 .cta .btn { width: 100%; }
-.cta-note { color: var(--faint); font-size: .88rem; margin: 14px 0 0; max-width: 52ch; }
-.cta-note a { color: var(--dim); }
 
 /* Les deux vidéos de l'en-tête : deux fenêtres de même taille, l'une derrière l'autre ; un clic sur celle de derrière la passe devant. */
 
@@ -524,6 +522,8 @@ h1 { font-stretch: 104%; font-size: clamp(2.2rem, 6.4vw, 3.45rem); line-height: 
 .hv-play svg { width: 30px; height: 30px; margin-left: 5px; }
 .hv-txt { position: absolute; z-index: 1; left: 18px; bottom: 14px; font-weight: 700; font-size: 1.08rem; }
 .hero-vid:hover .hv-play { scale: 1.1; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 16px 0 0; padding: 0; }
+.badges li { margin: 0; padding: 3px 9px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--line); color: var(--dim); font-size: .78rem; font-weight: 550; line-height: 1.4; }
 .finder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 44px; }
 .finder a { display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 10px 16px; border-radius: var(--r-p); color: var(--text); text-decoration: none; font-weight: 650; line-height: 1.25; transition: scale .5s var(--spring); }
 .finder a::before { content: ""; width: 13px; height: 20px; flex: none; background: var(--q); clip-path: polygon(0 0, 100% 0, 100% 48%, 2px 66%, 2px 100%, 0 100%); }
@@ -606,14 +606,14 @@ h1 { font-stretch: 104%; font-size: clamp(2.2rem, 6.4vw, 3.45rem); line-height: 
 
   .hero { padding-top: 18px; }
   .hv-play { width: 60px; height: 60px; margin: -30px 0 0 -30px; } .hv-play svg { width: 24px; height: 24px; margin-left: 4px; }
-  .hv-txt { left: 14px; bottom: 10px; font-size: 1rem; }
-  .finder { margin-top: 14px; gap: 8px; } .finder a { min-height: 56px; padding: 8px 12px; gap: 10px; font-size: .95rem; }
+  .hv-txt { left: 14px; bottom: 10px; font-size: 1rem; } .hero-vid img { aspect-ratio: 2.3 / 1; object-position: 50% 32%; }
+  .finder { margin-top: 14px; gap: 8px; } .finder a { min-height: 52px; padding: 6px 12px; gap: 10px; font-size: .95rem; }
   .styles-t { margin-top: 34px; font-size: 1.3rem; } .styles { gap: 8px; } .styles .cap { padding: 7px 10px; font-size: .92rem; } .styles .zoom { display: none; }
   .shot-cap { margin-top: 8px; font-size: .95rem; }
   h1 { margin: 0; font-size: clamp(1.4rem, 6.9vw, 2.1rem); font-stretch: 98%; line-height: 1.08; }
   .lead { font-size: 1rem; line-height: 1.45; margin: 10px 0 14px; }
   .hero-grid { gap: 18px; }
-  .cta { gap: 8px; } .cta-note { margin-top: 8px; font-size: .86rem; line-height: 1.4; }
+  .cta { gap: 8px; } .badges { margin-top: 10px; }
 
   /* la platine : forme d'onde, pads et texte ensemble ; la hauteur ne bouge pas d'un pad à l'autre */
   .deckbox { padding: 10px 10px 12px; gap: 10px; }
