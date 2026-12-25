@@ -26,7 +26,7 @@ SIZE = (1280, 800)
 # nom du fichier : (style, teinte du fond, luminosité, couleur)
 LOOKS = {"pages": ("ios", "ios", "dark", "violet"),
          "classic": ("vibe", "default", "dark", "hot_pink"),
-         "liquid": ("ios", "ios", "light", "electric_blue"),
+         "liquid": ("ios", "lagoon", "dark", "teal"),
          "pro": ("recoredbox", "rekordbox", "dark", "rekordbox_blue"),
          "analog": ("vintage", "vintage", "dark", "amber")}
 
