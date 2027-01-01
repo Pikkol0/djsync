@@ -27,8 +27,10 @@ computer, your settings stay next to DJSync and are kept across updates.
 
 - **Windows**: double-click DJSync.exe. SmartScreen warns about an unknown publisher (unsigned app):
   *More info* ▸ *Run anyway*. The first launch takes a moment (DJSync prepares its files once).
-- **macOS**: open the .dmg, drag DJSync onto your USB drive (Finder sidebar), open it from the drive.
-  First time only (app not signed by Apple): *System Settings* ▸ *Privacy & Security* ▸ **Open Anyway**.
+- **macOS**: open the .dmg, drag DJSync onto your USB drive (Finder sidebar) or into a folder on your Mac, then
+  open that copy, not the one in the .dmg. First time only (app not signed by Apple): *System Settings* ▸
+  *Privacy & Security* ▸ **Open Anyway**; on macOS 11 or 12, right-click DJSync ▸ **Open**, or
+  *System Preferences* ▸ *Security & Privacy* ▸ *General* ▸ **Open Anyway**.
 - **Linux**: extract the DJSync folder to the drive and run `DJSync/DJSync`.
 
 To update: from 1.2.0-rc.4, *Settings ▸ DJSync ▸ Update* does it in the app; otherwise replace DJSync with the new one. Close Rekordbox while DJSync writes to a library, and

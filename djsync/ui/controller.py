@@ -485,6 +485,26 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
         except OSError:
             return True
 
+    def base_gone(self) -> bool:
+        """1.5.1 (B178) : la clé ouverte est là, mais plus sa bibliothèque (clé reformatée pendant que DJSync
+        l'avait ouverte)."""
+        if self.library is None or not isinstance(self.drive, UsbDrive) or self.drive_gone():
+            return False
+        try:
+            return not self.drive.db_path.is_file()
+        except OSError:
+            return True
+
+    def _base_removed(self, cause: Any = None) -> None:
+        """1.5.1 (B178) : comme une clé retirée : un seul message, bibliothèque refermée, et les erreurs des
+        tâches encore en cours ne sont plus montrées (avant : « disk I/O error » et proposition de rapport)."""
+        drive = self.drive
+        root = str(getattr(drive, "root", "") or drive)
+        log.info("Drive %s: library file gone, drive still there (%s): library closed", root, cause)
+        self._removed = (root, time.monotonic())
+        self.message("warn", t("msg.drive_unplugged", drive=getattr(drive, "label", "") or root))
+        self.disconnect(by_user=False)
+
     def _drive_removed(self, cause: Any = None) -> None:
         """La clé ouverte a disparu sans être éjectée : un seul message clair, bibliothèque refermée, et
         les erreurs des tâches encore en cours sur cette clé ne sont plus montrées (1.3.0-rc.4, B22)."""
@@ -616,6 +636,9 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
             return
         if self._after_removal(exc):                   # rc.4 (B22) : suites du retrait, déjà annoncé
             log.info("Error after the drive was removed, not shown: %s", exc)
+            return
+        if any(k in f"{type(exc).__name__} {exc}".lower() for k in self._IO_WORDS) and self.base_gone():
+            self._base_removed(exc)                    # 1.5.1 (B178) : reformatée, vue avant la surveillance
             return
         if is_read_only_error(exc, root):              # 1.5.1 (B168) : ni texte brut, ni proposition de rapport
             log.info("Read-only drive %s: %s", root or "?", exc)
@@ -1111,8 +1134,7 @@ class AppController(LibraryOpsMixin, DownloadsMixin, PlaybackMixin, EngineMixin,
                 if self.drive_gone():                  # rc.4 (B22) : retirée sans être éjectée
                     self._drive_removed("drive no longer present")
                 else:
-                    self.message("warn", t("msg.drive_unplugged", drive=active.label or str(active.root)))
-                    self.disconnect(by_user=False)
+                    self._base_removed("library file no longer present")      # 1.5.1 (B178)
             elif self.library is None and changed:
                 self._auto_connect()
             self.dispatcher.call_later(POLL_MS, self._poll)

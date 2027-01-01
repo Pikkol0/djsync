@@ -3,7 +3,7 @@
 #   dmgbuild -s packaging/dmg_settings.py -D app=dist/DJSync.app -D background=packaging/dmg_background.png \
 #            "DJSync" out/DJSync-macOS.dmg
 # Opening the .dmg shows DJSync, the Finder sidebar (with the USB drive) and a background telling to
-# drag DJSync onto the drive.
+# drag DJSync onto the drive, or into a folder on the Mac (1.5.1, B177).
 # No "Applications" shortcut on purpose: DJSync lives on the drive, next to the music.
 import os.path
 
