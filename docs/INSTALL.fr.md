@@ -31,13 +31,17 @@ Choisissez le fichier de votre ordinateur sur la **[page de téléchargement](ht
    et ouvrez-le. Mac Intel : prenez **DJSync-macOS-Intel.dmg** dans les fichiers de la
    [version](https://github.com/Pikkol0/djsync/releases) (à partir de la 1.5.1). Un doute ? Menu Pomme ▸ *À propos de ce Mac* : *Puce* = puce
    Apple, *Processeur* = Intel.
-2. **Glissez DJSync sur votre clé USB** (dans la barre latérale du Finder, sous *Emplacements*).
-3. Ouvrez la clé et **double-cliquez sur DJSync**.
+2. **Glissez DJSync sur votre clé USB** (dans la barre latérale du Finder, sous *Emplacements*) **ou dans un
+   dossier de votre Mac** (le Bureau, par exemple). Copiez-le d'abord : ne l'ouvrez pas depuis la fenêtre du .dmg.
+3. Ouvrez le dossier où vous l'avez mis et **double-cliquez sur DJSync**.
    - **La première fois seulement**, macOS dit qu'il ne peut pas vérifier l'app (elle n'est pas signée par
-     Apple) : ouvrez *Réglages Système* ▸ *Confidentialité et sécurité*, descendez, cliquez sur
-     **Ouvrir quand même**, confirmez.
-   - DJSync s'installe alors sur la clé et redémarre une fois tout seul. Les fois suivantes : un simple
-     double-clic.
+     Apple). Fermez le message, puis :
+     - **macOS 13 ou plus récent** : *Réglages Système* ▸ *Confidentialité et sécurité*, descendez, cliquez sur
+       **Ouvrir quand même**, confirmez.
+     - **macOS 11 ou 12** : **clic droit** sur DJSync (ou `Ctrl` + clic) ▸ **Ouvrir** ▸ **Ouvrir**. Pas de bouton
+       *Ouvrir* ? *Préférences Système* ▸ *Sécurité et confidentialité* ▸ *Général* ▸ **Ouvrir quand même**.
+   - DJSync s'installe alors là où vous l'avez mis et redémarre une fois tout seul. Les fois suivantes : un
+     simple double-clic.
 
 ### Linux (bêta)
 1. **[Téléchargez DJSync-Linux-x86_64.tar.gz](https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-Linux-x86_64.tar.gz)**
@@ -97,7 +101,7 @@ nouveau, vos réglages sont conservés.
 | Les téléchargements YouTube échouent | DJSync propose lui-même la mise à jour du moteur ; sinon *Paramètres* ▸ **Moteur de téléchargement** ▸ *Rechercher une mise à jour*. |
 | « La base est verrouillée : fermez Rekordbox… » | Quittez Rekordbox (et vérifiez qu'il ne tourne plus dans la barre des tâches). |
 | La clé n'est pas détectée | *Paramètres* ▸ *Clé USB Rekordbox* ▸ **Lettre de lecteur** (ex. `E` ; sur macOS/Linux le dossier de la clé, ex. `/Volumes/DJ KEY`) ▸ *Enregistrer*. |
-| macOS : « ne peut pas être ouvert » à chaque fois, ou un message de copie temporaire | *Réglages Système* ▸ *Confidentialité et sécurité* ▸ **Ouvrir quand même**. Si ça persiste : dans le Terminal, `xattr -dr com.apple.quarantine ` puis glissez DJSync depuis la clé dans la fenêtre, Entrée. |
+| macOS : « ne peut pas être ouvert » à chaque fois, ou un message de copie temporaire | Copiez d'abord DJSync hors du .dmg, puis *Réglages Système* ▸ *Confidentialité et sécurité* ▸ **Ouvrir quand même** (macOS 11 ou 12 : clic droit sur DJSync ▸ **Ouvrir**, ou *Préférences Système* ▸ *Sécurité et confidentialité* ▸ *Général*). Si ça persiste : dans le Terminal, `xattr -dr com.apple.quarantine ` puis glissez DJSync depuis son dossier dans la fenêtre, Entrée. |
 | Voir le dossier caché `.djsync` | Tapez `E:\.djsync` dans la barre d'adresse de l'Explorateur (le dossier est protégé comme un fichier système). |
 | L'antivirus bloque `DJSync.exe` | Autorisez-le : application non signée (son empreinte SHA-256 est publiée avec la release). |
 | Les platines ne lisent plus la clé, ou une playlist manque | *Sauvegardes et restauration* ▸ restaurez l'**Origine** (ou une sauvegarde d'avant le souci), puis signalez-le avec le journal. |

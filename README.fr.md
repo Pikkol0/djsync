@@ -106,7 +106,7 @@ Voix off en anglais avec sous-titres, bibliothèque de démonstration aux artist
 | Votre ordinateur | Téléchargement |
 |---|---|
 | **Windows** 10 / 11 | ⬇ [**DJSync.exe**](https://github.com/Pikkol0/djsync/releases/latest/download/DJSync.exe) — un seul fichier |
-| **macOS** 14+ (puce Apple) — *bêta* | ⬇ [**DJSync-macOS.dmg**](https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-macOS.dmg) |
+| **macOS** 14+ (puce Apple) — *bêta* | ⬇ [**DJSync-macOS.dmg**](https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-macOS.dmg) — glissez DJSync sur la clé ou dans un dossier du Mac |
 | **macOS** 11+ (Mac Intel) — *bêta*, à partir de la 1.5.1 | ⬇ [**DJSync-macOS-Intel.dmg**](https://github.com/Pikkol0/djsync/releases) (dans les fichiers de la version) |
 | **Linux** x86-64 — *bêta* | ⬇ [**DJSync-Linux-x86_64.tar.gz**](https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-Linux-x86_64.tar.gz) |
 

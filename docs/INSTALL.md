@@ -30,11 +30,14 @@ Pick the file for your computer on the **[download page](https://github.com/Pikk
    and open it. Intel Mac: take **DJSync-macOS-Intel.dmg** in the files of the
    [release](https://github.com/Pikkol0/djsync/releases) (from 1.5.1). Not sure? Apple menu ▸ *About This Mac*: *Chip* = Apple silicon,
    *Processor* = Intel.
-2. **Drag DJSync onto your USB drive** (in the Finder sidebar, under *Locations*).
-3. Open your drive and **double-click DJSync**.
-   - **First time only**, macOS says it cannot check the app (it is not signed by Apple): open
-     *System Settings* ▸ *Privacy & Security*, scroll down, click **Open Anyway**, confirm.
-   - DJSync then sets itself up on the drive and restarts once by itself. Next times: just double-click.
+2. **Drag DJSync onto your USB drive** (in the Finder sidebar, under *Locations*) **or into a folder on your
+   Mac** (the Desktop, for example). Copy it first: do not open it from the .dmg window.
+3. Open the folder where you put it and **double-click DJSync**.
+   - **First time only**, macOS says it cannot check the app (it is not signed by Apple). Close the message, then:
+     - **macOS 13 or later**: *System Settings* ▸ *Privacy & Security*, scroll down, click **Open Anyway**, confirm.
+     - **macOS 11 or 12**: **right-click** DJSync (or `Ctrl` + click) ▸ **Open** ▸ **Open**. If there is no *Open*
+       button: *System Preferences* ▸ *Security & Privacy* ▸ *General* ▸ **Open Anyway**.
+   - DJSync then sets itself up where you put it and restarts once by itself. Next times: just double-click.
 
 ### Linux (beta)
 1. **[Download DJSync-Linux-x86_64.tar.gz](https://github.com/Pikkol0/djsync/releases/latest/download/DJSync-Linux-x86_64.tar.gz)**
@@ -89,7 +92,7 @@ a Mac or the `DJSync` folder) with the new one, your settings are kept.
 | YouTube downloads fail | DJSync offers the engine update itself; otherwise *Settings* ▸ **Download engine** ▸ *Check for an update*. |
 | "The database is locked: close Rekordbox…" | Quit Rekordbox (check it is not still running in the taskbar). |
 | The drive is not detected | *Settings* ▸ *Rekordbox USB drive* ▸ **Drive letter** (e.g. `E`; on macOS/Linux the drive's folder, e.g. `/Volumes/DJ KEY`) ▸ *Save*. |
-| macOS: "cannot be opened" every time, or a message about a temporary copy | *System Settings* ▸ *Privacy & Security* ▸ **Open Anyway**. If it persists: in Terminal, `xattr -dr com.apple.quarantine ` then drag DJSync from the drive into the window, Enter. |
+| macOS: "cannot be opened" every time, or a message about a temporary copy | Copy DJSync out of the .dmg first, then *System Settings* ▸ *Privacy & Security* ▸ **Open Anyway** (macOS 11 or 12: right-click DJSync ▸ **Open**, or *System Preferences* ▸ *Security & Privacy* ▸ *General*). If it persists: in Terminal, `xattr -dr com.apple.quarantine ` then drag DJSync from its folder into the window, Enter. |
 | See the hidden `.djsync` folder | Type `E:\.djsync` in File Explorer's address bar (the folder is protected like a system file). |
 | The antivirus blocks `DJSync.exe` | Allow it: unsigned app (its SHA-256 is published with the release). |
 | The players no longer read the drive, or a playlist is missing | *Backups and restore* ▸ restore the **Original** (or a backup from before the problem), then report it with the log. |

@@ -3,10 +3,25 @@
 Numérotation : thème en 3 lettres + n° (voir `revues/numerotation-tests.md`) ; dans le suivi : « 151 · STY-40 ».
 Règle : un test OK sous Windows est validé ; Mac et Linux seulement pour un point qui leur est propre.
 
-Fiches codées : B162, B164, B165, B166, B167, B168, B169, B170, B172, B173, B175, B176, C354, C355, C357, C359, et le site (téléphone,
-puis page d'accueil simplifiée). Tests automatiques : `tests/test_v151.py`, `tests/test_v151_cle.py`, `tests/test_v151_liens.py`. La suite complète tourne aussi avec Qt 6.7.3, celui de la version Mac Intel
+Fiches codées : B162, B164, B165, B166, B167, B168, B169, B170, B172, B173, B175, B176, B177, B178, C354, C355, C357, C359, et le site (téléphone,
+puis page d'accueil simplifiée). Tests automatiques : `tests/test_v151.py`, `tests/test_v151_cle.py`, `tests/test_v151_liens.py`, `tests/test_v151_rc2.py`. La suite complète tourne aussi avec Qt 6.7.3, celui de la version Mac Intel
 (`ci/full/*`, lots « tests Qt 6.7 ») et, à la demande, sur Mac puce Apple et Mac Intel (`mac = true`). Pour chaque build Mac, `packaging/check_macos_min.py` vérifie que tous les
 fichiers de l'app acceptent la version de macOS annoncée.
+
+## rc.2
+
+### Clé reformatée pendant que DJSync est ouvert (B178)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| CLE-16 | Auteur | Windows | Clé de test sans rien à garder, ouverte dans DJSync (Accueil affiché) : la formater depuis l'Explorateur de Windows. Attendre 10 secondes, puis la préparer de nouveau dans DJSync. | Un seul message « Clé … débranchée. » ; ni « disk I/O error », ni proposition de rapport. La clé préparée s'ouvre normalement. |
+
+### Aide Mac (B177)
+
+| # | Qui | Plateformes | Comment | Attendu |
+|---|---|---|---|---|
+| INS-7 | Testeur Mac Intel | macOS | macOS 11 ou 12, première ouverture : suivre seulement le fond de la fenêtre du .dmg et le guide d'installation, en copiant DJSync dans un dossier du Mac. | DJSync s'ouvre sans autre aide (clic droit ▸ Ouvrir, ou Préférences Système). |
+| INS-8 | Auteur | Windows | Lire la partie macOS du guide d'installation (EN et FR), des notes de la rc.2 et du site. | Mêmes consignes partout : copier d'abord, sur la clé ou sur l'ordinateur ; chemin selon la version de macOS. |
 
 ## rc.1
 
